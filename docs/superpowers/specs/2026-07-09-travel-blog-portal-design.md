@@ -33,12 +33,12 @@
 
 ### 英国旅行
 
-- 标题建议：英伦十二日
+- 标题建议：UK Travel Journal / 英伦南行手绘旅行志
 - 时间：2026-06-06 至 2026-06-17
-- 时间来源：`/Users/dinosaurbaby/Projects/uk-travel-minimax-page/site/index.html` 的 meta 描述和每日板块
+- 时间来源：`/Users/dinosaurbaby/Projects/uk-travel-journal-poetic-refined/index.html` 的首屏日期文案和 `days` 数据
 - 目的地：Brighton, Seven Sisters, Cheltenham, Cotswolds, Cornwall, London
 - 气质：手绘地图、铁路、海岸、小城、伦敦、诗意手账
-- 原站类型：静态站，`site/` 下分离 HTML/CSS/JS/SVG 地图
+- 原站类型：单文件静态站，CSS 和 JS 内嵌在 `index.html`，地图资源在 `assets/maps/`
 
 ### 腾冲旅行
 
@@ -74,8 +74,9 @@
 
 ```js
 {
-  id: "uk-2026",
-  title: "英伦十二日",
+  id: "uk-travel-journal-2026",
+  title: "UK Travel Journal",
+  localTitle: "英伦南行手绘旅行志",
   subtitle: "A Traveller's Chart",
   startDate: "2026-06-06",
   endDate: "2026-06-17",
@@ -85,8 +86,8 @@
   tags: ["英国", "手绘地图", "铁路", "城市漫游"],
   summary: "从海岸、白崖与乡村一路走向伦敦的十二日手绘旅行。",
   source: {
-    repoPath: "/Users/dinosaurbaby/Projects/uk-travel-minimax-page",
-    dateEvidence: "site/index.html meta description and day sections"
+    repoPath: "/Users/dinosaurbaby/Projects/uk-travel-journal-poetic-refined",
+    dateEvidence: "index.html hero date text and days array"
   },
   links: [
     { label: "查看完整旅程", href: "https://uk.travel.lsyzyz.fun", kind: "external-site" },
