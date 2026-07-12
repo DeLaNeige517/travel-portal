@@ -21,6 +21,7 @@ export type Journey = {
   region: '英国' | '云南';
   theme: string;
   tone: 'uk' | 'tengchong' | 'yunnan';
+  coverImage: string;
   summary: string;
   source: {
     repoPath: string;
@@ -45,6 +46,7 @@ export const journeys: Journey[] = [
     region: '英国',
     theme: '手绘地图',
     tone: 'uk',
+    coverImage: '/assets/generated/journey-uk.jpg',
     summary: '从 Gatwick 的清晨列车开始，沿着 Brighton 的海风、Cotswolds 的石桥、Cornwall 的蓝色潮汐，一路写到泰晤士河畔。',
     source: {
       repoPath: '/Users/dinosaurbaby/Projects/uk-travel-journal-poetic-refined',
@@ -72,16 +74,17 @@ export const journeys: Journey[] = [
     region: '云南',
     theme: '美食地图',
     tone: 'tengchong',
+    coverImage: '/assets/generated/journey-tengchong.jpg',
     summary: '六日山水、古镇、火山与温泉，把滇西慢慢翻成一本疗休养手账，也把餐桌线索收进地图。',
     source: {
       repoPath: '/Users/dinosaurbaby/Projects/yunnan_tengchong_travel',
       dateEvidence: 'assets/js/trip-data.js dates and daily date fields'
     },
     links: [
-      { label: '查看完整旅程', href: 'https://github.com/DeLaNeige517/yunnan_tengchong_travel', kind: 'external-site' },
-      { label: '美食地图', href: 'https://github.com/DeLaNeige517/yunnan_tengchong_travel/blob/main/food-maps.html', kind: 'deep-link' },
-      { label: '每日行程', href: 'https://github.com/DeLaNeige517/yunnan_tengchong_travel/blob/main/index.html', kind: 'deep-link' },
-      { label: '行前清单', href: 'https://github.com/DeLaNeige517/yunnan_tengchong_travel/blob/main/index.html', kind: 'deep-link' }
+      { label: '查看完整旅程', href: 'https://tengchong.travel.lsyzyz.fun', kind: 'external-site' },
+      { label: '美食地图', href: 'https://tengchong.travel.lsyzyz.fun/food-maps.html', kind: 'deep-link' },
+      { label: '每日行程', href: 'https://tengchong.travel.lsyzyz.fun/#story', kind: 'deep-link' },
+      { label: '行前清单', href: 'https://tengchong.travel.lsyzyz.fun/#bookmarks', kind: 'deep-link' }
     ]
   },
   {
@@ -99,16 +102,17 @@ export const journeys: Journey[] = [
     region: '云南',
     theme: '山水自然',
     tone: 'yunnan',
+    coverImage: '/assets/generated/journey-yunnan.jpg',
     summary: '国庆九天八晚，从昆明湖色到大理风声，再到丽江雪山，把航班、车窗与山水路线收成一张地图。',
     source: {
       repoPath: '/Users/dinosaurbaby/Projects/yunnan_travel_interactive_site',
       dateEvidence: 'index.html DAYS iso fields and tripStart/tripEnd constants'
     },
     links: [
-      { label: '查看完整旅程', href: 'https://github.com/DeLaNeige517/yunnan_travel_interactive_site', kind: 'external-site' },
-      { label: '手绘地图', href: 'https://github.com/DeLaNeige517/yunnan_travel_interactive_site/blob/main/index.html', kind: 'deep-link' },
-      { label: '每日行程', href: 'https://github.com/DeLaNeige517/yunnan_travel_interactive_site/blob/main/index.html', kind: 'deep-link' },
-      { label: '行前清单', href: 'https://github.com/DeLaNeige517/yunnan_travel_interactive_site/blob/main/index.html', kind: 'deep-link' }
+      { label: '查看完整旅程', href: 'https://yunnan.travel.lsyzyz.fun', kind: 'external-site' },
+      { label: '手绘地图', href: 'https://yunnan.travel.lsyzyz.fun/#maps', kind: 'deep-link' },
+      { label: '每日行程', href: 'https://yunnan.travel.lsyzyz.fun/#days', kind: 'deep-link' },
+      { label: '行前清单', href: 'https://yunnan.travel.lsyzyz.fun/#prep', kind: 'deep-link' }
     ]
   }
 ];

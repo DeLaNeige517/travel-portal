@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { filterLabels, journeys, type FilterLabel, type Journey } from './data/journeys';
 import { topics, type Topic } from './data/topics';
 import { filterJourneys, sortJourneysByStartDate } from './lib/journeyFilters';
@@ -31,9 +31,9 @@ function Icon({ name, className }: { name: IconName; className?: string }) {
 }
 
 const mapPoints = [
-  { id: 'uk-travel-journal-2026', label: '英国', top: '22%', left: '23%' },
-  { id: 'tengchong-2026', label: '腾冲', top: '49%', left: '60%' },
-  { id: 'yunnan-national-day-2026', label: '云南', top: '66%', left: '72%' }
+  { id: 'uk-travel-journal-2026', label: '英国', top: '34%', left: '13%' },
+  { id: 'tengchong-2026', label: '腾冲', top: '72%', left: '67%' },
+  { id: 'yunnan-national-day-2026', label: '云南', top: '59%', left: '73%' }
 ];
 
 function App() {
@@ -46,26 +46,50 @@ function App() {
   const visibleJourneys = useMemo(() => filterJourneys(journeys, activeFilter, query), [activeFilter, query]);
   const activeJourney = orderedJourneys.find((journey) => journey.id === activeJourneyId) ?? orderedJourneys[0];
 
+  useEffect(() => {
+    const elements = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      elements.forEach((element) => element.classList.add('isVisible'));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('isVisible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [compactView, visibleJourneys.length]);
+
+  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
   const handleSelectJourney = (id: string) => {
     setActiveJourneyId(id);
-    document.getElementById('journeys')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollTo('journeys');
   };
 
   return (
     <div className="app">
       <Header />
       <main>
-        <Hero onMapClick={() => document.getElementById('atlas')?.scrollIntoView({ behavior: 'smooth' })} />
+        <Hero onMapClick={() => scrollTo('atlas')} />
         <MapTimeline
           activeJourney={activeJourney}
           orderedJourneys={orderedJourneys}
-          onSelect={(id) => {
-            setActiveJourneyId(id);
-          }}
+          onSelect={setActiveJourneyId}
           onOpenJourney={handleSelectJourney}
         />
         <FeaturedJourneys
           activeFilter={activeFilter}
+          activeJourneyId={activeJourneyId}
           query={query}
           journeys={visibleJourneys}
           setActiveFilter={setActiveFilter}
@@ -104,40 +128,30 @@ function Header() {
 function Hero({ onMapClick }: { onMapClick: () => void }) {
   return (
     <section className="hero" id="top">
-      <div className="heroCopy">
+      <div className="heroBackdrop" aria-hidden="true" />
+      <div className="heroCopy" data-reveal>
+        <span className="heroEyebrow">TRAVEL NOTES · 2026</span>
         <h1>行笺地图册</h1>
         <p className="subtitle">A Personal Journey Atlas</p>
         <p className="lede">把每一次远行，整理成地图、路线、照片与行笺。</p>
         <div className="heroActions">
-          <a className="primaryButton" href="#journeys">浏览旅程</a>
-          <button className="secondaryButton" type="button" onClick={onMapClick}>查看地图</button>
+          <a className="primaryButton" href="#journeys">
+            浏览旅程 <Icon name="arrow" />
+          </a>
+          <button className="secondaryButton" type="button" onClick={onMapClick}>
+            <Icon name="map" /> 查看地图
+          </button>
         </div>
       </div>
-      <div className="atlasStage" aria-label="旅程地图册视觉">
-        <div className="atlasSheet atlasSheetLarge">
-          <MapCanvas decorative />
-          <div className="heroRouteLabel uk">英国</div>
-          <div className="heroRouteLabel tc">腾冲</div>
-          <div className="heroRouteLabel yn">云南</div>
-        </div>
-        <div className="photoCard photoUk">
-          <div className="photoImage cliffs" />
-          <span>Brighton coast</span>
-        </div>
-        <div className="photoCard photoYunnan">
-          <div className="photoImage mountains" />
-          <span>山间的晨雾</span>
-        </div>
-        <div className="notebook">
-          <span>远行里的山海、火山、海风与城市黄昏。</span>
-        </div>
+      <div className="heroPins" aria-label="旅程地点">
+        <button className="heroPin heroPinUk" type="button" onClick={onMapClick}><span />英国</button>
+        <button className="heroPin heroPinTengchong" type="button" onClick={onMapClick}><span />腾冲</button>
+        <button className="heroPin heroPinYunnan" type="button" onClick={onMapClick}><span />云南</button>
       </div>
-      <div className="nextPreview" aria-hidden="true">
-        <span>我的旅程</span>
-        <span />
-        <span />
-        <span />
-      </div>
+      <a className="scrollCue" href="#atlas" aria-label="继续查看旅程地图">
+        <span>向下翻阅</span>
+        <i />
+      </a>
     </section>
   );
 }
@@ -155,15 +169,27 @@ function MapTimeline({
 }) {
   return (
     <section className="atlasSection" id="atlas">
-      <div className="sectionIntro">
-        <h2>旅程地图与时间线</h2>
+      <div className="sectionIntro" data-reveal>
+        <div>
+          <span className="sectionKicker">ROUTES & DATES</span>
+          <h2>旅程地图与<br className="mobileBreak" />时间线</h2>
+        </div>
         <p>按地点与日期回看每一次远行。</p>
+        <span className="atlasStamp" aria-hidden="true">行笺<br />地图册</span>
       </div>
       <div className="atlasLayout" id="timeline">
-        <div className="mapPanel">
-          <MapCanvas />
+        <figure className="mapPanel" data-reveal>
+          <img
+            alt="从英国延伸至云南的古典水彩旅行地图"
+            decoding="async"
+            loading="lazy"
+            src="/assets/generated/journey-map.jpg"
+          />
+          <span className="routeSegment routeSegmentWest" aria-hidden="true" />
+          <span className="routeSegment routeSegmentEast" aria-hidden="true" />
           {mapPoints.map((point, index) => (
             <button
+              aria-label={`选择${point.label}旅程`}
               className={`mapMarker ${activeJourney.id === point.id ? 'active' : ''}`}
               key={point.id}
               onClick={() => onSelect(point.id)}
@@ -174,8 +200,8 @@ function MapTimeline({
               {point.label}
             </button>
           ))}
-        </div>
-        <div className="timelineRail">
+        </figure>
+        <div className="timelineRail" data-reveal>
           {orderedJourneys.map((journey, index) => (
             <button
               className={`timelineItem ${journey.id === activeJourney.id ? 'active' : ''}`}
@@ -191,13 +217,14 @@ function MapTimeline({
             </button>
           ))}
           <article className={`selectedJourney ${activeJourney.tone}`}>
-            <div>
+            <img alt="" src={activeJourney.coverImage} loading="lazy" decoding="async" />
+            <div className="selectedJourneyCopy">
               <h3>{activeJourney.localTitle}</h3>
               <p>{activeJourney.summary}</p>
+              <button type="button" onClick={() => onOpenJourney(activeJourney.id)}>
+                查看旅程记录 <Icon name="arrow" />
+              </button>
             </div>
-            <button type="button" onClick={() => onOpenJourney(activeJourney.id)}>
-              查看旅程记录 <Icon name="arrow" />
-            </button>
           </article>
         </div>
       </div>
@@ -207,12 +234,14 @@ function MapTimeline({
 
 function FeaturedJourneys({
   activeFilter,
+  activeJourneyId,
   query,
   journeys,
   setActiveFilter,
   setQuery
 }: {
   activeFilter: FilterLabel;
+  activeJourneyId: string;
   query: string;
   journeys: Journey[];
   setActiveFilter: (filter: FilterLabel) => void;
@@ -220,8 +249,11 @@ function FeaturedJourneys({
 }) {
   return (
     <section className="journeySection" id="journeys">
-      <div className="journeyToolbar">
-        <h2>精选旅程</h2>
+      <div className="journeyToolbar" data-reveal>
+        <div>
+          <span className="sectionKicker">FEATURED JOURNEYS</span>
+          <h2>精选旅程</h2>
+        </div>
         <div className="filterGroup" aria-label="旅程筛选">
           {filterLabels.slice(0, 5).map((label) => (
             <button
@@ -244,46 +276,45 @@ function FeaturedJourneys({
           />
         </label>
       </div>
-      <div className="journeyShelf">
-        {journeys.map((journey) => (
-          <JourneyCover journey={journey} key={journey.id} />
-        ))}
-      </div>
+      {journeys.length > 0 ? (
+        <div className="journeyShelf">
+          {journeys.map((journey, index) => (
+            <JourneyCover active={journey.id === activeJourneyId} journey={journey} key={journey.id} index={index} />
+          ))}
+        </div>
+      ) : (
+        <div className="emptyState">暂时没有符合条件的旅程。</div>
+      )}
     </section>
   );
 }
 
-function JourneyCover({ journey }: { journey: Journey }) {
+function JourneyCover({ active, journey, index }: { active: boolean; journey: Journey; index: number }) {
   const [primary, ...rest] = journey.links;
-  const coverTitle =
-    journey.id === 'yunnan-national-day-2026' ? (
-      <>
-        2026 国庆
-        <br />
-        云南山水行笺
-      </>
-    ) : journey.id === 'tengchong-2026' ? (
-      <>
-        云南腾冲疗
-        <br />
-        休养旅行志
-      </>
-    ) : (
-      journey.title
-    );
+  const coverTitle = journey.id === 'yunnan-national-day-2026' ? (
+    <>2026 国庆<br />云南山水行笺</>
+  ) : journey.id === 'tengchong-2026' ? (
+    <>云南腾冲<br />疗休养旅行志</>
+  ) : (
+    journey.title
+  );
+
   return (
-    <article className={`journeyCover ${journey.tone}`}>
+    <article
+      className={`journeyCover ${journey.tone} ${active ? 'active' : ''}`}
+      data-reveal
+      id={`journey-${journey.id}`}
+      style={{ '--reveal-delay': `${index * 90}ms` } as CSSProperties}
+    >
+      <img className="coverImage" alt={`${journey.localTitle}旅行封面`} src={journey.coverImage} loading="lazy" decoding="async" />
+      <div className="coverWash" aria-hidden="true" />
       <div className="bookSpine" aria-hidden="true" />
-      <div className="coverArt">
-        <div className="coverSky" />
-        <div className="coverMountains" />
-        <div className="coverRoute" />
-        <div className="coverStamp">{journey.theme}</div>
-      </div>
       <div className="coverTitle">
+        <span>{journey.subtitle}</span>
         <h3>{coverTitle}</h3>
-        <p>{journey.localTitle}</p>
+        <p>{journey.tone === 'uk' ? journey.localTitle : journey.subtitle}</p>
       </div>
+      <span className="coverStamp">{journey.theme}</span>
       <div className="coverInfo">
         <div className="dateLine"><Icon name="calendar" /> {journey.displayDate}</div>
         <div className="routeLine">{journey.compactRoute}</div>
@@ -318,31 +349,41 @@ function TopicsArchive({
 }) {
   return (
     <section className="archiveSection" id="topics">
-      <div className="topicHeader">
+      <div className="topicHeader" data-reveal>
+        <span className="sectionKicker">TRAVEL THEMES</span>
         <h2>主题入口</h2>
       </div>
       <div className="topicRail">
-        {topics.map((topic) => (
+        {topics.map((topic, index) => (
           <button
-            className={`topicTile ${topic.icon}`}
+            className="topicTile"
+            data-reveal
             key={topic.label}
             onClick={() => {
               const matching = filterLabels.find((label) => label === topic.label || (topic.label === '美食地图' && label === '美食'));
-              if (matching) setActiveFilter(matching);
-              setQuery(topic.label.replace('地图', ''));
+              setActiveFilter(matching ?? '全部');
+              setQuery(matching ? topic.label.replace('地图', '') : '');
               document.getElementById('journeys')?.scrollIntoView({ behavior: 'smooth' });
             }}
+            style={{ '--reveal-delay': `${index * 65}ms` } as CSSProperties}
             type="button"
           >
-            <Icon name={topic.icon} />
-            <strong>{topic.label}</strong>
-            <span>{topic.description}</span>
-            <Icon name="arrow" className="topicArrow" />
+            <img alt="" src={topic.image} loading="lazy" decoding="async" />
+            <span className="topicScrim" aria-hidden="true" />
+            <span className="topicContent">
+              <Icon name={topic.icon} />
+              <strong>{topic.label}</strong>
+              <small>{topic.description}</small>
+              <Icon name="arrow" className="topicArrow" />
+            </span>
           </button>
         ))}
       </div>
-      <div className="archiveHeader">
-        <h2>全部归档</h2>
+      <div className="archiveHeader" data-reveal>
+        <div>
+          <span className="sectionKicker">ARCHIVE</span>
+          <h2>全部归档</h2>
+        </div>
         <div className="archiveControls">
           <button className={compactView === 'list' ? 'active' : ''} onClick={() => setCompactView('list')} type="button" aria-label="列表视图">
             <Icon name="list" />
@@ -352,9 +393,10 @@ function TopicsArchive({
           </button>
         </div>
       </div>
-      <div className={`archiveList ${compactView}`}>
+      <div className={`archiveList ${compactView}`} data-reveal>
         {journeys.map((journey) => (
           <a className="archiveRow" href={journey.links[0].href} key={journey.id} rel="noreferrer" target="_blank">
+            <img alt="" src={journey.coverImage} loading="lazy" decoding="async" />
             <Icon name="map" />
             <strong>{journey.title}</strong>
             <span>{journey.displayDate}</span>
@@ -364,22 +406,6 @@ function TopicsArchive({
       </div>
       <div className="futureLine"><span>+</span>未来的行程与故事，正在路上</div>
     </section>
-  );
-}
-
-function MapCanvas({ decorative = false }: { decorative?: boolean }) {
-  return (
-    <div className={`mapCanvas ${decorative ? 'decorative' : ''}`}>
-      <svg viewBox="0 0 800 460" aria-hidden="true" preserveAspectRatio="none">
-        <path className="sea" d="M0 0h800v460H0z" />
-        <path className="land west" d="M78 80c65-45 135-30 168 8 49 58 12 145 62 190 34 30 95 17 135 70 24 32 19 79-12 100H0V116c22-6 47-17 78-36Z" />
-        <path className="land east" d="M415 44c77 3 119 59 178 68 58 9 104-30 158 5 37 24 44 66 49 108v235H365c-39-34-41-86-10-120 39-42 110-27 135-75 21-41-19-72-6-119 10-37 38-75-69-102Z" />
-        <path className="mountainLine" d="M305 250c38-46 53-45 84 0 37-68 77-66 122 0 35-43 63-41 89 0" />
-        <path className="routeDraw" d="M210 152 C 330 185, 400 240, 492 245 S 605 302, 648 330" />
-        <path className="routeDraw thin" d="M248 160 C 250 238, 315 286, 376 330" />
-      </svg>
-      <span className="mapCompass"><Icon name="compass" /></span>
-    </div>
   );
 }
 
