@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { filterLabels, journeys, type FilterLabel, type Journey } from './data/journeys';
 import { topics, type Topic } from './data/topics';
 import { filterJourneys, sortJourneysByStartDate } from './lib/journeyFilters';
@@ -247,6 +247,121 @@ function FeaturedJourneys({
   setActiveFilter: (filter: FilterLabel) => void;
   setQuery: (query: string) => void;
 }) {
+  const shelfRef = useRef<HTMLDivElement>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  const activeSlideRef = useRef(0);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const journeyKey = journeys.map((journey) => journey.id).join('|');
+
+  useEffect(() => {
+    const shelf = shelfRef.current;
+    if (!shelf) return;
+
+    const mobileQuery = window.matchMedia('(max-width: 980px)');
+
+    const updateBookMotion = () => {
+      animationFrameRef.current = null;
+      const cards = Array.from(shelf.querySelectorAll<HTMLElement>('.journeyCover'));
+      if (!mobileQuery.matches || cards.length === 0) {
+        cards.forEach((card) => {
+          card.style.removeProperty('--book-lift');
+          card.style.removeProperty('--book-scale');
+          card.style.removeProperty('--book-sheen-opacity');
+          card.style.removeProperty('--book-sheen-x');
+          card.style.removeProperty('--book-tilt');
+        });
+        return;
+      }
+
+      const shelfCenter = shelf.scrollLeft + shelf.clientWidth / 2;
+      let nearestIndex = 0;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+
+      cards.forEach((card, index) => {
+        const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+        const rawDistance = (cardCenter - shelfCenter) / shelf.clientWidth;
+        const distance = Math.max(-1, Math.min(1, rawDistance));
+        const depth = Math.abs(distance);
+        const centerDistance = Math.abs(cardCenter - shelfCenter);
+
+        card.style.setProperty('--book-tilt', `${distance * -6.5}deg`);
+        card.style.setProperty('--book-lift', `${depth * 10}px`);
+        card.style.setProperty('--book-scale', `${1 - depth * 0.035}`);
+        card.style.setProperty('--book-sheen-x', `${distance * 58}%`);
+        card.style.setProperty('--book-sheen-opacity', `${0.13 + (1 - depth) * 0.13}`);
+
+        if (centerDistance < nearestDistance) {
+          nearestDistance = centerDistance;
+          nearestIndex = index;
+        }
+      });
+
+      if (nearestIndex !== activeSlideRef.current) {
+        activeSlideRef.current = nearestIndex;
+        setActiveSlide(nearestIndex);
+        animationFrameRef.current = window.requestAnimationFrame(updateBookMotion);
+      }
+    };
+
+    const scheduleBookMotion = () => {
+      if (animationFrameRef.current !== null) return;
+      animationFrameRef.current = window.requestAnimationFrame(updateBookMotion);
+    };
+
+    shelf.addEventListener('scroll', scheduleBookMotion, { passive: true });
+    window.addEventListener('resize', scheduleBookMotion);
+    mobileQuery.addEventListener('change', scheduleBookMotion);
+    scheduleBookMotion();
+
+    return () => {
+      shelf.removeEventListener('scroll', scheduleBookMotion);
+      window.removeEventListener('resize', scheduleBookMotion);
+      mobileQuery.removeEventListener('change', scheduleBookMotion);
+      if (animationFrameRef.current !== null) {
+        window.cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
+    };
+  }, [journeyKey]);
+
+  useEffect(() => {
+    const shelf = shelfRef.current;
+    if (!shelf || !window.matchMedia('(max-width: 980px)').matches) return;
+
+    const cards = Array.from(shelf.querySelectorAll<HTMLElement>('.journeyCover'));
+    const selectedIndex = Math.max(0, journeys.findIndex((journey) => journey.id === activeJourneyId));
+    const selectedCard = cards[selectedIndex];
+    if (!selectedCard) return;
+
+    let motionFrame: number | null = null;
+    const frame = window.requestAnimationFrame(() => {
+      shelf.scrollTo({
+        left: selectedCard.offsetLeft - (shelf.clientWidth - selectedCard.offsetWidth) / 2,
+        behavior: 'auto'
+      });
+      activeSlideRef.current = selectedIndex;
+      setActiveSlide(selectedIndex);
+      motionFrame = window.requestAnimationFrame(() => shelf.dispatchEvent(new Event('scroll')));
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      if (motionFrame !== null) window.cancelAnimationFrame(motionFrame);
+    };
+  }, [activeJourneyId, journeyKey, journeys]);
+
+  const scrollToJourney = (index: number) => {
+    const shelf = shelfRef.current;
+    const card = shelf?.querySelectorAll<HTMLElement>('.journeyCover')[index];
+    if (!shelf || !card) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    shelf.scrollTo({
+      left: card.offsetLeft - (shelf.clientWidth - card.offsetWidth) / 2,
+      behavior: reducedMotion ? 'auto' : 'smooth'
+    });
+  };
+
   return (
     <section className="journeySection" id="journeys">
       <div className="journeyToolbar" data-reveal>
@@ -277,11 +392,48 @@ function FeaturedJourneys({
         </label>
       </div>
       {journeys.length > 0 ? (
-        <div className="journeyShelf">
+        <>
+          <div
+            aria-label="精选旅程书架"
+            aria-roledescription="轮播"
+            className="journeyShelf"
+            ref={shelfRef}
+            role="region"
+          >
           {journeys.map((journey, index) => (
-            <JourneyCover active={journey.id === activeJourneyId} journey={journey} key={journey.id} index={index} />
+            <JourneyCover
+              active={journey.id === activeJourneyId}
+              carouselActive={index === activeSlide}
+              index={index}
+              journey={journey}
+              key={journey.id}
+              total={journeys.length}
+            />
           ))}
-        </div>
+          </div>
+          {journeys.length > 1 && (
+            <div className="journeyCarouselMeta">
+              <span className="swipeHint" aria-hidden="true">滑动翻阅</span>
+              <div className="journeyDots" aria-label="选择旅程">
+                {journeys.map((journey, index) => (
+                  <button
+                    aria-label={`查看第 ${index + 1} 本：${journey.localTitle}`}
+                    aria-pressed={index === activeSlide}
+                    className={index === activeSlide ? 'active' : ''}
+                    key={journey.id}
+                    onClick={() => scrollToJourney(index)}
+                    type="button"
+                  />
+                ))}
+              </div>
+              <span className="journeyCounter" aria-live="polite">
+                <strong>{String(activeSlide + 1).padStart(2, '0')}</strong>
+                <span>/</span>
+                {String(journeys.length).padStart(2, '0')}
+              </span>
+            </div>
+          )}
+        </>
       ) : (
         <div className="emptyState">暂时没有符合条件的旅程。</div>
       )}
@@ -289,7 +441,19 @@ function FeaturedJourneys({
   );
 }
 
-function JourneyCover({ active, journey, index }: { active: boolean; journey: Journey; index: number }) {
+function JourneyCover({
+  active,
+  carouselActive,
+  journey,
+  index,
+  total
+}: {
+  active: boolean;
+  carouselActive: boolean;
+  journey: Journey;
+  index: number;
+  total: number;
+}) {
   const [primary, ...rest] = journey.links;
   const coverTitle = journey.id === 'yunnan-national-day-2026' ? (
     <>2026 国庆<br />云南山水行笺</>
@@ -301,9 +465,12 @@ function JourneyCover({ active, journey, index }: { active: boolean; journey: Jo
 
   return (
     <article
-      className={`journeyCover ${journey.tone} ${active ? 'active' : ''}`}
+      aria-label={`第 ${index + 1} 本，共 ${total} 本：${journey.localTitle}`}
+      aria-roledescription="幻灯片"
+      className={`journeyCover ${journey.tone} ${active ? 'active' : ''} ${carouselActive ? 'carouselCurrent' : ''}`}
       data-reveal
       id={`journey-${journey.id}`}
+      role="group"
       style={{ '--reveal-delay': `${index * 90}ms` } as CSSProperties}
     >
       <img className="coverImage" alt={`${journey.localTitle}旅行封面`} src={journey.coverImage} loading="lazy" decoding="async" />
