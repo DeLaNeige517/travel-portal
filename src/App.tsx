@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  acceptedCinematicClips,
+  cinematicChapters,
+  type CinematicChapter
+} from './data/cinematicMedia';
 import { filterLabels, journeys, type FilterLabel, type Journey } from './data/journeys';
 import { topics, type Topic } from './data/topics';
 import { filterJourneys, sortJourneysByStartDate } from './lib/journeyFilters';
 
-type IconName = Topic['icon'] | 'calendar' | 'search' | 'bookmark' | 'list' | 'grid' | 'pin' | 'arrow' | 'compass';
+type IconName = Topic['icon'] | 'calendar' | 'search' | 'bookmark' | 'list' | 'grid' | 'pin' | 'arrow' | 'compass' | 'play' | 'pause' | 'film';
 
 const iconPaths: Record<IconName, string> = {
   map: 'M4 6.5 10 4l6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5V6.5Zm6-2.5v13.5m6-11v13.5',
@@ -19,7 +24,10 @@ const iconPaths: Record<IconName, string> = {
   grid: 'M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z',
   pin: 'M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
   arrow: 'M5 12h14m-6-6 6 6-6 6',
-  compass: 'M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20Zm4-14-2.2 5.8L8 16l2.2-5.8L16 8Z'
+  compass: 'M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20Zm4-14-2.2 5.8L8 16l2.2-5.8L16 8Z',
+  play: 'm9 7 8 5-8 5V7Z',
+  pause: 'M9 7v10m6-10v10',
+  film: 'M4 5h16v14H4V5Zm4 0v14m8-14v14M4 9h4m8 0h4M4 15h4m8 0h4'
 };
 
 function Icon({ name, className }: { name: IconName; className?: string }) {
@@ -95,6 +103,7 @@ function App() {
           setActiveFilter={setActiveFilter}
           setQuery={setQuery}
         />
+        <CinematicNotes />
         <TopicsArchive
           compactView={compactView}
           journeys={visibleJourneys}
@@ -119,6 +128,7 @@ function Header() {
         <a href="#journeys">旅程</a>
         <a href="#atlas">地图</a>
         <a href="#timeline">时间线</a>
+        <a href="#films">影像</a>
         <a href="#topics">主题</a>
       </nav>
     </header>
@@ -153,6 +163,211 @@ function Hero({ onMapClick }: { onMapClick: () => void }) {
         <i />
       </a>
     </section>
+  );
+}
+
+function CinematicNotes() {
+  const playbackRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canAutoplayRef = useRef(false);
+  const sectionVisibleRef = useRef(false);
+  const userPausedRef = useRef(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeChapterId, setActiveChapterId] = useState(cinematicChapters[0].id);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const activeClip = acceptedCinematicClips[activeIndex];
+  const activeChapter = cinematicChapters.find((chapter) => chapter.id === activeChapterId) ?? cinematicChapters[0];
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia('(min-width: 981px)');
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const syncPlaybackEligibility = () => {
+      canAutoplayRef.current = desktopQuery.matches && !motionQuery.matches;
+      setIsPlaying(
+        canAutoplayRef.current &&
+        sectionVisibleRef.current &&
+        !userPausedRef.current
+      );
+    };
+
+    desktopQuery.addEventListener('change', syncPlaybackEligibility);
+    motionQuery.addEventListener('change', syncPlaybackEligibility);
+    syncPlaybackEligibility();
+
+    return () => {
+      desktopQuery.removeEventListener('change', syncPlaybackEligibility);
+      motionQuery.removeEventListener('change', syncPlaybackEligibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    const playback = playbackRef.current;
+    if (!playback) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const isVisible = entry.isIntersecting && entry.intersectionRatio >= 0.35;
+        sectionVisibleRef.current = isVisible;
+
+        if (!isVisible) {
+          setIsPlaying(false);
+        } else if (canAutoplayRef.current && !userPausedRef.current) {
+          setIsPlaying(true);
+        }
+      },
+      { threshold: [0, 0.35, 0.7] }
+    );
+
+    observer.observe(playback);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (isPlaying) {
+      void video.play().catch(() => setIsPlaying(false));
+    } else {
+      video.pause();
+    }
+  }, [activeIndex, isPlaying]);
+
+  const togglePlayback = () => {
+    if (isPlaying) {
+      userPausedRef.current = true;
+      setIsPlaying(false);
+    } else {
+      userPausedRef.current = false;
+      setIsPlaying(true);
+    }
+  };
+
+  return (
+    <section className="cinematicSection" id="films">
+      <div className="cinematicIntro" data-reveal>
+        <div>
+          <span className="sectionKicker">CINEMATIC NOTES</span>
+          <h2>银幕行笺</h2>
+        </div>
+        <p>让雨、雾、海风与纸页，在旅程之间缓慢显影。</p>
+      </div>
+      <div className="cinematicLayout" data-reveal id="film-player" ref={playbackRef}>
+        <article className="filmStage" aria-live="polite">
+          <video
+            key={activeClip.id}
+            loop
+            muted
+            playsInline
+            poster={activeClip.poster}
+            preload="none"
+            ref={videoRef}
+          >
+            <source src={activeClip.video} type="video/mp4" />
+          </video>
+          <span className="filmGrain" aria-hidden="true" />
+          <div className="filmCaption">
+            <span>{activeClip.eyebrow}</span>
+            <h3>{activeClip.title}</h3>
+            <p>{activeClip.description}</p>
+          </div>
+          <span className="filmStatus"><Icon name="film" /> 六秒光影 · 静默循环</span>
+          <button
+            aria-label={isPlaying ? '暂停当前影像' : '播放当前影像'}
+            className="filmToggle"
+            onClick={togglePlayback}
+            type="button"
+          >
+            <Icon name={isPlaying ? 'pause' : 'play'} />
+            <span>{isPlaying ? '暂停' : '播放'}</span>
+          </button>
+        </article>
+        <div className="filmTabs" aria-label="选择影像章节" role="group">
+          {acceptedCinematicClips.map((clip, index) => (
+            <button
+              aria-pressed={index === activeIndex}
+              className={index === activeIndex ? 'active' : ''}
+              key={clip.id}
+              onClick={() => setActiveIndex(index)}
+              type="button"
+            >
+              <img alt="" decoding="async" loading="lazy" src={clip.poster} />
+              <span>
+                <small>{clip.eyebrow}</small>
+                <strong>{clip.title}</strong>
+              </span>
+              <i>{clip.code}</i>
+            </button>
+          ))}
+        </div>
+      </div>
+      <CinematicChapters
+        activeChapter={activeChapter}
+        onSelect={setActiveChapterId}
+      />
+    </section>
+  );
+}
+
+function CinematicChapters({
+  activeChapter,
+  onSelect
+}: {
+  activeChapter: CinematicChapter;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div className="cinematicChapters" data-reveal>
+      <div className="cinematicChapterHeader">
+        <div>
+          <span className="sectionKicker">VISUAL CHAPTERS</span>
+          <h3>光影片章</h3>
+        </div>
+        <p>原有书籍记下日期与路线；这里让一束光、一场雾、一阵风，补写旅途未尽的余韵。</p>
+      </div>
+      <div className="cinematicChapterLayout">
+        <article className={`cinematicChapterStage ${activeChapter.status}`} aria-live="polite">
+          <picture key={activeChapter.id}>
+            <source media="(max-width: 640px)" srcSet={activeChapter.mobileImage} />
+            <img
+              alt={activeChapter.imageAlt}
+              decoding="async"
+              loading="lazy"
+              src={activeChapter.desktopImage}
+            />
+          </picture>
+          <span className="cinematicChapterScrim" aria-hidden="true" />
+          <div className="cinematicChapterCopy">
+            <span>{activeChapter.eyebrow}</span>
+            <h4>{activeChapter.title}</h4>
+            <p>{activeChapter.description}</p>
+            <small>{activeChapter.disclosure}</small>
+            <a href={activeChapter.href} rel="noreferrer" target="_blank">
+              {activeChapter.linkLabel} <Icon name="arrow" />
+            </a>
+          </div>
+        </article>
+        <div className="cinematicChapterRail" aria-label="选择光影片章" role="group">
+          {cinematicChapters.map((chapter, index) => (
+            <button
+              aria-pressed={chapter.id === activeChapter.id}
+              className={chapter.id === activeChapter.id ? 'active' : ''}
+              key={chapter.id}
+              onClick={() => onSelect(chapter.id)}
+              type="button"
+            >
+              <img alt="" decoding="async" loading="lazy" src={chapter.poster} />
+              <span>
+                <small>{chapter.eyebrow}</small>
+                <strong>{chapter.title}</strong>
+                <i>{String(index + 1).padStart(2, '0')}</i>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

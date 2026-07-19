@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "job_id": "uk01-rain-train-window-16x9",
+  "status": "accepted",
+  "created_at": "2026-07-17T16:07:05.754311+00:00",
+  "project_root": ".",
+  "workspace": "media/grok-video/uk01-rain-train-window-16x9",
+  "spec": {
+    "shot_id": "uk01",
+    "slug": "rain-train-window",
+    "ratio": "16:9",
+    "duration_seconds": 6,
+    "fps": 24.0,
+    "loopable": true
+  },
+  "first_frame": {
+    "approved": true,
+    "candidate_path": "media/grok-video/uk01-rain-train-window-16x9/first-frame/candidates/uk01-rain-train-window-16x9_still_v01.png",
+    "approved_path": "media/grok-video/uk01-rain-train-window-16x9/first-frame/approved.png",
+    "sha256": "d7ca42d3f4e45d8fa9cf8786dcc6c0657c6b5082348de916061791c26f0b4fc8",
+    "dimensions": {
+      "width": 1672,
+      "height": 941
+    },
+    "approved_at": "2026-07-18T00:03:38.920363+00:00",
+    "approved_by": "user"
+  },
+  "variants": {
+    "v01": {
+      "status": "revision_required",
+      "handoff_path": "media/grok-video/uk01-rain-train-window-16x9/grok/handoff-v01.md",
+      "expected_output_path": "media/grok-video/uk01-rain-train-window-16x9/video/raw/uk01-rain-train-window-16x9_v01_grok-raw.mp4",
+      "prepared_at": "2026-07-18T00:03:59.294690+00:00",
+      "video_path": "media/grok-video/uk01-rain-train-window-16x9/video/raw/uk01-rain-train-window-16x9_v01_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/uk01-rain-train-window-16x9/qa/v01/technical-report.json",
+      "contact_sheet_path": "media/grok-video/uk01-rain-train-window-16x9/qa/v01/contact-sheet.png",
+      "technical_pass": false,
+      "visual_pass": false,
+      "visual_review_path": "media/grok-video/uk01-rain-train-window-16x9/qa/v01/visual-review.md",
+      "decision_reason": "Technical gate failed despite otherwise stable UK rail motion and preserved safe zone: the raw export is 736x400 (1.84:1), outside the requested 16:9 aspect-ratio tolerance. The first/last SSIM is 0.822928 and the requested bridge-shadow loop remains visually subtle.",
+      "decided_at": "2026-07-18T00:09:31.528000+00:00"
+    },
+    "v02": {
+      "status": "revision_required",
+      "handoff_path": "media/grok-video/uk01-rain-train-window-16x9/grok/handoff-v02.md",
+      "expected_output_path": "media/grok-video/uk01-rain-train-window-16x9/video/raw/uk01-rain-train-window-16x9_v02_grok-raw.mp4",
+      "prepared_at": "2026-07-18T00:10:24.254783+00:00",
+      "video_path": "media/grok-video/uk01-rain-train-window-16x9/video/raw/uk01-rain-train-window-16x9_v02_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/uk01-rain-train-window-16x9/qa/v02/technical-report.json",
+      "contact_sheet_path": "media/grok-video/uk01-rain-train-window-16x9/qa/v02/contact-sheet.png",
+      "technical_pass": true,
+      "visual_pass": false,
+      "visual_review_path": "media/grok-video/uk01-rain-train-window-16x9/qa/v02/visual-review.md",
+      "decision_reason": "The 720p technical gate passes and the train-window geometry, landscape motion, raindrops, and right-side safe zone remain stable, but the requested loop has a visible exposure and shadow discontinuity.",
+      "decided_at": "2026-07-18T00:15:18.254852+00:00"
+    },
+    "v03": {
+      "status": "accepted",
+      "handoff_path": "media/grok-video/uk01-rain-train-window-16x9/grok/handoff-v03.md",
+      "expected_output_path": "media/grok-video/uk01-rain-train-window-16x9/video/raw/uk01-rain-train-window-16x9_v03_grok-raw.mp4",
+      "prepared_at": "2026-07-18T00:16:21.974973+00:00",
+      "video_path": "media/grok-video/uk01-rain-train-window-16x9/video/raw/uk01-rain-train-window-16x9_v03_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/uk01-rain-train-window-16x9/qa/v03/technical-report.json",
+      "contact_sheet_path": "media/grok-video/uk01-rain-train-window-16x9/qa/v03/contact-sheet.png",
+      "technical_pass": true,
+      "visual_pass": true,
+      "visual_review_path": "media/grok-video/uk01-rain-train-window-16x9/qa/v03/visual-review.md",
+      "decision_reason": "The 720p technical gate passes; the approved train-window composition, straight geometry, right-side copy-safe zone, neutral exposure, raindrops, and lateral field motion remain stable with no bridge shadow, text, face, popping, or morphing. First/last SSIM improved to 0.830783, and normal-speed replay shows no objectionable exposure or geometry jump. The non-identical field phase is masked by continuous directional motion blur and is acceptable for the intended atmospheric website loop.",
+      "decided_at": "2026-07-18T00:21:17.480162+00:00"
+    }
+  }
+}

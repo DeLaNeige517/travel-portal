@@ -1,0 +1,26 @@
+{
+  "created_at": "2026-07-19T16:38:42+08:00",
+  "source_video": "media/grok-video/uk02-south-downs-cliffs-16x9/video/raw/uk02-south-downs-cliffs-16x9_v03_grok-raw.mp4",
+  "derived_video": "media/grok-video/uk02-south-downs-cliffs-16x9/video/derived/uk02-south-downs-cliffs-16x9_v03_palindrome-loop_6s.mp4",
+  "construction": {
+    "forward_source_frames": "0-71",
+    "reverse_source_frames": "71-0",
+    "output_frames": 144,
+    "encoding": "libx264 preset slow crf 16",
+    "audio_removed": true,
+    "source_preserved": true
+  },
+  "codec": "h264",
+  "width": 1264,
+  "height": 720,
+  "pixel_format": "yuv420p",
+  "fps": 24.0,
+  "duration_seconds": 6.0,
+  "audio_present": false,
+  "size_bytes": 7250112,
+  "sha256": "6566cc21fb92737af17e4c053bb616b38a7a9cd0ffef42e1ac53b17f6882a86c",
+  "first_last_frame_ssim": 0.975736,
+  "technical_pass": true,
+  "visual_pass": true,
+  "visual_decision_at": "2026-07-19T16:38:42+08:00"
+}
