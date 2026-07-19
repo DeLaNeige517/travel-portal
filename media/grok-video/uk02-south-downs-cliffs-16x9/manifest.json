@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "job_id": "uk02-south-downs-cliffs-16x9",
+  "status": "accepted",
+  "created_at": "2026-07-18T00:25:31.971241+00:00",
+  "project_root": ".",
+  "workspace": "media/grok-video/uk02-south-downs-cliffs-16x9",
+  "spec": {
+    "shot_id": "uk02",
+    "slug": "south-downs-cliffs",
+    "ratio": "16:9",
+    "duration_seconds": 6,
+    "fps": 24.0,
+    "loopable": true
+  },
+  "first_frame": {
+    "approved": true,
+    "candidate_path": "media/grok-video/uk02-south-downs-cliffs-16x9/first-frame/candidates/uk02-south-downs-cliffs-16x9_still_v01.png",
+    "approved_path": "media/grok-video/uk02-south-downs-cliffs-16x9/first-frame/approved.png",
+    "sha256": "512f5e2206d50ebb98099bc2a917c656b140b3aef45f81bcea5facd4404b92ac",
+    "dimensions": {
+      "width": 1672,
+      "height": 941
+    },
+    "approved_at": "2026-07-18T00:29:42.067467+00:00",
+    "approved_by": "user"
+  },
+  "variants": {
+    "v01": {
+      "status": "revision_required",
+      "handoff_path": "media/grok-video/uk02-south-downs-cliffs-16x9/grok/handoff-v01.md",
+      "expected_output_path": "media/grok-video/uk02-south-downs-cliffs-16x9/video/raw/uk02-south-downs-cliffs-16x9_v01_grok-raw.mp4",
+      "prepared_at": "2026-07-18T00:29:52.349481+00:00",
+      "video_path": "media/grok-video/uk02-south-downs-cliffs-16x9/video/raw/uk02-south-downs-cliffs-16x9_v01_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v01/technical-report.json",
+      "contact_sheet_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v01/contact-sheet.png",
+      "technical_pass": true,
+      "visual_pass": false,
+      "visual_review_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v01/visual-review.md",
+      "decision_reason": "Rechecked in QuickTime at normal speed and by immediately restarting from the 6.042s endpoint. The cliff, sea, horizon, exposure, and safe zone remain stable, but the central and right foreground grass clumps visibly jump in bend direction and silhouette when returning to the opening 0–0.5s, so the requested loop is not seamless.",
+      "decided_at": "2026-07-18T08:45:00+08:00"
+    },
+    "v02": {
+      "status": "revision_required",
+      "handoff_path": "media/grok-video/uk02-south-downs-cliffs-16x9/grok/handoff-v02.md",
+      "expected_output_path": "media/grok-video/uk02-south-downs-cliffs-16x9/video/raw/uk02-south-downs-cliffs-16x9_v02_grok-raw.mp4",
+      "prepared_at": "2026-07-18T00:41:26.936911+00:00",
+      "video_path": "media/grok-video/uk02-south-downs-cliffs-16x9/video/raw/uk02-south-downs-cliffs-16x9_v02_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v02/technical-report.json",
+      "contact_sheet_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v02/contact-sheet.png",
+      "technical_pass": true,
+      "visual_pass": false,
+      "visual_review_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v02/visual-review.md",
+      "decision_reason": "Technical QA passes and v02 improves first/last similarity from 0.5614 to 0.5880, while the cliff, horizon, sea, exposure, and copy-safe zone remain stable. However, normal-speed QuickTime playback shows residual grass motion after 4.5 seconds, and an immediate restart from 6.042 seconds to 0.34 seconds produces a visible jump in the central long blades and right foreground clumps, so the requested loop is not seamless.",
+      "decided_at": "2026-07-18T00:47:02.602891+00:00"
+    },
+    "v03": {
+      "status": "revision_required",
+      "handoff_path": "media/grok-video/uk02-south-downs-cliffs-16x9/grok/handoff-v03.md",
+      "expected_output_path": "media/grok-video/uk02-south-downs-cliffs-16x9/video/raw/uk02-south-downs-cliffs-16x9_v03_grok-raw.mp4",
+      "prepared_at": "2026-07-19T08:16:37.125081+00:00",
+      "video_path": "media/grok-video/uk02-south-downs-cliffs-16x9/video/raw/uk02-south-downs-cliffs-16x9_v03_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v03/technical-report.json",
+      "contact_sheet_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v03/contact-sheet.png",
+      "technical_pass": true,
+      "visual_pass": false,
+      "visual_review_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v03/visual-review.md",
+      "decision_reason": "Technical QA passes and the cliff profile, horizon, sea, exposure, and left copy-safe zone remain stable. However, QuickTime normal-speed playback shows the foreground grass begins deforming by about 0.15 seconds despite the full static lock, continues changing between 4.5 and 6.0 seconds, and visibly jumps when the 6.042-second endpoint cuts back to the opening. First/last SSIM is 0.556565, so the requested loop is not seamless.",
+      "decided_at": "2026-07-19T08:26:00.344540+00:00"
+    },
+    "v03-palindrome-loop": {
+      "status": "accepted",
+      "source_variant": "v03",
+      "video_path": "media/grok-video/uk02-south-downs-cliffs-16x9/video/derived/uk02-south-downs-cliffs-16x9_v03_palindrome-loop_6s.mp4",
+      "technical_report_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v03-palindrome-loop/technical-report.json",
+      "contact_sheet_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v03-palindrome-loop/contact-sheet.png",
+      "technical_pass": true,
+      "visual_pass": true,
+      "visual_review_path": "media/grok-video/uk02-south-downs-cliffs-16x9/qa/v03-palindrome-loop/visual-review.md",
+      "decision_reason": "The six-second forward-reverse derivative preserves the approved composition and eliminates the visible v03 end-to-start jump.",
+      "decided_at": "2026-07-19T16:38:42+08:00"
+    }
+  }
+}

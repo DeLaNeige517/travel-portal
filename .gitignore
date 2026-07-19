@@ -6,3 +6,15 @@ output/
 vite.config.js
 vite.config.d.ts
 .DS_Store
+
+# Project-local media masters and QA binaries stay outside the deployed site.
+media/cinematic-atlas/image-masters/
+media/cinematic-atlas/legacy-grok/
+media/cinematic-atlas/candidate-derivatives/
+media/grok-video/**/first-frame/
+media/grok-video/**/video/raw/
+media/grok-video/**/video/derived/
+media/grok-video/**/qa/**/frames/
+media/grok-video/**/qa/**/*.mp4
+media/grok-video/**/qa/**/contact-sheet*.png
+media/grok-video/_inventory/contact-sheets/

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "job_id": "p01-portal-atlas-16x9",
+  "status": "accepted",
+  "created_at": "2026-07-18T00:42:23.025050+00:00",
+  "project_root": ".",
+  "workspace": "media/grok-video/p01-portal-atlas-16x9",
+  "spec": {
+    "shot_id": "p01",
+    "slug": "portal-atlas",
+    "ratio": "16:9",
+    "duration_seconds": 6,
+    "fps": 24.0,
+    "loopable": true
+  },
+  "first_frame": {
+    "approved": true,
+    "candidate_path": "media/grok-video/p01-portal-atlas-16x9/first-frame/candidates/p01-portal-atlas-16x9_still_v01.png",
+    "approved_path": "media/grok-video/p01-portal-atlas-16x9/first-frame/approved.png",
+    "sha256": "b1a1e545606b64b1f7b69a5fcdec4aedbb3ab16d792f8117e703f01b45a08b19",
+    "dimensions": {
+      "width": 1264,
+      "height": 720
+    },
+    "approved_at": "2026-07-18T00:48:18.676318+00:00",
+    "approved_by": "user"
+  },
+  "variants": {
+    "v01": {
+      "status": "accepted",
+      "video_path": "media/grok-video/p01-portal-atlas-16x9/video/raw/p01-portal-atlas-16x9_v01_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/p01-portal-atlas-16x9/qa/v01/technical-report.json",
+      "contact_sheet_path": "media/grok-video/p01-portal-atlas-16x9/qa/v01/contact-sheet.png",
+      "technical_pass": true,
+      "visual_pass": true,
+      "visual_review_path": "media/grok-video/p01-portal-atlas-16x9/qa/v01/visual-review.md",
+      "decision_reason": "The user approved the recovered opening frame. The raw export passes the 720p-class technical gate with exact source-frame fidelity (SSIM 1.0); the journal, compass, cards, vellum motion, copy-safe zone, exposure, and geometry remain stable, and the 0.790745 first/last SSIM is acceptable for the intended soft atmospheric website loop.",
+      "decided_at": "2026-07-18T00:48:38.388822+00:00"
+    }
+  }
+}
