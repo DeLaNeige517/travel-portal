@@ -2,16 +2,48 @@ import { describe, expect, it } from 'vitest';
 import {
   acceptedCinematicClips,
   cinematicChapters,
+  cinematicClipGroups,
   cinematicClips,
-  cinematicSeries
+  cinematicSeries,
+  getAcceptedCinematicClipsBySite
 } from './cinematicMedia';
 
 describe('cinematic media registry', () => {
   it('publishes only accepted video variants', () => {
-    expect(acceptedCinematicClips).toHaveLength(5);
+    expect(acceptedCinematicClips).toHaveLength(13);
     expect(acceptedCinematicClips.every((clip) => clip.status === 'accepted')).toBe(true);
     expect(acceptedCinematicClips.filter((clip) => clip.site === 'portal')).toHaveLength(1);
     expect(acceptedCinematicClips.filter((clip) => clip.site === 'uk')).toHaveLength(4);
+    expect(acceptedCinematicClips.filter((clip) => clip.site === 'tengchong')).toHaveLength(4);
+    expect(acceptedCinematicClips.filter((clip) => clip.site === 'yunnan')).toHaveLength(4);
+  });
+
+  it('groups accepted clips without exposing unavailable routes as media', () => {
+    expect(cinematicClipGroups.map((group) => group.id)).toEqual([
+      'portal',
+      'uk',
+      'tengchong',
+      'yunnan'
+    ]);
+    expect(getAcceptedCinematicClipsBySite('portal').map((clip) => clip.code)).toEqual(['P01']);
+    expect(getAcceptedCinematicClipsBySite('uk').map((clip) => clip.code)).toEqual([
+      'UK01',
+      'UK02',
+      'UK03',
+      'UK04'
+    ]);
+    expect(getAcceptedCinematicClipsBySite('tengchong').map((clip) => clip.code)).toEqual([
+      'TC01',
+      'TC02',
+      'TC03',
+      'TC04'
+    ]);
+    expect(getAcceptedCinematicClipsBySite('yunnan').map((clip) => clip.code)).toEqual([
+      'YN01',
+      'YN02',
+      'YN03',
+      'YN04'
+    ]);
   });
 
   it('tracks four planned clips for each journey site', () => {
@@ -44,5 +76,13 @@ describe('cinematic media registry', () => {
     expect(nonDocumentary).toHaveLength(2);
     expect(nonDocumentary.every((chapter) => chapter.disclosure.includes('非实拍'))).toBe(true);
     expect(cinematicChapters.find((chapter) => chapter.status === 'concept')?.disclosure).toContain('生成式影像');
+  });
+
+  it('labels every generated clip as non-documentary media', () => {
+    expect(cinematicClips.every((clip) => clip.disclosure.includes('生成式影像'))).toBe(true);
+    expect(cinematicClips.every((clip) => clip.disclosure.includes('非实拍记录'))).toBe(true);
+    expect(
+      getAcceptedCinematicClipsBySite('yunnan').every((clip) => clip.disclosure.includes('旅前想象'))
+    ).toBe(true);
   });
 });

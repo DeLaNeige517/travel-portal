@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "job_id": "tc04-volcanic-plateau-dawn-16x9",
+  "status": "accepted",
+  "created_at": "2026-07-22T00:07:39.186758+00:00",
+  "project_root": ".",
+  "workspace": "media/grok-video/tc04-volcanic-plateau-dawn-16x9",
+  "spec": {
+    "shot_id": "tc04",
+    "slug": "volcanic-plateau-dawn",
+    "ratio": "16:9",
+    "duration_seconds": 6,
+    "fps": 24.0,
+    "loopable": true
+  },
+  "first_frame": {
+    "approved": true,
+    "candidate_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/first-frame/candidates/tc04-volcanic-plateau-dawn-candidate-v03.png",
+    "approved_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/first-frame/approved.png",
+    "sha256": "2bf679dd28bee9f6c5318369c1e6d5a1d623a2f4320ab1781efcd1d452f1f653",
+    "dimensions": {
+      "width": 1672,
+      "height": 941
+    },
+    "approved_at": "2026-07-22T05:59:44.625776+00:00",
+    "approved_by": "user"
+  },
+  "variants": {
+    "v01": {
+      "status": "revision_required",
+      "handoff_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/grok/handoff-v01.md",
+      "expected_output_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/video/raw/tc04-volcanic-plateau-dawn-16x9_v01_grok-raw.mp4",
+      "prepared_at": "2026-07-22T00:24:47.262698+00:00",
+      "last_generation_attempt": {
+        "status": "output_retained_revision_required",
+        "attempted_at": "2026-07-22T04:58:42Z",
+        "grok_version": "0.2.103",
+        "grok_session_id": "019f882f-ebce-74f1-ad11-966ff1fc8d9c",
+        "media_tool": "image_to_video",
+        "image_to_video_calls": 1,
+        "successful_outputs": 1,
+        "raw_exists": true,
+        "automatic_retries": 0,
+        "resolution_name": "480p",
+        "output_dimensions": {
+          "width": 736,
+          "height": 400
+        },
+        "raw_sha256": "b8bd7b1b40a70b7ad18f5503066883594f3f6d16eda620faa6336e49d1062acb",
+        "report_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/qa/v01/generation-attempt.md"
+      },
+      "video_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/video/raw/tc04-volcanic-plateau-dawn-16x9_v01_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/qa/v01/technical-report.json",
+      "contact_sheet_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/qa/v01/contact-sheet.png",
+      "technical_pass": false,
+      "visual_pass": false,
+      "visual_review_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/qa/v01/visual-review.md",
+      "decision_reason": "Technical gate failed: the otherwise stable volcanic shot was exported at 736x400 rather than the locked 1264x720 16:9 delivery size.",
+      "decided_at": "2026-07-22T05:02:12.596815+00:00"
+    },
+    "v02": {
+      "status": "accepted",
+      "handoff_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/grok/handoff-v02.md",
+      "expected_output_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/video/raw/tc04-volcanic-plateau-dawn-16x9_v02_grok-raw.mp4",
+      "prepared_at": "2026-07-22T06:02:24.621968+00:00",
+      "last_generation_attempt": {
+        "status": "output_retained_visual_qa_pending",
+        "attempted_at": "2026-07-22T06:09:20Z",
+        "grok_version": "0.2.103",
+        "grok_build": "89c3d36fb6f1",
+        "grok_binary_path": "/tmp/travel-portal-grok-0.2.103-macos-aarch64",
+        "grok_binary_sha256": "1be9de92f31566f2d38992125f902220b022f4f1e3fb7330532a0513d1d6f0f2",
+        "grok_session_id": "019f8870-2dda-7260-9537-69801c958ad5",
+        "media_tool": "image_to_video",
+        "image_to_video_calls": 1,
+        "successful_outputs": 1,
+        "raw_exists": true,
+        "automatic_retries": 0,
+        "resolution_name": "720p",
+        "output_dimensions": {
+          "width": 1264,
+          "height": 720
+        },
+        "raw_sha256": "9da97a866fa2c841069c714d4f0568cc5bd7c207bb78bfdc09f84b2a897731de",
+        "report_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/qa/v02/generation-attempts.md"
+      },
+      "video_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/video/raw/tc04-volcanic-plateau-dawn-16x9_v02_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/qa/v02/technical-report.json",
+      "contact_sheet_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/qa/v02/contact-sheet.png",
+      "technical_pass": true,
+      "visual_pass": true,
+      "visual_review_path": "media/grok-video/tc04-volcanic-plateau-dawn-16x9/qa/v02/visual-review.md",
+      "decision_reason": "User watched TC04 v02 at normal speed on 2026-07-22 and explicitly confirmed there was no visible issue. Technical QA passes at 1264x720, 24 fps and 6.041667 seconds. Codex review of the approved first frame, representative frames, full-frame and fern-focused dense contact sheets confirms that the crater-rim silhouette, horizon, copy-safe left area, basalt foreground and exposure remain recognizable; the connected fern motion and resulting loop are accepted for the intended website use, with no blocking text, logo, face, infrastructure or factual artifact.",
+      "decided_at": "2026-07-22T06:17:27.801079+00:00"
+    }
+  }
+}

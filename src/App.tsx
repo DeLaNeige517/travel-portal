@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   acceptedCinematicClips,
   cinematicChapters,
-  type CinematicChapter
+  cinematicClipGroups,
+  getAcceptedCinematicClipsBySite,
+  type CinematicChapter,
+  type CinematicClipSite
 } from './data/cinematicMedia';
 import { filterLabels, journeys, type FilterLabel, type Journey } from './data/journeys';
 import { topics, type Topic } from './data/topics';
@@ -172,10 +175,12 @@ function CinematicNotes() {
   const canAutoplayRef = useRef(false);
   const sectionVisibleRef = useRef(false);
   const userPausedRef = useRef(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeSite, setActiveSite] = useState<CinematicClipSite>('portal');
+  const [activeClipId, setActiveClipId] = useState(acceptedCinematicClips[0].id);
   const [activeChapterId, setActiveChapterId] = useState(cinematicChapters[0].id);
   const [isPlaying, setIsPlaying] = useState(false);
-  const activeClip = acceptedCinematicClips[activeIndex];
+  const visibleClips = getAcceptedCinematicClipsBySite(activeSite);
+  const activeClip = acceptedCinematicClips.find((clip) => clip.id === activeClipId) ?? visibleClips[0];
   const activeChapter = cinematicChapters.find((chapter) => chapter.id === activeChapterId) ?? cinematicChapters[0];
 
   useEffect(() => {
@@ -232,7 +237,15 @@ function CinematicNotes() {
     } else {
       video.pause();
     }
-  }, [activeIndex, isPlaying]);
+  }, [activeClip.id, isPlaying]);
+
+  const selectSite = (site: CinematicClipSite) => {
+    const nextClips = getAcceptedCinematicClipsBySite(site);
+    if (nextClips.length === 0) return;
+
+    setActiveSite(site);
+    setActiveClipId(nextClips[0].id);
+  };
 
   const togglePlayback = () => {
     if (isPlaying) {
@@ -271,6 +284,7 @@ function CinematicNotes() {
             <span>{activeClip.eyebrow}</span>
             <h3>{activeClip.title}</h3>
             <p>{activeClip.description}</p>
+            <small>{activeClip.disclosure}</small>
           </div>
           <span className="filmStatus"><Icon name="film" /> 六秒光影 · 静默循环</span>
           <button
@@ -283,23 +297,45 @@ function CinematicNotes() {
             <span>{isPlaying ? '暂停' : '播放'}</span>
           </button>
         </article>
-        <div className="filmTabs" aria-label="选择影像章节" role="group">
-          {acceptedCinematicClips.map((clip, index) => (
-            <button
-              aria-pressed={index === activeIndex}
-              className={index === activeIndex ? 'active' : ''}
-              key={clip.id}
-              onClick={() => setActiveIndex(index)}
-              type="button"
-            >
-              <img alt="" decoding="async" loading="lazy" src={clip.poster} />
-              <span>
-                <small>{clip.eyebrow}</small>
-                <strong>{clip.title}</strong>
-              </span>
-              <i>{clip.code}</i>
-            </button>
-          ))}
+        <div className="filmNavigator">
+          <div className="filmRoutes" aria-label="按旅程筛选影像" role="group">
+            {cinematicClipGroups.map((group) => {
+              const clipCount = getAcceptedCinematicClipsBySite(group.id).length;
+              const isUnavailable = clipCount === 0;
+
+              return (
+                <button
+                  aria-pressed={group.id === activeSite}
+                  className={group.id === activeSite ? 'active' : ''}
+                  disabled={isUnavailable}
+                  key={group.id}
+                  onClick={() => selectSite(group.id)}
+                  type="button"
+                >
+                  <strong>{group.label}</strong>
+                  <span>{isUnavailable ? '待映' : `${clipCount} 幕`}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="filmTabs" aria-label={`选择${cinematicClipGroups.find((group) => group.id === activeSite)?.label ?? ''}影像`} role="group">
+            {visibleClips.map((clip) => (
+              <button
+                aria-pressed={clip.id === activeClip.id}
+                className={clip.id === activeClip.id ? 'active' : ''}
+                key={clip.id}
+                onClick={() => setActiveClipId(clip.id)}
+                type="button"
+              >
+                <img alt="" decoding="async" loading="lazy" src={clip.poster} />
+                <span>
+                  <small>{clip.eyebrow}</small>
+                  <strong>{clip.title}</strong>
+                </span>
+                <i>{clip.code}</i>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
       <CinematicChapters

@@ -1,0 +1,25 @@
+{
+  "inspected_at": "2026-07-19T22:24:10.618774+00:00",
+  "video_path": "media/grok-video/tc02-beihai-wetland-light-16x9/video/raw/tc02-beihai-wetland-light-16x9_v02_grok-raw.mp4",
+  "container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "codec": "h264",
+  "width": 1264,
+  "height": 720,
+  "fps": 24.0,
+  "duration_seconds": 6.041667,
+  "audio_present": true,
+  "source_first_frame_ssim": 0.741021,
+  "first_last_frame_ssim": 0.936519,
+  "loopable_requested": true,
+  "checks": {
+    "duration": true,
+    "fps": true,
+    "aspect_ratio": true,
+    "video_stream": true,
+    "frames_extracted": true,
+    "contact_sheet": true
+  },
+  "technical_pass": true,
+  "visual_pass": true,
+  "visual_decision_at": "2026-07-19T22:26:22.158612+00:00"
+}

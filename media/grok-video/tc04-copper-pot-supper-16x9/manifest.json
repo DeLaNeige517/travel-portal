@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "job_id": "tc04-copper-pot-supper-16x9",
+  "status": "revision_required",
+  "created_at": "2026-07-19T14:53:18.075496+00:00",
+  "project_root": ".",
+  "workspace": "media/grok-video/tc04-copper-pot-supper-16x9",
+  "spec": {
+    "shot_id": "tc04",
+    "slug": "copper-pot-supper",
+    "ratio": "16:9",
+    "duration_seconds": 6,
+    "fps": 24.0,
+    "loopable": true
+  },
+  "first_frame": {
+    "approved": true,
+    "candidate_path": "media/grok-video/tc04-copper-pot-supper-16x9/first-frame/candidates/tc04-copper-pot-supper-16x9_still_v02.png",
+    "approved_path": "media/grok-video/tc04-copper-pot-supper-16x9/first-frame/approved.png",
+    "sha256": "c9f6b0bce9f436ac4789191211e9c48c3c28fff108fe2dee522db83a5158edf4",
+    "dimensions": {
+      "width": 1672,
+      "height": 941
+    },
+    "approved_at": "2026-07-19T15:43:11.093603+00:00",
+    "approved_by": "user"
+  },
+  "variants": {
+    "v01": {
+      "status": "revision_required",
+      "handoff_path": "media/grok-video/tc04-copper-pot-supper-16x9/grok/handoff-v01.md",
+      "expected_output_path": "media/grok-video/tc04-copper-pot-supper-16x9/video/raw/tc04-copper-pot-supper-16x9_v01_grok-raw.mp4",
+      "prepared_at": "2026-07-19T15:43:40.327452+00:00",
+      "video_path": "media/grok-video/tc04-copper-pot-supper-16x9/video/raw/tc04-copper-pot-supper-16x9_v01_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/tc04-copper-pot-supper-16x9/qa/v01/technical-report.json",
+      "contact_sheet_path": "media/grok-video/tc04-copper-pot-supper-16x9/qa/v01/contact-sheet.png",
+      "technical_pass": false,
+      "visual_pass": false,
+      "visual_review_path": "media/grok-video/tc04-copper-pot-supper-16x9/qa/v01/visual-review.md",
+      "decision_reason": "Technical gate fails because the raw output is 736x400 rather than 16:9. From 0.4 seconds the intended small surface bubble becomes an opaque detached grey-white sphere, breaking food realism; the ending returns near the opening state, but the loop cannot be accepted with these defects.",
+      "decided_at": "2026-07-19T22:21:51.955017+00:00"
+    },
+    "v02": {
+      "status": "revision_required",
+      "handoff_path": "media/grok-video/tc04-copper-pot-supper-16x9/grok/handoff-v02.md",
+      "expected_output_path": "media/grok-video/tc04-copper-pot-supper-16x9/video/raw/tc04-copper-pot-supper-16x9_v02_grok-raw.mp4",
+      "prepared_at": "2026-07-19T22:31:21.112648+00:00",
+      "video_path": "media/grok-video/tc04-copper-pot-supper-16x9/video/raw/tc04-copper-pot-supper-16x9_v02_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/tc04-copper-pot-supper-16x9/qa/v02/technical-report.json",
+      "contact_sheet_path": "media/grok-video/tc04-copper-pot-supper-16x9/qa/v02/contact-sheet.png",
+      "technical_pass": true,
+      "visual_pass": false,
+      "visual_review_path": "media/grok-video/tc04-copper-pot-supper-16x9/qa/v02/visual-review.md",
+      "decision_reason": "Technical QA passes, but visual QA fails from about 0.375s: the intended attached transparent 8mm surface dome again detaches and grows into a conspicuous grey-white sphere over the broth. The renderer ignored the v02 anti-sphere constraints, so the food shot is not usable despite returning near the opening composition.",
+      "decided_at": "2026-07-20T03:03:53.041386+00:00"
+    }
+  }
+}

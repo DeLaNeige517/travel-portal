@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "job_id": "yn02-erhai-cangshan-16x9",
+  "status": "accepted",
+  "created_at": "2026-07-19T14:53:22.186616+00:00",
+  "project_root": ".",
+  "workspace": "media/grok-video/yn02-erhai-cangshan-16x9",
+  "spec": {
+    "shot_id": "yn02",
+    "slug": "erhai-cangshan",
+    "ratio": "16:9",
+    "duration_seconds": 6,
+    "fps": 24.0,
+    "loopable": true
+  },
+  "first_frame": {
+    "approved": true,
+    "candidate_path": "media/grok-video/yn02-erhai-cangshan-16x9/first-frame/candidates/yn02-erhai-cangshan-16x9_still_v01.png",
+    "approved_path": "media/grok-video/yn02-erhai-cangshan-16x9/first-frame/approved.png",
+    "sha256": "e2d9767f4dc45f7c0fde042afddfa505257ba7b3c75e480d61b864fa5081da74",
+    "dimensions": {
+      "width": 1672,
+      "height": 941
+    },
+    "approved_at": "2026-07-19T15:43:11.257880+00:00",
+    "approved_by": "user"
+  },
+  "variants": {
+    "v01": {
+      "status": "revision_required",
+      "handoff_path": "media/grok-video/yn02-erhai-cangshan-16x9/grok/handoff-v01.md",
+      "expected_output_path": "media/grok-video/yn02-erhai-cangshan-16x9/video/raw/yn02-erhai-cangshan-16x9_v01_grok-raw.mp4",
+      "prepared_at": "2026-07-19T15:43:40.411484+00:00",
+      "video_path": "media/grok-video/yn02-erhai-cangshan-16x9/video/raw/yn02-erhai-cangshan-16x9_v01_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/yn02-erhai-cangshan-16x9/qa/v01/technical-report.json",
+      "contact_sheet_path": "media/grok-video/yn02-erhai-cangshan-16x9/qa/v01/contact-sheet.png",
+      "technical_pass": false,
+      "visual_pass": false,
+      "visual_review_path": "media/grok-video/yn02-erhai-cangshan-16x9/qa/v01/visual-review.md",
+      "decision_reason": "0.000s; the 736x400 canvas fails the required delivery aspect ratio even though representative frames preserve the lake, mountain ridge, copy-safe water and restrained reed motion. Retain the original raw without cropping and require the project's 1264x720 720p-class output canvas for any separately authorized v02.",
+      "decided_at": "2026-07-19T22:27:41.513364+00:00",
+      "user_disposition": "rerender_requested",
+      "user_usable": false,
+      "user_decision_reason": "User withdrew the provisional usability decision after noticing the 736x400 resolution and explicitly requested a v02 rerender on 2026-07-20. Preserve v01 as revision_required evidence and do not integrate it.",
+      "user_decided_at": "2026-07-20T01:40:58Z"
+    },
+    "v02": {
+      "status": "accepted",
+      "handoff_path": "media/grok-video/yn02-erhai-cangshan-16x9/grok/handoff-v02.md",
+      "expected_output_path": "media/grok-video/yn02-erhai-cangshan-16x9/video/raw/yn02-erhai-cangshan-16x9_v02_grok-raw.mp4",
+      "prepared_at": "2026-07-19T22:31:21.148948+00:00",
+      "last_generation_attempt": {
+        "status": "success",
+        "attempted_at": "2026-07-22T06:23:31Z",
+        "runner": "/tmp/travel-portal-grok-0.2.103-macos-aarch64",
+        "runner_version": "grok 0.2.103 (89c3d36fb6f1)",
+        "runner_sha256": "1be9de92f31566f2d38992125f902220b022f4f1e3fb7330532a0513d1d6f0f2",
+        "session_id": "019f887e-7163-7261-acf5-40e3f94cd35e",
+        "image_to_video_calls": 1,
+        "successful_outputs": 1,
+        "automatic_retries": 0,
+        "raw_exists": true,
+        "raw_sha256": "a0d6dbc6a66b77030648be8e8f25bb755e67cf128f6aa7b288196dc3ed27a4d5",
+        "dimensions": {
+          "width": 1264,
+          "height": 720
+        },
+        "duration_seconds": 6.041667,
+        "attempt_history_path": "media/grok-video/yn02-erhai-cangshan-16x9/qa/v02/generation-attempts.md"
+      },
+      "video_path": "media/grok-video/yn02-erhai-cangshan-16x9/video/raw/yn02-erhai-cangshan-16x9_v02_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/yn02-erhai-cangshan-16x9/qa/v02/technical-report.json",
+      "contact_sheet_path": "media/grok-video/yn02-erhai-cangshan-16x9/qa/v02/contact-sheet.png",
+      "technical_pass": true,
+      "visual_pass": true,
+      "visual_review_path": "media/grok-video/yn02-erhai-cangshan-16x9/qa/v02/visual-review.md",
+      "decision_reason": "User reviewed YN02 v02 and explicitly accepted it on 2026-07-22; the previously noted larger-than-requested reed sway is accepted as a non-blocking artistic deviation.",
+      "decided_at": "2026-07-22T06:50:43.634273+00:00",
+      "user_disposition": "accepted",
+      "user_usable": true,
+      "user_decision_reason": "User explicitly confirmed the generated YN02 v02 is acceptable after being informed of the larger-than-requested reed sway.",
+      "user_decided_at": "2026-07-22T06:50:43.634273+00:00"
+    }
+  }
+}

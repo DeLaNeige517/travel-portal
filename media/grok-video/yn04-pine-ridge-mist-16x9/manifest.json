@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "job_id": "yn04-pine-ridge-mist-16x9",
+  "status": "accepted",
+  "created_at": "2026-07-19T14:53:22.361979+00:00",
+  "project_root": ".",
+  "workspace": "media/grok-video/yn04-pine-ridge-mist-16x9",
+  "spec": {
+    "shot_id": "yn04",
+    "slug": "pine-ridge-mist",
+    "ratio": "16:9",
+    "duration_seconds": 6,
+    "fps": 24.0,
+    "loopable": true
+  },
+  "first_frame": {
+    "approved": true,
+    "candidate_path": "media/grok-video/yn04-pine-ridge-mist-16x9/first-frame/candidates/yn04-pine-ridge-mist-16x9_still_v01.png",
+    "approved_path": "media/grok-video/yn04-pine-ridge-mist-16x9/first-frame/approved.png",
+    "sha256": "4bc67c414c637e04b49ba302b06e6601e039ff8ff7b3ffb29641ed0eaefa7323",
+    "dimensions": {
+      "width": 1672,
+      "height": 941
+    },
+    "approved_at": "2026-07-19T15:43:11.566006+00:00",
+    "approved_by": "user"
+  },
+  "variants": {
+    "v01": {
+      "status": "accepted",
+      "handoff_path": "media/grok-video/yn04-pine-ridge-mist-16x9/grok/handoff-v01.md",
+      "expected_output_path": "media/grok-video/yn04-pine-ridge-mist-16x9/video/raw/yn04-pine-ridge-mist-16x9_v01_grok-raw.mp4",
+      "prepared_at": "2026-07-19T15:43:40.579449+00:00",
+      "video_path": "media/grok-video/yn04-pine-ridge-mist-16x9/video/raw/yn04-pine-ridge-mist-16x9_v01_grok-raw.mp4",
+      "technical_report_path": "media/grok-video/yn04-pine-ridge-mist-16x9/qa/v01/technical-report.json",
+      "contact_sheet_path": "media/grok-video/yn04-pine-ridge-mist-16x9/qa/v01/contact-sheet.png",
+      "technical_pass": true,
+      "visual_pass": true,
+      "visual_review_path": "media/grok-video/yn04-pine-ridge-mist-16x9/qa/v01/visual-review.md",
+      "decision_reason": "Normal-speed QuickTime playback and representative-frame review confirm the approved mountain composition remains recognizable; the connected pine groups move gently while the ridge, sparse snow remnants, mist boundary, forest, exposure and left copy-safe area stay stable. The ending returns close enough to frame 1 for an unobtrusive loop, with no visible morphing, duplication, flicker, text, ritual symbols or factual landmark claim.",
+      "decided_at": "2026-07-19T16:58:24.976404+00:00"
+    }
+  }
+}
