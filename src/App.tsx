@@ -10,6 +10,7 @@ import {
 import { filterLabels, journeys, type FilterLabel, type Journey } from './data/journeys';
 import { topics, type Topic } from './data/topics';
 import { filterJourneys, sortJourneysByStartDate } from './lib/journeyFilters';
+import { buildMediaPreloadQueue, preloadMediaSequence } from './lib/mediaPreloader';
 
 type IconName = Topic['icon'] | 'calendar' | 'search' | 'bookmark' | 'list' | 'grid' | 'pin' | 'arrow' | 'compass' | 'play' | 'pause' | 'film';
 
@@ -223,6 +224,24 @@ function CinematicNotes() {
 
     observer.observe(playback);
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const isMobile = window.matchMedia('(max-width: 640px)').matches;
+    const currentVideo = isMobile ? activeClip.mobileVideo : activeClip.video;
+    const queue = buildMediaPreloadQueue({
+      chapters: cinematicChapters,
+      clips: acceptedCinematicClips,
+      currentVideo,
+      isMobile,
+      journeys,
+      topics
+    });
+
+    void preloadMediaSequence(queue, controller.signal);
+
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
