@@ -1,6 +1,6 @@
 # 行笺地图册文档索引
 
-更新日期：2026-07-22
+更新日期：2026-07-23
 
 本目录同时保存当前维护规范和历史设计基线。阅读时先确认文档状态，避免把旧计划当成当前实现。
 
@@ -12,7 +12,8 @@
 | 主题 | 地图、美食、山水、城市、清单、复盘六类 | `src/data/topics.ts` |
 | 电影视频 | `P01 + UK01–UK04 + TC01–TC04 + YN01–YN04`，共 13 条 `accepted` | `src/data/cinematicMedia.ts` |
 | 光影片章 | 英国旅后影像、腾冲氛围意象、云南旅前概念 | `src/data/cinematicMedia.ts` |
-| 页面媒体 | 响应式 WebP、桌面/移动 H.264 MP4、Poster | `public/assets/generated/` |
+| 图片母版 | 14 张中 12 张已有页面用途；门户 Hero 桌面/手机母版保留为候选 | `media/cinematic-atlas/image-masters/` |
+| 页面媒体 | 响应式旅程明信片、章节 WebP、桌面/移动 H.264 MP4、Poster | `public/assets/generated/` |
 | 加载策略 | 当前视频 `preload="auto"`；其余设备对应媒体顺序预加载 | `src/lib/mediaPreloader.ts` |
 | 生产站点 | `https://travel.lsyzyz.fun` | Cloudflare Pages / `main` |
 

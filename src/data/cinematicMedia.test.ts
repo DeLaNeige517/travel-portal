@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   acceptedCinematicClips,
@@ -7,6 +9,8 @@ import {
   cinematicSeries,
   getAcceptedCinematicClipsBySite
 } from './cinematicMedia';
+
+const publicAssetExists = (path: string) => existsSync(resolve('public', path.replace(/^\//, '')));
 
 describe('cinematic media registry', () => {
   it('publishes only accepted video variants', () => {
@@ -69,8 +73,16 @@ describe('cinematic media registry', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(codes).size).toBe(codes.length);
     expect(publicPaths.every((path) => path.startsWith('/assets/generated/'))).toBe(true);
+    expect(publicPaths.every(publicAssetExists)).toBe(true);
     expect(cinematicClips.every((clip) => clip.video.includes('/optimized/video/'))).toBe(true);
     expect(cinematicClips.every((clip) => clip.mobileVideo.includes('/optimized/video/'))).toBe(true);
+  });
+
+  it('uses a dedicated mobile chapter image for Tengchong', () => {
+    const tengchong = cinematicChapters.find((chapter) => chapter.id === 'tengchong-cinematic-chapter');
+
+    expect(tengchong?.mobileImage).toBe('/assets/generated/cinematic-atlas/web/tengchong-chapter-mobile-v1.webp');
+    expect(tengchong?.mobileImage).not.toBe(tengchong?.poster);
   });
 
   it('requires explicit disclosure for non-documentary chapters', () => {

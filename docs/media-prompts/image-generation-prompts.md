@@ -496,7 +496,7 @@ Do not introduce new landmarks, text, route information, people, props or story 
 
 ## 12. 当前状态与后续使用
 
-截至 2026-07-22，本文件定义的 14 张门户、路线海报、章节静帧与 OG 底板母版已经生成并保存在 `media/cinematic-atlas/image-masters/`，入选网页衍生版已经接入 `public/assets/generated/cinematic-atlas/`。本提示词包现作为美术规范与重做依据，不再按旧批次顺序重复生成。
+截至 2026-07-23，本文件定义的 14 张门户、路线海报、章节静帧与 OG 底板母版已经生成并保存在 `media/cinematic-atlas/image-masters/`。其中 12 张已有页面用途：三条路线海报、六张桌面/手机章节图和三张地图时间线明信片；两张门户 Hero 母版保留为未来改版候选。版本化网页衍生图位于 `public/assets/generated/optimized/image/` 与 `public/assets/generated/cinematic-atlas/web/`，本提示词包现作为美术规范与重做依据，不再按旧批次顺序重复生成。
 
 后续规则：
 

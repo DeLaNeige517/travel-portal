@@ -4,17 +4,19 @@
 
 ## 门户接入状态
 
-2026-07-22 已完成现有成片盘点与全量接入：
+2026-07-23 已完成现有成片盘点与全量接入：
 
 - 生产环境现有 Hero、地图卡片与三条旅程封面继续作为门户基础视觉，不由电影感素材替换。
 - 「银幕行笺」已接入门户 `P01`、英国 `UK01–UK04`、腾冲 `TC01–TC04` 和云南 `YN01–YN04`，共 13 条通过技术与视觉验收的静音循环视频。
 - 13 条视频各自使用独立 Poster，并以单一播放器、路线筛选和缩略图选片器接入；模块进入视口后可在桌面和移动端自动播放，用户暂停后保持暂停，`prefers-reduced-motion` 环境默认静止。
 - `UK02 v01/v02/v03` 原始版本继续保留为 `revision_required`；网页使用从 v03 构建、另行通过循环验收的六秒回文派生版。
 - 页面不再重复展示门户静态序章图，只保留可播放的 `P01` 门户片头；三条路线均已完成四幕接入。原 `TC04` 铜锅 `v01/v02` 作为失败审计记录保留，网页改用通过验收的火山台地 `v02`；`TC02 v01`、`YN02 v01` 等失败版本也仅保留在对应 QA 作业中。
-- 英国图像章、腾冲氛围意象和云南旅前意象继续作为新增模块接入；三条路线原书籍封面保持不变。
-- 网页图片衍生版位于 `public/assets/generated/cinematic-atlas/web/`，不占用原有 Hero、地图卡片或书籍主图位置。
+- 英国图像章、腾冲氛围意象和云南旅前意象继续作为新增模块接入；腾冲手机端使用独立竖版章节图，三条路线原书籍封面保持不变。
+- 三张路线 OG 母版已生成响应式横版 WebP，并作为地图时间线中的「旅程明信片」接入；文字、日期和生成式披露均由 HTML 提供。
+- 14 张图片母版中已有 12 张形成真实页面用途；两张门户 Hero 母版继续作为未来改版候选，不替换当前 Hero。
+- 路线明信片位于 `public/assets/generated/optimized/image/`，Poster 与章节图片位于 `public/assets/generated/cinematic-atlas/web/`。
 - 当前页面使用的静音视频衍生版位于 `public/assets/generated/optimized/video/`，按桌面 `960×546` 与移动 `640×364` 分开提供；`public/assets/generated/cinematic-atlas/video/` 是较早的网页衍生目录，不应再作为新注册表路径。
-- 当前选中视频使用 `preload="auto"`。应用挂载后还会按设备顺序预加载其余视频、Poster、章节图、旅程图和主题图；这一带宽策略由 `src/lib/mediaPreloader.ts` 及测试约束。
+- 当前选中视频使用 `preload="auto"`。应用挂载后还会按设备顺序预加载旅程封面与明信片、其余视频、Poster、章节图和主题图；这一带宽策略由 `src/lib/mediaPreloader.ts` 及测试约束。
 - 腾冲与云南静态视觉只以明确的概念说明呈现；云南国庆视觉在真实网页文字层标注「旅前想象 · 生成式影像 · 非实拍记录」。
 - 图片母版与 Grok 原始视频保存在项目内的 `media/`，但不进入 Vite 的 `public/` 和生产构建。
 
@@ -34,7 +36,7 @@
 - [整体实施方案](./implementation-plan.md)：当前完成度、Codex 首帧门禁、Grok image-to-video 流程、循环策略、扩展顺序与完成标准。
 - [图片生成提示词](./image-generation-prompts.md)：14 个已完成的门户、路线海报、章节静帧与 OG 底板资产规范。
 - [Grok 视频提示词](./grok-video-prompts.md)：按当前进度整理的 13 镜头库；已上线镜头冻结，后续镜头统一改为 16:9 首帧锁定的 image-to-video 提示词。
-- 已生成图片原图：[`media/cinematic-atlas/image-masters/`](../../media/cinematic-atlas/image-masters/)，共 14 张 PNG；模型原始输出继续作为候选母版保留，不进入生产构建。
+- 已生成图片原图：[`media/cinematic-atlas/image-masters/`](../../media/cinematic-atlas/image-masters/)，共 14 张 PNG；其中 12 张已有页面用途，模型原始输出继续作为母版保留，不进入生产构建。
 - 网页衍生资源：[`public/assets/generated/optimized/`](../../public/assets/generated/optimized/) 保存当前页面使用的版本化图片与压缩 MP4，[`public/assets/generated/cinematic-atlas/web/`](../../public/assets/generated/cinematic-atlas/web/) 保存 Poster 与章节 WebP。
 
 ## 强制规则
@@ -54,7 +56,7 @@
 
 ### 图片
 
-14 张门户、路线海报、章节静帧和 OG 底板母版均已完成。后续不批量重做；只有真实页面用途、披露或构图不再匹配时，才从对应入选母版做有目标的原生比例变体。
+14 张门户、路线海报、章节静帧和 OG 底板母版均已完成。当前使用三张路线海报、六张桌面/手机章节图和三张横版路线明信片；两张门户 Hero 母版保留为候选。后续不批量重做，只有真实页面用途、披露或构图不再匹配时，才从对应母版制作有目标的版本化衍生图。
 
 图片生成时需要把文档里的“共享品牌前缀 + 单项专属 Prompt + 共享负面约束”合并为一次输入。后续竖版应使用入选横版作为风格参考重新构图，不要直接裁切或拉伸。
 

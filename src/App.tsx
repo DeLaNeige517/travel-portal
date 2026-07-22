@@ -488,20 +488,26 @@ function MapTimeline({
               </span>
             </button>
           ))}
-          <article className={`selectedJourney ${activeJourney.tone}`}>
-            <img
-              alt=""
-              decoding="async"
-              height={activeJourney.coverImageHeight}
-              loading="lazy"
-              sizes="(max-width: 640px) 96px, 160px"
-              src={activeJourney.coverImage}
-              srcSet={activeJourney.coverImageSrcSet}
-              width={activeJourney.coverImageWidth}
-            />
+          <article aria-live="polite" className={`selectedJourney ${activeJourney.tone}`}>
+            <div className="selectedJourneyVisual" key={activeJourney.id}>
+              <img
+                alt={activeJourney.routePreview.alt}
+                decoding="async"
+                height={activeJourney.routePreview.height}
+                loading="lazy"
+                sizes="(max-width: 640px) calc(100vw - 86px), (max-width: 980px) calc(100vw - 112px), 420px"
+                src={activeJourney.routePreview.image}
+                srcSet={activeJourney.routePreview.srcSet}
+                width={activeJourney.routePreview.width}
+              />
+              <div className="selectedJourneyTitle">
+                <span>{activeJourney.displayDate}</span>
+                <h3>{activeJourney.localTitle}</h3>
+              </div>
+            </div>
             <div className="selectedJourneyCopy">
-              <h3>{activeJourney.localTitle}</h3>
               <p>{activeJourney.summary}</p>
+              <small>{activeJourney.routePreview.disclosure}</small>
               <button type="button" onClick={() => onOpenJourney(activeJourney.id)}>
                 查看旅程记录 <Icon name="arrow" />
               </button>

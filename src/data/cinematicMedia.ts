@@ -273,7 +273,7 @@ export const cinematicChapters: CinematicChapter[] = [
     title: '湿石、山雾与温泉白气',
     description: '把雨季湿石、古镇屋檐与温泉白雾收成一段缓慢的旅程余韵。',
     desktopImage: '/assets/generated/cinematic-atlas/web/tengchong-chapter-desktop.webp',
-    mobileImage: '/assets/generated/cinematic-atlas/web/tengchong-poster.webp',
+    mobileImage: '/assets/generated/cinematic-atlas/web/tengchong-chapter-mobile-v1.webp',
     poster: '/assets/generated/cinematic-atlas/web/tengchong-poster.webp',
     imageAlt: '雨后山雾间的腾冲古镇石巷与温泉氛围意象',
     href: 'https://tengchong.travel.lsyzyz.fun',

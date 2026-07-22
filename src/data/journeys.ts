@@ -6,6 +6,15 @@ export type JourneyLink = {
   kind: JourneyLinkKind;
 };
 
+export type JourneyRoutePreview = {
+  image: string;
+  srcSet: string;
+  width: number;
+  height: number;
+  alt: string;
+  disclosure: string;
+};
+
 export type Journey = {
   id: string;
   title: string;
@@ -25,6 +34,7 @@ export type Journey = {
   coverImageSrcSet: string;
   coverImageWidth: number;
   coverImageHeight: number;
+  routePreview: JourneyRoutePreview;
   summary: string;
   source: {
     repoPath: string;
@@ -53,6 +63,14 @@ export const journeys: Journey[] = [
     coverImageSrcSet: '/assets/generated/optimized/image/journey-uk-small-v1.webp 480w, /assets/generated/optimized/image/journey-uk-large-v1.webp 768w',
     coverImageWidth: 768,
     coverImageHeight: 1365,
+    routePreview: {
+      image: '/assets/generated/optimized/image/journey-uk-landscape-large-v1.webp',
+      srcSet: '/assets/generated/optimized/image/journey-uk-landscape-small-v1.webp 640w, /assets/generated/optimized/image/journey-uk-landscape-large-v1.webp 1200w',
+      width: 1200,
+      height: 630,
+      alt: '雨窗外沿英国海岸延伸的铁路、村镇与白崖生成式氛围画面',
+      disclosure: '光影再叙 · 生成式影像 · 真实行程见完整站点'
+    },
     summary: '从 Gatwick 的清晨列车开始，沿着 Brighton 的海风、Cotswolds 的石桥、Cornwall 的蓝色潮汐，一路写到泰晤士河畔。',
     source: {
       repoPath: '/Users/dinosaurbaby/Projects/uk-travel-journal-poetic-refined',
@@ -84,6 +102,14 @@ export const journeys: Journey[] = [
     coverImageSrcSet: '/assets/generated/optimized/image/journey-tengchong-small-v1.webp 480w, /assets/generated/optimized/image/journey-tengchong-large-v1.webp 768w',
     coverImageWidth: 768,
     coverImageHeight: 1365,
+    routePreview: {
+      image: '/assets/generated/optimized/image/journey-tengchong-landscape-large-v1.webp',
+      srcSet: '/assets/generated/optimized/image/journey-tengchong-landscape-small-v1.webp 640w, /assets/generated/optimized/image/journey-tengchong-landscape-large-v1.webp 1200w',
+      width: 1200,
+      height: 630,
+      alt: '雨雾、温泉水汽与腾冲山间石屋构成的生成式氛围画面',
+      disclosure: '氛围意象 · 生成式影像 · 非实拍记录'
+    },
     summary: '六日山水、古镇、火山与温泉，把滇西慢慢翻成一本疗休养手账，也把餐桌线索收进地图。',
     source: {
       repoPath: '/Users/dinosaurbaby/Projects/yunnan_tengchong_travel',
@@ -115,6 +141,14 @@ export const journeys: Journey[] = [
     coverImageSrcSet: '/assets/generated/optimized/image/journey-yunnan-small-v1.webp 480w, /assets/generated/optimized/image/journey-yunnan-large-v1.webp 768w',
     coverImageWidth: 768,
     coverImageHeight: 1152,
+    routePreview: {
+      image: '/assets/generated/optimized/image/journey-yunnan-landscape-large-v1.webp',
+      srcSet: '/assets/generated/optimized/image/journey-yunnan-landscape-small-v1.webp 640w, /assets/generated/optimized/image/journey-yunnan-landscape-large-v1.webp 1200w',
+      width: 1200,
+      height: 630,
+      alt: '旅前想象中的云南高原湖泊、松林与远处雪山生成式画面',
+      disclosure: '旅前想象 · 生成式影像 · 非实拍记录'
+    },
     summary: '国庆九天八晚，从昆明湖色到大理风声，再到丽江雪山，把航班、车窗与山水路线收成一张地图。',
     source: {
       repoPath: '/Users/dinosaurbaby/Projects/yunnan_travel_interactive_site',

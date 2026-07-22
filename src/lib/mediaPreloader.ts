@@ -56,6 +56,12 @@ export function buildMediaPreloadQueue({
       srcSet: journey.coverImageSrcSet,
       sizes: '(max-width: 640px) 84vw, (max-width: 980px) 42vw, 360px'
     })),
+    ...journeys.map((journey) => ({
+      kind: 'image' as const,
+      src: journey.routePreview.image,
+      srcSet: journey.routePreview.srcSet,
+      sizes: '(max-width: 640px) calc(100vw - 86px), (max-width: 980px) calc(100vw - 112px), 420px'
+    })),
     ...clips
       .map((clip) => isMobile ? clip.mobileVideo : clip.video)
       .filter((video) => video !== currentVideo)

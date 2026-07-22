@@ -1,6 +1,6 @@
 # 「银幕行笺」电影感媒体实施与维护方案
 
-更新日期：2026-07-22
+更新日期：2026-07-23
 适用范围：`travel-portal` 门户、`media/grok-video/` 生产作业与网页衍生媒体
 
 ## 1. 结论
@@ -24,7 +24,9 @@
 - `prefers-reduced-motion` 环境默认静止，仍可由用户手动播放。
 - 十三条网页视频均为 H.264、24 fps、约 6 秒；桌面衍生版为 `960×546`，移动衍生版为 `640×364`，位于 `public/assets/generated/optimized/video/`。
 - 当前选中视频使用 `preload="auto"`。应用挂载后，`src/lib/mediaPreloader.ts` 会按设备顺序预加载其余视频及页面图片；资源带宽策略不再是旧版的按需加载。
-- 14 张电影感图片母版保存在 `media/cinematic-atlas/image-masters/`；当前页面使用的 WebP 与 MP4 位于 `public/assets/generated/optimized/`，Poster 与章节图位于 `public/assets/generated/cinematic-atlas/web/`。
+- 14 张电影感图片母版保存在 `media/cinematic-atlas/image-masters/`；其中 12 张已有页面用途：三条路线的海报、桌面/手机章节图和地图时间线明信片。两张门户 Hero 母版保留为未来改版候选。
+- 三张路线 OG 母版已生成 `640×336` 与 `1200×630` 响应式 WebP，接入地图时间线的动态「旅程明信片」；腾冲手机章节使用独立 `941×1672` WebP，不再复用海报。
+- 当前页面使用的 WebP 与 MP4 位于 `public/assets/generated/optimized/`，Poster 与章节图位于 `public/assets/generated/cinematic-atlas/web/`。
 - Grok 原片、首帧、抽帧和 QA 报告保存在 `media/grok-video/`，不进入生产构建。
 
 ### 2.2 镜头状态
@@ -194,5 +196,5 @@
 1. 13 条入选视频已完成网页衍生与接入；原片、失败版本与 QA 证据继续保存在项目作业目录。
 2. 原 `TC04` 铜锅 `v01/v02`、`TC02 v01`、`YN02 v01` 等失败版本不得复用或复制到 `public/`。
 3. 网页添加新镜头时，同步更新作业 `manifest.json`、媒体注册表、Poster、公开披露和覆盖测试。
-4. 当前网页媒体路径以 `src/data/cinematicMedia.ts` 为准；新视频进入 `public/assets/generated/optimized/video/`，Poster 与章节图进入 `public/assets/generated/cinematic-atlas/web/`。
+4. 视频、Poster 与章节图路径以 `src/data/cinematicMedia.ts` 为准；旅程封面与明信片路径以 `src/data/journeys.ts` 为准。新视频进入 `public/assets/generated/optimized/video/`，版本化页面图片进入对应的 `optimized/image/` 或 `cinematic-atlas/web/` 目录。
 5. 加载或自动播放策略变化时，同步 `src/lib/mediaPreloader.ts`、相关测试、根 README、`docs/README.md` 与本文件。

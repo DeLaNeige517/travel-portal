@@ -22,6 +22,7 @@ describe('media preload queue', () => {
     expect(images).toContain('/assets/generated/optimized/image/hero-atlas-mobile-v1.webp');
     expect(images).toContain('/assets/generated/optimized/image/journey-map-large-v1.webp');
     expect(images).toEqual(expect.arrayContaining(journeys.map((journey) => journey.coverImage)));
+    expect(images).toEqual(expect.arrayContaining(journeys.map((journey) => journey.routePreview.image)));
     expect(images).toEqual(expect.arrayContaining(topics.map((topic) => topic.image)));
     expect(images).toEqual(expect.arrayContaining(cinematicChapters.map((chapter) => chapter.mobileImage)));
   });
@@ -41,6 +42,28 @@ describe('media preload queue', () => {
 
     expect(videos).toEqual(acceptedCinematicClips.slice(1).map((clip) => clip.video));
     expect(images).toContain('/assets/generated/optimized/image/hero-atlas-desktop-v1.webp');
+    expect(images).toEqual(expect.arrayContaining(journeys.map((journey) => journey.routePreview.image)));
     expect(images).toEqual(expect.arrayContaining(cinematicChapters.map((chapter) => chapter.desktopImage)));
+  });
+
+  it('queues route preview srcsets once before the video backlog', () => {
+    const queue = buildMediaPreloadQueue({
+      chapters: cinematicChapters,
+      clips: acceptedCinematicClips,
+      currentVideo: acceptedCinematicClips[0].video,
+      isMobile: false,
+      journeys,
+      topics
+    });
+    const firstVideoIndex = queue.findIndex((resource) => resource.kind === 'video');
+
+    journeys.forEach((journey) => {
+      const matches = queue.filter((resource) => resource.src === journey.routePreview.image);
+      const index = queue.findIndex((resource) => resource.src === journey.routePreview.image);
+
+      expect(matches).toHaveLength(1);
+      expect(matches[0].srcSet).toBe(journey.routePreview.srcSet);
+      expect(index).toBeLessThan(firstVideoIndex);
+    });
   });
 });
