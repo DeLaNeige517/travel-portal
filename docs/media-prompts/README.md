@@ -8,12 +8,13 @@
 
 - 生产环境现有 Hero、地图卡片与三条旅程封面继续作为门户基础视觉，不由电影感素材替换。
 - 「银幕行笺」已接入门户 `P01`、英国 `UK01–UK04`、腾冲 `TC01–TC04` 和云南 `YN01–YN04`，共 13 条通过技术与视觉验收的静音循环视频。
-- 13 条视频各自使用独立 Poster，并以单一播放器、路线筛选和缩略图选片器接入；桌面端仅在模块进入视口后播放，移动端与减少动态效果模式默认静止。
+- 13 条视频各自使用独立 Poster，并以单一播放器、路线筛选和缩略图选片器接入；模块进入视口后可在桌面和移动端自动播放，用户暂停后保持暂停，`prefers-reduced-motion` 环境默认静止。
 - `UK02 v01/v02/v03` 原始版本继续保留为 `revision_required`；网页使用从 v03 构建、另行通过循环验收的六秒回文派生版。
 - 页面不再重复展示门户静态序章图，只保留可播放的 `P01` 门户片头；三条路线均已完成四幕接入。原 `TC04` 铜锅 `v01/v02` 作为失败审计记录保留，网页改用通过验收的火山台地 `v02`；`TC02 v01`、`YN02 v01` 等失败版本也仅保留在对应 QA 作业中。
 - 英国图像章、腾冲氛围意象和云南旅前意象继续作为新增模块接入；三条路线原书籍封面保持不变。
 - 网页图片衍生版位于 `public/assets/generated/cinematic-atlas/web/`，不占用原有 Hero、地图卡片或书籍主图位置。
-- 静音、可快速起播的视频衍生版位于 `public/assets/generated/cinematic-atlas/video/`。
+- 当前页面使用的静音视频衍生版位于 `public/assets/generated/optimized/video/`，按桌面 `960×546` 与移动 `640×364` 分开提供；`public/assets/generated/cinematic-atlas/video/` 是较早的网页衍生目录，不应再作为新注册表路径。
+- 当前选中视频使用 `preload="auto"`。应用挂载后还会按设备顺序预加载其余视频、Poster、章节图、旅程图和主题图；这一带宽策略由 `src/lib/mediaPreloader.ts` 及测试约束。
 - 腾冲与云南静态视觉只以明确的概念说明呈现；云南国庆视觉在真实网页文字层标注「旅前想象 · 生成式影像 · 非实拍记录」。
 - 图片母版与 Grok 原始视频保存在项目内的 `media/`，但不进入 Vite 的 `public/` 和生产构建。
 
@@ -26,7 +27,7 @@
 | 腾冲 | `TC01 v01`、`TC02 v02`、`TC03 v01`、`TC04 volcanic v02` | `tc-*` | 已接入 |
 | 云南 | `YN01 v01`、`YN02 v02`、`YN03 v01`、`YN04 v01` | `yn-*` | 已接入 |
 
-入选原片与失败版本都按作业保存在 `media/grok-video/<job-id>/`；只有上表入选版本会生成 `public/assets/generated/cinematic-atlas/video/*.mp4` 和对应 `web/film-*-poster.webp`。
+入选原片与失败版本都按作业保存在 `media/grok-video/<job-id>/`；只有上表入选版本会生成 `public/assets/generated/optimized/video/*-{desktop|mobile}-v1.mp4` 和对应 `cinematic-atlas/web/film-*-poster.webp`。
 
 ## 提示词文件
 
@@ -34,7 +35,7 @@
 - [图片生成提示词](./image-generation-prompts.md)：14 个已完成的门户、路线海报、章节静帧与 OG 底板资产规范。
 - [Grok 视频提示词](./grok-video-prompts.md)：按当前进度整理的 13 镜头库；已上线镜头冻结，后续镜头统一改为 16:9 首帧锁定的 image-to-video 提示词。
 - 已生成图片原图：[`media/cinematic-atlas/image-masters/`](../../media/cinematic-atlas/image-masters/)，共 14 张 PNG；模型原始输出继续作为候选母版保留，不进入生产构建。
-- 网页衍生资源：[`public/assets/generated/cinematic-atlas/`](../../public/assets/generated/cinematic-atlas/)，只保留通过页面准入的 WebP、Poster 与压缩 MP4。
+- 网页衍生资源：[`public/assets/generated/optimized/`](../../public/assets/generated/optimized/) 保存当前页面使用的版本化图片与压缩 MP4，[`public/assets/generated/cinematic-atlas/web/`](../../public/assets/generated/cinematic-atlas/web/) 保存 Poster 与章节 WebP。
 
 ## 强制规则
 
@@ -66,7 +67,7 @@
 5. `TC03 v01` 为 1264×720、24 fps、6.0417 秒；用户在看到水面凹陷、涟漪和浓白垂直汽柱后明确接受该地热动作，最终状态为 `accepted`，不再制作回文或重渲染。
 6. 原 `TC04` 铜锅作业连续两版出现灰白球状气泡，保留为 `revision_required` 审计记录且不生成食物 v03；替换作业 `tc04-volcanic-plateau-dawn-16x9` 的 `v02` 已通过验收并接入。`YN02 v01` 因 736×400 失败，`v02` 已通过验收并接入。
 7. 后续新素材仍只有在画质、循环、加载和导航均稳定后，才能接入对应路线。
-8. 当前页面在桌面与手机上都使用 16:9 播放器，因此 9:16 视频延期；手机章节视觉继续使用已完成的竖版静态图。
+8. 当前页面在桌面与手机上都使用横版播放器，并分别加载桌面与移动压缩衍生版；9:16 视频延期，手机章节视觉继续使用已完成的竖版静态图。
 
 不要把多条视频提示词合并提交，也不要同时交付多个首帧。每个作业必须经过 `draft → still_generated → still_approved → handoff_ready → video_generated → video_visual_qa_pending → accepted | revision_required` 状态链。
 
