@@ -58,7 +58,7 @@ describe('cinematic media registry', () => {
     ];
     const codes = cinematicClips.map((clip) => clip.code);
     const publicPaths = [
-      ...cinematicClips.flatMap((clip) => [clip.poster, clip.video]),
+      ...cinematicClips.flatMap((clip) => [clip.poster, clip.video, clip.mobileVideo]),
       ...cinematicChapters.flatMap((chapter) => [
         chapter.desktopImage,
         chapter.mobileImage,
@@ -68,7 +68,9 @@ describe('cinematic media registry', () => {
 
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(codes).size).toBe(codes.length);
-    expect(publicPaths.every((path) => path.startsWith('/assets/generated/cinematic-atlas/'))).toBe(true);
+    expect(publicPaths.every((path) => path.startsWith('/assets/generated/'))).toBe(true);
+    expect(cinematicClips.every((clip) => clip.video.includes('/optimized/video/'))).toBe(true);
+    expect(cinematicClips.every((clip) => clip.mobileVideo.includes('/optimized/video/'))).toBe(true);
   });
 
   it('requires explicit disclosure for non-documentary chapters', () => {

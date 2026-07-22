@@ -10,6 +10,7 @@ export type CinematicClip = {
   description: string;
   disclosure: string;
   video: string;
+  mobileVideo: string;
   poster: string;
   status: CinematicClipStatus;
 };
@@ -51,7 +52,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '行笺与指南针',
     description: '纸页与透写纸轻轻起伏，指南针替远行翻开第一页。',
     disclosure: '生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/portal-atlas.mp4',
+    video: '/assets/generated/optimized/video/portal-atlas-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/portal-atlas-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-portal-poster.webp',
     status: 'accepted'
   },
@@ -63,7 +65,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '雨窗与清晨列车',
     description: '雨滴停留在玻璃上，早夏田野从窗外向南流动。',
     disclosure: '光影再叙 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/uk-rain-window.mp4',
+    video: '/assets/generated/optimized/video/uk-rain-window-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/uk-rain-window-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-uk-rain-window-poster.webp',
     status: 'accepted'
   },
@@ -75,7 +78,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '南部白崖与海风',
     description: '海风低掠草坡，白垩崖在灰蓝海面尽头缓缓醒来。',
     disclosure: '光影再叙 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/uk-south-downs-cliffs.mp4',
+    video: '/assets/generated/optimized/video/uk-south-downs-cliffs-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/uk-south-downs-cliffs-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-uk-south-downs-poster.webp',
     status: 'accepted'
   },
@@ -87,7 +91,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '科茨沃尔德石桥',
     description: '薄雾落在蜂蜜色石桥与溪水上，光线保持安静。',
     disclosure: '光影再叙 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/uk-cotswolds-bridge.mp4',
+    video: '/assets/generated/optimized/video/uk-cotswolds-bridge-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/uk-cotswolds-bridge-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-uk-cotswolds-poster.webp',
     status: 'accepted'
   },
@@ -99,7 +104,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '康沃尔蓝色潮汐',
     description: '蓝时海面绕过沉默的花岗岩，把南行记忆收进夜色。',
     disclosure: '光影再叙 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/uk-cornwall-tide.mp4',
+    video: '/assets/generated/optimized/video/uk-cornwall-tide-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/uk-cornwall-tide-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-uk-cornwall-poster.webp',
     status: 'accepted'
   },
@@ -111,7 +117,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '和顺雨巷的一滴水',
     description: '一滴檐雨坠入湿石倒影，古镇与山雾在涟漪之外保持安静。',
     disclosure: '氛围意象 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/tc-heshun-rain-lane.mp4',
+    video: '/assets/generated/optimized/video/tc-heshun-rain-lane-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/tc-heshun-rain-lane-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-tc-heshun-rain-lane-poster.webp',
     status: 'accepted'
   },
@@ -123,7 +130,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '北海湿地的风与光',
     description: '风掠过湿地草丛，木栈道沿着水光和薄雾向远处延伸。',
     disclosure: '氛围意象 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/tc-beihai-wetland-light.mp4',
+    video: '/assets/generated/optimized/video/tc-beihai-wetland-light-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/tc-beihai-wetland-light-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-tc-beihai-wetland-light-poster.webp',
     status: 'accepted'
   },
@@ -135,7 +143,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '热海矿泉的水汽',
     description: '地热蒸汽从矿石与水面之间升起，森林在白气后方沉静呼吸。',
     disclosure: '氛围意象 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/tc-rehai-mineral-steam.mp4',
+    video: '/assets/generated/optimized/video/tc-rehai-mineral-steam-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/tc-rehai-mineral-steam-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-tc-rehai-mineral-steam-poster.webp',
     status: 'accepted'
   },
@@ -147,7 +156,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '火山台地的晨光',
     description: '晨风拂过玄武岩与蕨叶，火山轮廓在云层下缓缓显影。',
     disclosure: '氛围意象 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/tc-volcanic-plateau-dawn.mp4',
+    video: '/assets/generated/optimized/video/tc-volcanic-plateau-dawn-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/tc-volcanic-plateau-dawn-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-tc-volcanic-plateau-dawn-poster.webp',
     status: 'accepted'
   },
@@ -159,7 +169,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '昆明湖岸的晨雾',
     description: '柳叶在清晨微风里轻摇，湖面与远山收住一层未启程的薄雾。',
     disclosure: '旅前想象 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/yn-kunming-lakeshore.mp4',
+    video: '/assets/generated/optimized/video/yn-kunming-lakeshore-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/yn-kunming-lakeshore-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-yn-kunming-lakeshore-poster.webp',
     status: 'accepted'
   },
@@ -171,7 +182,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '洱海与苍山之间',
     description: '芦苇沿着湖岸轻摆，远处山脊与水光保持克制而辽阔。',
     disclosure: '旅前想象 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/yn-erhai-cangshan.mp4',
+    video: '/assets/generated/optimized/video/yn-erhai-cangshan-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/yn-erhai-cangshan-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-yn-erhai-cangshan-poster.webp',
     status: 'accepted'
   },
@@ -183,7 +195,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '丽江蓝时古巷',
     description: '雨后石板留着微光，一株阔叶植物在深蓝屋檐下轻轻摆动。',
     disclosure: '旅前想象 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/yn-lijiang-blue-hour-lane.mp4',
+    video: '/assets/generated/optimized/video/yn-lijiang-blue-hour-lane-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/yn-lijiang-blue-hour-lane-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-yn-lijiang-blue-hour-lane-poster.webp',
     status: 'accepted'
   },
@@ -195,7 +208,8 @@ export const cinematicClips: CinematicClip[] = [
     title: '松林与远山晨雾',
     description: '松针在微风里缓慢回位，雾岸与远山雪影留在清冷天光中。',
     disclosure: '旅前想象 · 生成式影像 · 非实拍记录',
-    video: '/assets/generated/cinematic-atlas/video/yn-pine-ridge-mist.mp4',
+    video: '/assets/generated/optimized/video/yn-pine-ridge-mist-desktop-v1.mp4',
+    mobileVideo: '/assets/generated/optimized/video/yn-pine-ridge-mist-mobile-v1.mp4',
     poster: '/assets/generated/cinematic-atlas/web/film-yn-pine-ridge-mist-poster.webp',
     status: 'accepted'
   }

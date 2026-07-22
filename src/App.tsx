@@ -184,11 +184,10 @@ function CinematicNotes() {
   const activeChapter = cinematicChapters.find((chapter) => chapter.id === activeChapterId) ?? cinematicChapters[0];
 
   useEffect(() => {
-    const desktopQuery = window.matchMedia('(min-width: 981px)');
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const syncPlaybackEligibility = () => {
-      canAutoplayRef.current = desktopQuery.matches && !motionQuery.matches;
+      canAutoplayRef.current = !motionQuery.matches;
       setIsPlaying(
         canAutoplayRef.current &&
         sectionVisibleRef.current &&
@@ -196,12 +195,10 @@ function CinematicNotes() {
       );
     };
 
-    desktopQuery.addEventListener('change', syncPlaybackEligibility);
     motionQuery.addEventListener('change', syncPlaybackEligibility);
     syncPlaybackEligibility();
 
     return () => {
-      desktopQuery.removeEventListener('change', syncPlaybackEligibility);
       motionQuery.removeEventListener('change', syncPlaybackEligibility);
     };
   }, []);
@@ -274,9 +271,10 @@ function CinematicNotes() {
             muted
             playsInline
             poster={activeClip.poster}
-            preload="none"
+            preload="auto"
             ref={videoRef}
           >
+            <source media="(max-width: 640px)" src={activeClip.mobileVideo} type="video/mp4" />
             <source src={activeClip.video} type="video/mp4" />
           </video>
           <span className="filmGrain" aria-hidden="true" />
@@ -434,7 +432,11 @@ function MapTimeline({
             alt="从英国延伸至云南的古典水彩旅行地图"
             decoding="async"
             loading="lazy"
-            src="/assets/generated/journey-map.jpg"
+            height={721}
+            sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 980px) calc(100vw - 48px), 720px"
+            src="/assets/generated/optimized/image/journey-map-large-v1.webp"
+            srcSet="/assets/generated/optimized/image/journey-map-small-v1.webp 640w, /assets/generated/optimized/image/journey-map-large-v1.webp 1280w"
+            width={1280}
           />
           <span className="routeSegment routeSegmentWest" aria-hidden="true" />
           <span className="routeSegment routeSegmentEast" aria-hidden="true" />
@@ -468,7 +470,16 @@ function MapTimeline({
             </button>
           ))}
           <article className={`selectedJourney ${activeJourney.tone}`}>
-            <img alt="" src={activeJourney.coverImage} loading="lazy" decoding="async" />
+            <img
+              alt=""
+              decoding="async"
+              height={activeJourney.coverImageHeight}
+              loading="lazy"
+              sizes="(max-width: 640px) 96px, 160px"
+              src={activeJourney.coverImage}
+              srcSet={activeJourney.coverImageSrcSet}
+              width={activeJourney.coverImageWidth}
+            />
             <div className="selectedJourneyCopy">
               <h3>{activeJourney.localTitle}</h3>
               <p>{activeJourney.summary}</p>
@@ -724,7 +735,17 @@ function JourneyCover({
       role="group"
       style={{ '--reveal-delay': `${index * 90}ms` } as CSSProperties}
     >
-      <img className="coverImage" alt={`${journey.localTitle}旅行封面`} src={journey.coverImage} loading="lazy" decoding="async" />
+      <img
+        alt={`${journey.localTitle}旅行封面`}
+        className="coverImage"
+        decoding="async"
+        height={journey.coverImageHeight}
+        loading="lazy"
+        sizes="(max-width: 640px) 84vw, (max-width: 980px) 42vw, 360px"
+        src={journey.coverImage}
+        srcSet={journey.coverImageSrcSet}
+        width={journey.coverImageWidth}
+      />
       <div className="coverWash" aria-hidden="true" />
       <div className="bookSpine" aria-hidden="true" />
       <div className="coverTitle">
@@ -786,7 +807,16 @@ function TopicsArchive({
             style={{ '--reveal-delay': `${index * 65}ms` } as CSSProperties}
             type="button"
           >
-            <img alt="" src={topic.image} loading="lazy" decoding="async" />
+            <img
+              alt=""
+              decoding="async"
+              height={topic.imageHeight}
+              loading="lazy"
+              sizes="(max-width: 640px) 64vw, 260px"
+              src={topic.image}
+              srcSet={topic.imageSrcSet}
+              width={topic.imageWidth}
+            />
             <span className="topicScrim" aria-hidden="true" />
             <span className="topicContent">
               <Icon name={topic.icon} />
@@ -814,7 +844,16 @@ function TopicsArchive({
       <div className={`archiveList ${compactView}`} data-reveal>
         {journeys.map((journey) => (
           <a className="archiveRow" href={journey.links[0].href} key={journey.id} rel="noreferrer" target="_blank">
-            <img alt="" src={journey.coverImage} loading="lazy" decoding="async" />
+            <img
+              alt=""
+              decoding="async"
+              height={journey.coverImageHeight}
+              loading="lazy"
+              sizes="72px"
+              src={journey.coverImage}
+              srcSet={journey.coverImageSrcSet}
+              width={journey.coverImageWidth}
+            />
             <Icon name="map" />
             <strong>{journey.title}</strong>
             <span>{journey.displayDate}</span>

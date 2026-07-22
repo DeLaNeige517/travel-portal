@@ -31,7 +31,10 @@ body {
   color: var(--ink);
   font-family: var(--sans);
   background-color: var(--paper);
-  background-image: url("/assets/generated/paper-texture.jpg");
+  background-image: image-set(
+    url("/assets/generated/optimized/image/paper-texture-v1.webp") type("image/webp"),
+    url("/assets/generated/paper-texture.jpg") type("image/jpeg")
+  );
   background-size: cover;
   background-position: center top;
   background-attachment: fixed;
@@ -157,7 +160,10 @@ button {
   position: absolute;
   z-index: -3;
   inset: 0;
-  background-image: url("/assets/generated/hero-atlas.jpg");
+  background-image: image-set(
+    url("/assets/generated/optimized/image/hero-atlas-desktop-v1.webp") type("image/webp"),
+    url("/assets/generated/hero-atlas.jpg") type("image/jpeg")
+  );
   background-repeat: no-repeat;
   background-position: center right;
   background-size: cover;
@@ -367,7 +373,7 @@ button {
   position: relative;
   padding: 108px 4.5vw;
   background-color: rgba(247, 240, 228, 0.94);
-  background-image: url("/assets/generated/paper-texture.jpg");
+  background-image: url("/assets/generated/optimized/image/paper-texture-v1.webp");
   background-position: center;
   background-size: cover;
 }
@@ -701,7 +707,7 @@ button {
   z-index: -1;
   inset: 0;
   opacity: 0.18;
-  background-image: url("/assets/generated/paper-texture.jpg");
+  background-image: url("/assets/generated/optimized/image/paper-texture-v1.webp");
   background-size: cover;
   mix-blend-mode: soft-light;
   pointer-events: none;
@@ -801,7 +807,7 @@ button {
   z-index: 2;
   inset: 0;
   opacity: 0.08;
-  background-image: url("/assets/generated/paper-texture.jpg");
+  background-image: url("/assets/generated/optimized/image/paper-texture-v1.webp");
   background-size: 680px;
   mix-blend-mode: soft-light;
   pointer-events: none;
@@ -2186,6 +2192,17 @@ button {
 }
 
 @media (max-width: 640px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  .heroBackdrop {
+    background-image: image-set(
+      url("/assets/generated/optimized/image/hero-atlas-mobile-v1.webp") type("image/webp"),
+      url("/assets/generated/hero-atlas.jpg") type("image/jpeg")
+    );
+  }
+
   html {
     scroll-padding-top: 60px;
   }

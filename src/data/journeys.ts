@@ -22,6 +22,9 @@ export type Journey = {
   theme: string;
   tone: 'uk' | 'tengchong' | 'yunnan';
   coverImage: string;
+  coverImageSrcSet: string;
+  coverImageWidth: number;
+  coverImageHeight: number;
   summary: string;
   source: {
     repoPath: string;
@@ -46,7 +49,10 @@ export const journeys: Journey[] = [
     region: '英国',
     theme: '手绘地图',
     tone: 'uk',
-    coverImage: '/assets/generated/journey-uk.jpg',
+    coverImage: '/assets/generated/optimized/image/journey-uk-large-v1.webp',
+    coverImageSrcSet: '/assets/generated/optimized/image/journey-uk-small-v1.webp 480w, /assets/generated/optimized/image/journey-uk-large-v1.webp 768w',
+    coverImageWidth: 768,
+    coverImageHeight: 1365,
     summary: '从 Gatwick 的清晨列车开始，沿着 Brighton 的海风、Cotswolds 的石桥、Cornwall 的蓝色潮汐，一路写到泰晤士河畔。',
     source: {
       repoPath: '/Users/dinosaurbaby/Projects/uk-travel-journal-poetic-refined',
@@ -74,7 +80,10 @@ export const journeys: Journey[] = [
     region: '云南',
     theme: '美食地图',
     tone: 'tengchong',
-    coverImage: '/assets/generated/journey-tengchong.jpg',
+    coverImage: '/assets/generated/optimized/image/journey-tengchong-large-v1.webp',
+    coverImageSrcSet: '/assets/generated/optimized/image/journey-tengchong-small-v1.webp 480w, /assets/generated/optimized/image/journey-tengchong-large-v1.webp 768w',
+    coverImageWidth: 768,
+    coverImageHeight: 1365,
     summary: '六日山水、古镇、火山与温泉，把滇西慢慢翻成一本疗休养手账，也把餐桌线索收进地图。',
     source: {
       repoPath: '/Users/dinosaurbaby/Projects/yunnan_tengchong_travel',
@@ -102,7 +111,10 @@ export const journeys: Journey[] = [
     region: '云南',
     theme: '山水自然',
     tone: 'yunnan',
-    coverImage: '/assets/generated/journey-yunnan.jpg',
+    coverImage: '/assets/generated/optimized/image/journey-yunnan-large-v1.webp',
+    coverImageSrcSet: '/assets/generated/optimized/image/journey-yunnan-small-v1.webp 480w, /assets/generated/optimized/image/journey-yunnan-large-v1.webp 768w',
+    coverImageWidth: 768,
+    coverImageHeight: 1152,
     summary: '国庆九天八晚，从昆明湖色到大理风声，再到丽江雪山，把航班、车窗与山水路线收成一张地图。',
     source: {
       repoPath: '/Users/dinosaurbaby/Projects/yunnan_travel_interactive_site',
