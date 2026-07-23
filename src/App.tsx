@@ -454,7 +454,7 @@ function MapTimeline({
         <span className="atlasStamp" aria-hidden="true">行笺<br />地图册</span>
       </div>
       <div className="atlasLayout" id="timeline">
-        <figure className={`mapPanel ${panelMode === 'journey' ? 'isJourneyVisual' : ''}`} data-reveal>
+        <figure className="mapPanel" data-reveal>
           <div className="atlasPanelControl">
             <button
               aria-controls="atlas-panel-visual"
@@ -506,9 +506,8 @@ function MapTimeline({
                 width={activeJourney.routePreview.width}
               />
               <div className="atlasJourneyCaption">
-                <span>{activeJourney.displayDate} · {activeJourney.region}</span>
+                <span>{activeJourney.displayDate}</span>
                 <strong>{activeJourney.localTitle}</strong>
-                <small>{activeJourney.routePreview.disclosure}</small>
               </div>
             </div>
           )}

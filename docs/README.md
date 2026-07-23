@@ -25,6 +25,7 @@
 - [电影感媒体实施与维护方案](./media-prompts/implementation-plan.md)：当前网页行为、作业门禁、循环策略和维护基线。
 - [图片生成提示词](./media-prompts/image-generation-prompts.md)：已完成图片批次的视觉规范，以及后续单项扩展方法。
 - [Grok 首帧锁定视频提示词](./media-prompts/grok-video-prompts.md)：已上线镜头状态、image-to-video 约束与 PASS / REVISE 规则。
+- [Cloudflare Pages 部署与排障](./deployment.md)：发布链路、生产验证、资源指纹缓存和已记录问题。
 - [根 README](../README.md)：项目定位、开发、结构、数据和部署说明。
 - [AGENTS.md](../AGENTS.md)：代码代理与贡献者执行规则。
 

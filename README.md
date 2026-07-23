@@ -127,6 +127,8 @@ travel-portal/
 
 `npm run build` 生成 `dist/`。项目通过 Cloudflare Pages 从 `main` 构建发布，生产站点为 <https://travel.lsyzyz.fun>。`public/_headers` 为带版本号的优化资源设置一年不可变缓存；替换资源时必须使用新文件名，不能覆盖旧 URL 后继续沿用同一版本号。
 
+详细的提交后检查、资源 MIME 验证和旧 HTML/JS 指纹缓存排障见[部署与排障文档](./docs/deployment.md)。
+
 ## 内容与版权
 
 旅行日期和路线应以原始记录为准。生成式图片与视频只表达气氛，不作为地点、天气、酒店、交通或行程事实的证据；云南国庆旅程在发生前必须保留“旅前想象 · 生成式影像 · 非实拍记录”披露。
