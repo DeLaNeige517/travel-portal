@@ -504,8 +504,9 @@ button {
 }
 
 .atlasJourneyVisual {
+  opacity: 1;
   background: #253831;
-  animation: atlasJourneyReveal 560ms cubic-bezier(0.2, 0.78, 0.24, 1) both;
+  animation: atlasJourneyFade 420ms ease-out;
 }
 
 .atlasJourneyVisual::after {
@@ -520,19 +521,22 @@ button {
 }
 
 .atlasJourneyVisual > img {
-  animation: atlasImageSettle 760ms cubic-bezier(0.2, 0.72, 0.22, 1) both;
+  transform: scale(1);
+  animation: atlasImageSettle 700ms cubic-bezier(0.2, 0.72, 0.22, 1);
   filter: saturate(0.96) contrast(1.03);
 }
 
 .atlasJourneyCaption {
   position: absolute;
   z-index: 2;
-  right: clamp(18px, 3.2vw, 44px);
-  bottom: clamp(18px, 3.2vw, 42px);
+  top: 50%;
+  right: auto;
+  bottom: auto;
   left: clamp(18px, 3.2vw, 44px);
-  max-width: 68%;
+  width: min(68%, 620px);
   color: #fffaf0;
   text-shadow: 0 2px 16px rgba(7, 13, 10, 0.72);
+  transform: translateY(-50%);
 }
 
 .atlasJourneyCaption span,
@@ -599,25 +603,15 @@ button {
   background: rgba(23, 47, 38, 0.94);
 }
 
-@keyframes atlasJourneyReveal {
+@keyframes atlasJourneyFade {
   from {
-    clip-path: inset(0 0 100% 0);
-    opacity: 0.4;
-  }
-
-  to {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
+    opacity: 0.45;
   }
 }
 
 @keyframes atlasImageSettle {
   from {
-    transform: scale(1.09);
-  }
-
-  to {
-    transform: scale(1);
+    transform: scale(1.04);
   }
 }
 
@@ -2536,8 +2530,8 @@ button {
 
   .atlasJourneyCaption {
     right: 16px;
-    bottom: 16px;
     left: 16px;
+    width: auto;
     max-width: calc(100% - 32px);
   }
 
