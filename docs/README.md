@@ -8,7 +8,7 @@
 
 | 项目 | 当前状态 | 事实来源 |
 | --- | --- | --- |
-| 旅程 | 英国、腾冲、云南三条 | `src/data/journeys.ts` |
+| 旅程 | 英国、腾冲、云南三条；地图时间线可在总览地图与对应旅程画面间切换 | `src/data/journeys.ts`、`src/App.tsx` |
 | 主题 | 地图、美食、山水、城市、清单、复盘六类 | `src/data/topics.ts` |
 | 电影视频 | `P01 + UK01–UK04 + TC01–TC04 + YN01–YN04`，共 13 条 `accepted` | `src/data/cinematicMedia.ts` |
 | 光影片章 | 英国旅后影像、腾冲氛围意象、云南旅前概念 | `src/data/cinematicMedia.ts` |
