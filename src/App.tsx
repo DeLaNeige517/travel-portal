@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import {
   acceptedCinematicClips,
   cinematicChapters,
@@ -9,6 +9,7 @@ import {
 } from './data/cinematicMedia';
 import { filterLabels, journeys, type FilterLabel, type Journey } from './data/journeys';
 import { topics, type Topic } from './data/topics';
+import { atlasPanelReducer } from './lib/atlasPanel';
 import { filterJourneys, sortJourneysByStartDate } from './lib/journeyFilters';
 import { buildMediaPreloadQueue, preloadMediaSequence } from './lib/mediaPreloader';
 
@@ -435,6 +436,13 @@ function MapTimeline({
   onSelect: (id: string) => void;
   onOpenJourney: (id: string) => void;
 }) {
+  const [panelMode, dispatchPanelMode] = useReducer(atlasPanelReducer, 'overview');
+
+  const handleJourneySelect = (journeyId: string) => {
+    onSelect(journeyId);
+    dispatchPanelMode({ type: 'showJourney' });
+  };
+
   return (
     <section className="atlasSection" id="atlas">
       <div className="sectionIntro" data-reveal>
@@ -446,39 +454,72 @@ function MapTimeline({
         <span className="atlasStamp" aria-hidden="true">行笺<br />地图册</span>
       </div>
       <div className="atlasLayout" id="timeline">
-        <figure className="mapPanel" data-reveal>
-          <img
-            alt="从英国延伸至云南的古典水彩旅行地图"
-            decoding="async"
-            loading="lazy"
-            height={721}
-            sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 980px) calc(100vw - 48px), 720px"
-            src="/assets/generated/optimized/image/journey-map-large-v1.webp"
-            srcSet="/assets/generated/optimized/image/journey-map-small-v1.webp 640w, /assets/generated/optimized/image/journey-map-large-v1.webp 1280w"
-            width={1280}
-          />
-          <span className="routeSegment routeSegmentWest" aria-hidden="true" />
-          <span className="routeSegment routeSegmentEast" aria-hidden="true" />
-          {mapPoints.map((point, index) => (
+        <figure className={`mapPanel ${panelMode === 'journey' ? 'isJourneyVisual' : ''}`} data-reveal>
+          <div className="atlasPanelControl">
             <button
-              aria-label={`选择${point.label}旅程`}
-              className={`mapMarker ${activeJourney.id === point.id ? 'active' : ''}`}
-              key={point.id}
-              onClick={() => onSelect(point.id)}
-              style={{ top: point.top, left: point.left }}
+              aria-controls="atlas-panel-visual"
+              aria-pressed={panelMode === 'overview'}
+              onClick={() => dispatchPanelMode({ type: 'showOverview' })}
               type="button"
             >
-              <span>{index + 1}</span>
-              {point.label}
+              <Icon name="compass" /> 总览地图
             </button>
-          ))}
+          </div>
+          {panelMode === 'overview' ? (
+            <div className="atlasVisual atlasMapVisual" id="atlas-panel-visual" key="overview">
+              <img
+                alt="从英国延伸至云南的古典水彩旅行地图"
+                decoding="async"
+                loading="lazy"
+                height={721}
+                sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 980px) calc(100vw - 48px), 720px"
+                src="/assets/generated/optimized/image/journey-map-large-v1.webp"
+                srcSet="/assets/generated/optimized/image/journey-map-small-v1.webp 640w, /assets/generated/optimized/image/journey-map-large-v1.webp 1280w"
+                width={1280}
+              />
+              <span className="routeSegment routeSegmentWest" aria-hidden="true" />
+              <span className="routeSegment routeSegmentEast" aria-hidden="true" />
+              {mapPoints.map((point, index) => (
+                <button
+                  aria-label={`选择${point.label}旅程`}
+                  aria-pressed={activeJourney.id === point.id}
+                  className={`mapMarker ${activeJourney.id === point.id ? 'active' : ''}`}
+                  key={point.id}
+                  onClick={() => handleJourneySelect(point.id)}
+                  style={{ top: point.top, left: point.left }}
+                  type="button"
+                >
+                  <span>{index + 1}</span>
+                  {point.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div aria-live="polite" className="atlasVisual atlasJourneyVisual" id="atlas-panel-visual" key={activeJourney.id}>
+              <img
+                alt={activeJourney.routePreview.alt}
+                decoding="async"
+                height={activeJourney.routePreview.height}
+                sizes="(max-width: 640px) calc(100vw - 36px), (max-width: 980px) calc(100vw - 48px), min(58vw, 1040px)"
+                src={activeJourney.routePreview.image}
+                srcSet={activeJourney.routePreview.srcSet}
+                width={activeJourney.routePreview.width}
+              />
+              <div className="atlasJourneyCaption">
+                <span>{activeJourney.displayDate} · {activeJourney.region}</span>
+                <strong>{activeJourney.localTitle}</strong>
+                <small>{activeJourney.routePreview.disclosure}</small>
+              </div>
+            </div>
+          )}
         </figure>
         <div className="timelineRail" data-reveal>
           {orderedJourneys.map((journey, index) => (
             <button
+              aria-pressed={journey.id === activeJourney.id}
               className={`timelineItem ${journey.id === activeJourney.id ? 'active' : ''}`}
               key={journey.id}
-              onClick={() => onSelect(journey.id)}
+              onClick={() => handleJourneySelect(journey.id)}
               type="button"
             >
               <span className="timelineIndex">{index + 1}</span>
