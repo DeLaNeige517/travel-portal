@@ -495,7 +495,7 @@ function MapTimeline({
               ))}
             </div>
           ) : (
-            <div aria-live="polite" className="atlasVisual atlasJourneyVisual" id="atlas-panel-visual" key={activeJourney.id}>
+            <div aria-live="polite" className={`atlasVisual atlasJourneyVisual ${activeJourney.tone}`} id="atlas-panel-visual" key={activeJourney.id}>
               <img
                 alt={activeJourney.routePreview.alt}
                 decoding="async"
