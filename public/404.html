@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5efe4" />
+    <title>页面未找到 · 行笺地图册</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f5efe4;
+        --card: #fcf8f0;
+        --ink: #1a1815;
+        --muted: #52493f;
+        --rule: rgba(58, 45, 31, 0.14);
+        --seal: #a82b1d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        line-break: strict;
+      }
+
+      main {
+        width: min(520px, 100%);
+        padding: 36px 32px;
+        background: var(--card);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        box-shadow: 0 18px 42px rgba(26, 24, 21, 0.08);
+      }
+
+      .seal {
+        display: inline-grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 4px;
+        background: var(--seal);
+        color: #fcf8f0;
+        font-family: "Songti SC", "Noto Serif SC", STSong, Georgia, serif;
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 18px;
+      }
+
+      .code {
+        margin: 0 0 8px;
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-family: "Songti SC", "Noto Serif SC", STSong, Georgia, serif;
+        font-size: clamp(26px, 5vw, 34px);
+        line-height: 1.2;
+        font-weight: 600;
+      }
+
+      p {
+        margin: 0 0 24px;
+        font-size: 15px;
+        line-height: 1.7;
+        color: var(--muted);
+      }
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 999px;
+        background: var(--seal);
+        color: #fcf8f0;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      a:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span class="seal" aria-hidden="true">行</span>
+      <p class="code">404 · PAGE NOT FOUND</p>
+      <h1>这一页行笺不在目录里</h1>
+      <p>你访问的旅程地址或静态资源可能已更新位置。可以回到行笺地图册首页，重新翻开对应的旅行卷册。</p>
+      <a href="/">返回行笺地图册 →</a>
+    </main>
+  </body>
+</html>

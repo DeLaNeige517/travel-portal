@@ -1,0 +1,185 @@
+/* ==========================================================================
+   行笺地图册 · Standalone Trip Bridge & Cross-Document View Transitions
+   Loaded on assembled `/trips/<slug>/` HTML pages.
+   When opened directly (window.self === window.top), styles the Shadow DOM
+   `<travel-portal-return>` pill and enables native same-origin @view-transition.
+   ========================================================================== */
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+travel-portal-return {
+  position: fixed;
+  z-index: 2147483000;
+  display: block;
+}
+
+:host {
+  all: initial;
+  position: fixed;
+  z-index: 2147483000;
+  font-family: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+  --bridge-surface: rgba(252, 248, 240, 0.9);
+  --bridge-ink: #1a1815;
+  --bridge-border: rgba(58, 45, 31, 0.22);
+  --bridge-seal: #a82b1d;
+  --bridge-shadow: 0 6px 20px rgba(26, 20, 14, 0.14), 0 1px 3px rgba(26, 20, 14, 0.08);
+  --bridge-mobile-bottom: 18px;
+  --bridge-mobile-top: 16px;
+}
+
+:host([data-scheme="dark"]) {
+  --bridge-surface: rgba(16, 16, 21, 0.86);
+  --bridge-ink: #fbf4e6;
+  --bridge-border: rgba(245, 203, 139, 0.32);
+  --bridge-seal: #e08265;
+  --bridge-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+:host([data-position="bottom-left"]),
+travel-portal-return[data-position="bottom-left"] {
+  left: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+}
+
+:host([data-position="bottom-right"]),
+travel-portal-return[data-position="bottom-right"] {
+  right: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+}
+
+:host([data-position="top-left"]),
+travel-portal-return[data-position="top-left"] {
+  top: max(16px, env(safe-area-inset-top, 0px));
+  left: 20px;
+}
+
+:host([data-position="top-right"]),
+travel-portal-return[data-position="top-right"] {
+  top: max(16px, env(safe-area-inset-top, 0px));
+  right: 20px;
+}
+
+.portal-return-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 6px 14px 6px 8px;
+  border: 1px solid var(--bridge-border);
+  border-radius: 999px;
+  background: var(--bridge-surface);
+  color: var(--bridge-ink);
+  font: 700 13px/1.2 "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--bridge-shadow);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  transition:
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.portal-return-seal {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--bridge-seal);
+  border-radius: 50%;
+  color: var(--bridge-seal);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.portal-return-arrow {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+  .portal-return-pill:hover {
+    transform: translateY(-2px);
+    border-color: var(--bridge-seal);
+  }
+}
+
+.portal-return-pill:active {
+  transform: scale(0.97);
+}
+
+.portal-return-pill:focus-visible {
+  outline: 2px solid var(--bridge-seal);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  :host([data-position="bottom-left"]),
+  travel-portal-return[data-position="bottom-left"] {
+    left: 14px;
+    bottom: calc(var(--bridge-mobile-bottom, 18px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  :host([data-position="bottom-right"]),
+  travel-portal-return[data-position="bottom-right"] {
+    right: 14px;
+    bottom: calc(var(--bridge-mobile-bottom, 18px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  :host([data-position="top-left"]),
+  travel-portal-return[data-position="top-left"] {
+    top: calc(var(--bridge-mobile-top, 16px) + env(safe-area-inset-top, 0px));
+    left: 14px;
+  }
+
+  :host([data-position="top-right"]),
+  travel-portal-return[data-position="top-right"] {
+    top: calc(var(--bridge-mobile-top, 16px) + env(safe-area-inset-top, 0px));
+    right: 14px;
+  }
+
+  .portal-return-pill {
+    padding: 6px 12px 6px 7px;
+    font-size: 12.5px;
+  }
+}
+
+@media print {
+  :host,
+  travel-portal-return,
+  .portal-return-pill {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  .portal-return-pill {
+    transition: border-color 120ms linear, background-color 120ms linear;
+  }
+
+  .portal-return-pill:hover,
+  .portal-return-pill:active {
+    transform: none;
+  }
+}

@@ -1,2 +1,51 @@
+# Versioned Vite JS/CSS bundles and versioned optimized portal media: 1-year immutable cache
+/assets/app/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /assets/generated/optimized/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Unversioned portal media under cinematic-atlas/web: revalidate on update
+/assets/generated/cinematic-atlas/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# Portal bridge assets (unfingerprinted): always revalidate
+/__portal-bridge/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+# HTML entrypoints (portal & mounted trip sub-sites): always revalidate so deploys take effect immediately
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/404.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/trips/:slug/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/trips/:slug/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Allow same-origin framing for Portal Theater Stage while blocking third-party clickjacking
+/trips/:slug/*
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
+
+# Sub-site static assets (unhashed filenames / query-versioned): moderate cache + SWR
+/trips/:slug/assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/trips/:slug/media/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/trips/:slug/styles/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/trips/:slug/scripts/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/trips/:slug/vendor/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000

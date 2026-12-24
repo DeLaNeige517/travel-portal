@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 1,
+  "slug": "2026-09-yunnan",
+  "legacySlugAliases": [
+    "yunnan"
+  ],
+  "id": "yunnan-national-day-2026",
+  "enabled": true,
+  "destination": {
+    "id": "yunnan-loop",
+    "name": "昆大丽",
+    "region": "云南",
+    "country": "中国"
+  },
+  "catalog": {
+    "title": "2026 国庆云南山水行笺",
+    "localTitle": "2026 国庆云南山水行笺",
+    "coverDisplayLines": [
+      "2026 国庆",
+      "云南山水行笺"
+    ],
+    "editionLabel": "国庆山水环线篇",
+    "subtitle": "Yunnan Route Atlas",
+    "startDate": "2026-09-28",
+    "endDate": "2026-10-06",
+    "displayDate": "2026.09.28-10.06",
+    "durationLabel": "9 天 8 晚",
+    "region": "云南",
+    "theme": "山水自然",
+    "themes": [
+      "山水自然",
+      "手绘地图",
+      "行前清单"
+    ],
+    "tags": [
+      "云南",
+      "国庆",
+      "山水自然",
+      "手绘地图",
+      "行前清单"
+    ],
+    "places": [
+      "昆明",
+      "大理",
+      "丽江"
+    ],
+    "route": "上海 → 昆明 → 大理 → 丽江 → 上海",
+    "compactRoute": "昆明 → 大理 → 丽江",
+    "summary": "国庆九天八晚，从昆明湖色到大理风声，再到丽江雪山，把航班、车窗与山水路线收成一张地图。"
+  },
+  "disclosure": {
+    "level": "atmosphere",
+    "routePreviewText": "",
+    "isPreTrip": false
+  },
+  "theme": {
+    "accent": "#1b5a50",
+    "accentSoft": "rgba(27, 90, 80, 0.14)",
+    "surface": "#f7f3e8",
+    "ink": "#213330",
+    "colorScheme": "light",
+    "badgeTone": "jade"
+  },
+  "media": {
+    "cover": {
+      "src": "/assets/generated/optimized/image/journey-yunnan-large-v1.webp",
+      "srcSet": "/assets/generated/optimized/image/journey-yunnan-small-v1.webp 480w, /assets/generated/optimized/image/journey-yunnan-large-v1.webp 768w",
+      "width": 768,
+      "height": 1152,
+      "alt": "2026 国庆云南山水行笺封面"
+    },
+    "routePreview": {
+      "src": "/assets/generated/optimized/image/journey-yunnan-landscape-large-v1.webp",
+      "srcSet": "/assets/generated/optimized/image/journey-yunnan-landscape-small-v1.webp 640w, /assets/generated/optimized/image/journey-yunnan-landscape-large-v1.webp 1200w",
+      "width": 1200,
+      "height": 630,
+      "alt": "云南高原湖泊、松林与远处雪山氛围画面"
+    }
+  },
+  "atlas": {
+    "label": "云南",
+    "timelineTitle": "云南国庆旅行",
+    "coordinates": {
+      "x": 69.5,
+      "y": 58.5,
+      "lat": 25.6065,
+      "lng": 100.2676
+    },
+    "labelAlign": "nw",
+    "heroPin": {
+      "x": 72,
+      "y": 44
+    },
+    "stops": [
+      "上海",
+      "昆明",
+      "大理",
+      "丽江",
+      "上海"
+    ]
+  },
+  "links": [
+    {
+      "label": "查看完整旅程",
+      "path": "",
+      "icon": "book",
+      "kind": "primary"
+    },
+    {
+      "label": "手绘地图",
+      "path": "#maps",
+      "icon": "map",
+      "kind": "deep-link"
+    },
+    {
+      "label": "每日行程",
+      "path": "#days",
+      "icon": "calendar",
+      "kind": "deep-link"
+    },
+    {
+      "label": "行前清单",
+      "path": "#prep",
+      "icon": "check",
+      "kind": "deep-link"
+    }
+  ],
+  "cinematic": {
+    "groupLabel": "云南",
+    "plannedClips": 4,
+    "chapter": {
+      "id": "yunnan-cinematic-chapter",
+      "eyebrow": "旅前预告 · 云南",
+      "title": "湖色、松林与远处雪影",
+      "description": "尚未启程，湖色、松林与雪影先在想象中相逢；真正的山水，留待旅程抵达后书写。",
+      "desktopImage": "/assets/generated/cinematic-atlas/web/yunnan-chapter-desktop.webp",
+      "mobileImage": "/assets/generated/cinematic-atlas/web/yunnan-chapter-mobile.webp",
+      "poster": "/assets/generated/cinematic-atlas/web/yunnan-poster.webp",
+      "imageAlt": "秋日湖畔、松林与远处雪山",
+      "linkLabel": "查看云南行前规划",
+      "status": "concept",
+      "disclosure": ""
+    },
+    "clips": [
+      {
+        "id": "yn-kunming-lakeshore",
+        "code": "YN01",
+        "eyebrow": "云南旅前意象 · 01",
+        "title": "昆明湖岸的晨雾",
+        "description": "柳叶在清晨微风里轻摇，湖面与远山收住一层未启程的薄雾。",
+        "disclosure": "",
+        "video": "/assets/generated/optimized/video/yn-kunming-lakeshore-desktop-v1.mp4",
+        "mobileVideo": "/assets/generated/optimized/video/yn-kunming-lakeshore-mobile-v1.mp4",
+        "poster": "/assets/generated/cinematic-atlas/web/film-yn-kunming-lakeshore-poster.webp",
+        "status": "accepted"
+      },
+      {
+        "id": "yn-erhai-cangshan",
+        "code": "YN02",
+        "eyebrow": "云南旅前意象 · 02",
+        "title": "洱海与苍山之间",
+        "description": "芦苇沿着湖岸轻摆，远处山脊与水光保持克制而辽阔。",
+        "disclosure": "",
+        "video": "/assets/generated/optimized/video/yn-erhai-cangshan-desktop-v1.mp4",
+        "mobileVideo": "/assets/generated/optimized/video/yn-erhai-cangshan-mobile-v1.mp4",
+        "poster": "/assets/generated/cinematic-atlas/web/film-yn-erhai-cangshan-poster.webp",
+        "status": "accepted"
+      },
+      {
+        "id": "yn-lijiang-blue-hour-lane",
+        "code": "YN03",
+        "eyebrow": "云南旅前意象 · 03",
+        "title": "丽江蓝时古巷",
+        "description": "雨后石板留着微光，一株阔叶植物在深蓝屋檐下轻轻摆动。",
+        "disclosure": "",
+        "video": "/assets/generated/optimized/video/yn-lijiang-blue-hour-lane-desktop-v1.mp4",
+        "mobileVideo": "/assets/generated/optimized/video/yn-lijiang-blue-hour-lane-mobile-v1.mp4",
+        "poster": "/assets/generated/cinematic-atlas/web/film-yn-lijiang-blue-hour-lane-poster.webp",
+        "status": "accepted"
+      },
+      {
+        "id": "yn-pine-ridge-mist",
+        "code": "YN04",
+        "eyebrow": "云南旅前意象 · 04",
+        "title": "松林与远山晨雾",
+        "description": "松针在微风里缓慢回位，雾岸与远山雪影留在清冷天光中。",
+        "disclosure": "",
+        "video": "/assets/generated/optimized/video/yn-pine-ridge-mist-desktop-v1.mp4",
+        "mobileVideo": "/assets/generated/optimized/video/yn-pine-ridge-mist-mobile-v1.mp4",
+        "poster": "/assets/generated/cinematic-atlas/web/film-yn-pine-ridge-mist-poster.webp",
+        "status": "accepted"
+      }
+    ]
+  },
+  "source": {
+    "dateEvidence": "yunnan_travel_interactive_site/scripts/trip-data.js DAYS iso fields and tripStart/tripEnd constants"
+  },
+  "site": {
+    "mode": "mounted",
+    "entry": "index.html",
+    "subPages": [],
+    "localPath": "../yunnan_travel_interactive_site",
+    "git": {
+      "repo": "https://github.com/DeLaNeige517/yunnan_travel_interactive_site.git",
+      "ref": "336b0befe084a5b1125fe6aacfd0f30b17eecd3b",
+      "private": true
+    },
+    "build": {
+      "kind": "static",
+      "root": "."
+    },
+    "exclude": [
+      "docs/**",
+      "*.md"
+    ],
+    "bridge": {
+      "enabled": true,
+      "returnPillPosition": "bottom-left",
+      "mobileOffsetBottom": 82
+    }
+  }
+}

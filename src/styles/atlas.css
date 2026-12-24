@@ -1,0 +1,832 @@
+/* ==========================================================================
+   Cartographic Atlas & Year-Grouped Chronological Rail
+   Animated SVG Voyage Arcs + Traveling Beacon Dot + Arrival Ink Ripple
+   + Sliding Vertical Timeline Bookmark + Postcard Aperture Reveal
+   ========================================================================== */
+
+.atlasSection {
+  padding: clamp(64px, 7vw, 108px) var(--gutter);
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+.atlasStamp {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid rgba(168, 43, 29, 0.6);
+  border-radius: 2px;
+  color: var(--seal-vermilion);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.25;
+  text-align: center;
+  transform: rotate(2deg);
+}
+
+.atlasLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(340px, 0.85fr);
+  align-items: start;
+  gap: clamp(28px, 4vw, 56px);
+}
+
+/* ---------- Map & Postcard Visual Frame ---------- */
+
+.mapStage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1000 / 618;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper-recessed);
+  box-shadow: var(--shadow-card);
+  perspective: 1200px;
+}
+
+.mapStageToolbar {
+  position: absolute;
+  z-index: 10;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  gap: 8px;
+}
+
+.mapModeBtn {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid rgba(252, 248, 240, 0.48);
+  border-radius: var(--radius-pill);
+  background: rgba(22, 59, 45, 0.88);
+  color: var(--cinema-ivory);
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 700;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(15, 24, 20, 0.22);
+  transition: transform 100ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.mapModeBtn .icon {
+  width: 15px;
+  height: 15px;
+}
+
+@media (hover: hover) {
+  .mapModeBtn:hover {
+    background: var(--seal-vermilion);
+    transform: translateY(-1px);
+  }
+}
+
+.mapModeBtn:active {
+  transform: scale(0.97);
+}
+
+.atlasVisualLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.atlasVisualLayer > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+/* Dynamic SVG Cartographic Route Overlay + Luminous Traveling Beacon */
+.atlasSvgOverlay {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.atlasArcBase {
+  fill: none;
+  stroke: rgba(168, 43, 29, 0.3);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  stroke-linecap: round;
+}
+
+.atlasArcActive {
+  fill: none;
+  stroke: var(--seal-vermilion);
+  stroke-width: 2.9;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 3px rgba(252, 248, 240, 0.85));
+  transition: stroke-dashoffset 820ms var(--ease-out), opacity 220ms var(--ease-out);
+}
+
+.atlasBeaconTail {
+  fill: rgba(168, 43, 29, 0.24);
+}
+
+.atlasBeaconMid {
+  fill: rgba(168, 43, 29, 0.42);
+}
+
+.atlasBeaconHalo {
+  fill: rgba(168, 43, 29, 0.28);
+}
+
+.atlasBeaconCore {
+  fill: #fffaf0;
+  stroke: var(--seal-vermilion);
+  stroke-width: 2.5;
+}
+
+/* Precision Pin + One-Shot Arrival Ink Ripple + Collision-Safe Quadrant Label */
+.atlasMarkerAnchor {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+}
+
+.atlasMarkerAnchor.isActive {
+  z-index: 8;
+}
+
+.atlasPinRipple {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--seal-vermilion);
+  pointer-events: none;
+  animation: atlasInkRipple 720ms var(--ease-out) forwards;
+}
+
+@keyframes atlasInkRipple {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.35);
+  }
+}
+
+.atlasPinBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fffaf2;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--pin-accent, var(--atlas-pine));
+  color: #fffaf2;
+  font-family: var(--editorial-latin);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 12px rgba(18, 28, 22, 0.32);
+  transition:
+    transform var(--spring-snap-duration) var(--spring-snap),
+    background-color 160ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+.atlasMarkerAnchor.isActive .atlasPinBtn {
+  background: var(--seal-vermilion);
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 4px rgba(168, 43, 29, 0.22),
+    0 6px 16px rgba(18, 28, 22, 0.36);
+}
+
+@media (hover: hover) {
+  .atlasPinBtn:hover {
+    background: var(--seal-vermilion);
+    transform: scale(1.1);
+  }
+}
+
+.atlasPinBtn:active {
+  transform: scale(0.95);
+}
+
+.atlasPinLabel {
+  position: absolute;
+  padding: 3px 9px;
+  border: 1px solid rgba(58, 45, 31, 0.2);
+  border-radius: var(--radius-xs);
+  background: rgba(252, 248, 240, 0.94);
+  color: var(--ink-primary);
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(32, 24, 16, 0.14);
+  pointer-events: none;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.atlasMarkerAnchor.isActive .atlasPinLabel {
+  border-color: var(--seal-vermilion);
+  background: var(--seal-vermilion);
+  color: var(--cinema-ivory);
+}
+
+.atlasClusterCount {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(168, 43, 29, 0.14);
+  color: var(--seal-vermilion);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.atlasMarkerAnchor.isActive .atlasClusterCount {
+  background: rgba(251, 244, 230, 0.22);
+  color: var(--cinema-ivory);
+}
+
+/* Edition Switcher inside Atlas Postcard when a destination has 2+ repeat visits */
+.atlasEditionSwitcher {
+  position: absolute;
+  z-index: 9;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 148px);
+}
+
+.atlasEditionTab {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid rgba(251, 244, 230, 0.3);
+  border-radius: var(--radius-pill);
+  background: rgba(16, 15, 14, 0.68);
+  color: rgba(251, 244, 230, 0.86);
+  font-family: var(--serif);
+  font-size: 12.5px;
+  font-weight: 700;
+  backdrop-filter: blur(10px);
+  transition:
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    transform 90ms var(--ease-out);
+}
+
+.atlasEditionTab.isActive {
+  border-color: var(--cinema-ember);
+  background: var(--seal-vermilion);
+  color: var(--cinema-ivory);
+}
+
+.atlasEditionTab:active {
+  transform: scale(0.96);
+}
+
+.atlasMarkerAnchor[data-align="ne"] .atlasPinLabel {
+  left: calc(100% + 6px);
+  bottom: 50%;
+}
+
+.atlasMarkerAnchor[data-align="nw"] .atlasPinLabel {
+  right: calc(100% + 6px);
+  bottom: 50%;
+}
+
+.atlasMarkerAnchor[data-align="se"] .atlasPinLabel {
+  left: calc(100% + 6px);
+  top: 50%;
+}
+
+.atlasMarkerAnchor[data-align="sw"] .atlasPinLabel {
+  right: calc(100% + 6px);
+  top: 50%;
+}
+
+/* ---------- Journey Panoramic Postcard Optical Iris Reveal + 3D Tilt ---------- */
+
+.atlasPostcard {
+  --atlas-tx: 0deg;
+  --atlas-ty: 0deg;
+  --atlas-gx: 50%;
+  --atlas-gy: 45%;
+  position: absolute;
+  inset: 0;
+  background: var(--trip-surface, #1d2c28);
+  transform: rotateX(var(--atlas-tx)) rotateY(var(--atlas-ty));
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: atlasIrisReveal 540ms var(--ease-out) both;
+}
+
+@keyframes atlasIrisReveal {
+  from {
+    opacity: 0.4;
+    clip-path: circle(22% at 50% 50%);
+  }
+  to {
+    opacity: 1;
+    clip-path: circle(112% at 50% 50%);
+  }
+}
+
+.atlasPostcardGlint {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle 260px at var(--atlas-gx) var(--atlas-gy),
+    rgba(255, 248, 232, 0.26),
+    rgba(255, 248, 232, 0.06) 45%,
+    transparent 74%
+  );
+  mix-blend-mode: soft-light;
+  transition: opacity 220ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .atlasPostcard:hover .atlasPostcardGlint {
+    opacity: 1;
+  }
+}
+
+.atlasPostcardImage {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  animation: atlasKenBurnsSettle 980ms var(--ease-out) both;
+}
+
+@keyframes atlasKenBurnsSettle {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.atlasPostcardScrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(16, 15, 14, 0.84) 0%, rgba(16, 15, 14, 0.48) 54%, rgba(16, 15, 14, 0.1) 100%),
+    linear-gradient(0deg, rgba(16, 15, 14, 0.72) 0%, transparent 45%);
+  pointer-events: none;
+}
+
+.atlasPostcardCopy {
+  position: absolute;
+  z-index: 4;
+  left: clamp(20px, 3.6vw, 44px);
+  bottom: clamp(20px, 3vw, 36px);
+  max-width: min(520px, calc(100% - 40px));
+  color: var(--cinema-ivory);
+  animation: atlasCopyRise 420ms var(--ease-out) 60ms both;
+}
+
+@keyframes atlasCopyRise {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.atlasPostcardDate {
+  display: block;
+  margin-bottom: 6px;
+  color: #f3dcc4;
+  font-family: var(--editorial-latin);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.atlasPostcardCopy h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(24px, 3vw, 40px);
+  line-height: 1.18;
+  font-weight: 900;
+}
+
+.atlasPostcardCopy p {
+  margin: 10px 0 0;
+  color: rgba(251, 244, 230, 0.84);
+  font-size: 14.5px;
+  line-height: 1.65;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.atlasPostcardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.atlasPostcardCta {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: 1px solid rgba(251, 244, 230, 0.36);
+  border-radius: var(--radius-xs);
+  background: var(--trip-accent, var(--seal-vermilion));
+  color: #fffaf2;
+  font-family: var(--serif);
+  font-size: 14.5px;
+  font-weight: 800;
+  transition: transform 100ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.atlasPostcardCta:active {
+  transform: scale(0.97);
+}
+
+.atlasDisclosureBadge {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 1px solid rgba(251, 244, 230, 0.24);
+  border-radius: var(--radius-xs);
+  background: rgba(16, 15, 14, 0.66);
+  color: #f5dbc2;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* ---------- Right Chronological Year Rail & Gliding Bookmark ---------- */
+
+.timelineColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.timelineScroll {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-left: 10px;
+  padding-right: 4px;
+}
+
+/* Sliding Vertical Cinnabar Bookmark Bar */
+.timelineActiveBookmark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--seal-vermilion);
+  pointer-events: none;
+  will-change: transform, height;
+  transition:
+    transform var(--spring-glide-duration) var(--spring-glide),
+    height var(--spring-snap-duration) var(--spring-snap);
+}
+
+.timelineYearGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.timelineYearHeading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-muted);
+  font-family: var(--editorial-latin);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+}
+
+.timelineYearHeading::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--rule-hairline);
+}
+
+.timelineRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    transform 90ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .timelineRow:hover {
+    background: var(--paper-elevated);
+  }
+}
+
+.timelineRow.isActive {
+  border-color: var(--rule-strong);
+  background: var(--paper-elevated);
+  box-shadow: var(--shadow-subtle);
+}
+
+.timelineRow:active {
+  transform: scale(0.985);
+}
+
+.timelineIndex {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper-recessed);
+  color: var(--ink-secondary);
+  font-family: var(--editorial-latin);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.timelineRow.isActive .timelineIndex {
+  background: var(--seal-vermilion);
+  color: var(--cinema-ivory);
+}
+
+.timelineText {
+  min-width: 0;
+}
+
+.timelineText strong {
+  display: block;
+  color: var(--ink-primary);
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.timelineRow.isActive .timelineText strong {
+  color: var(--seal-vermilion);
+}
+
+.timelineText span {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timelineRegion {
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--paper-recessed);
+  color: var(--atlas-pine);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Active Selected Journey Digest Card */
+.atlasSelectedCard {
+  overflow: hidden;
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  background: var(--paper-elevated);
+  box-shadow: var(--shadow-subtle);
+}
+
+.atlasSelectedBody {
+  padding: 18px 20px;
+}
+
+.atlasSelectedHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.atlasSelectedHeader h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--ink-primary);
+}
+
+.atlasSelectedHeader span {
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.atlasSelectedBody p {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.atlasSelectedStops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.atlasStopChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 2px 9px 2px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: var(--paper-recessed);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    transform 100ms var(--ease-out);
+}
+
+.atlasStopOrdinal {
+  color: var(--ink-muted);
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.atlasStopChip.isActive {
+  border-color: rgba(168, 43, 29, 0.4);
+  background: rgba(168, 43, 29, 0.1);
+  color: var(--seal-vermilion);
+}
+
+.atlasStopChip.isActive .atlasStopOrdinal {
+  color: var(--seal-vermilion);
+  opacity: 1;
+}
+
+.atlasStopChip:active {
+  transform: scale(0.96);
+}
+
+.atlasSelectedMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+.atlasSelectedDisclosure {
+  color: var(--seal-vermilion);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.atlasSelectedRouteMeta {
+  color: var(--ink-muted);
+  font-family: var(--editorial-latin);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.atlasSelectedOpen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  color: var(--seal-vermilion);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 800;
+  transition: transform 120ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .atlasSelectedOpen:hover {
+    transform: translateX(2px);
+  }
+}
+
+.atlasSelectedOpen:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 1020px) {
+  .atlasLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .timelineScroll {
+    max-height: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .atlasStamp {
+    display: none;
+  }
+
+  .mapStage {
+    aspect-ratio: 4 / 3;
+  }
+
+  .atlasPinBtn {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+
+  .atlasPinLabel {
+    padding: 2px 7px;
+    font-size: 12px;
+  }
+
+  .atlasPostcardCopy h3 {
+    font-size: 22px;
+  }
+
+  .atlasPostcardCopy p {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlasPostcard,
+  .atlasPostcardImage,
+  .atlasPostcardCopy,
+  .atlasPinRipple {
+    animation: none;
+    transform: none !important;
+  }
+
+  .atlasArcActive,
+  .atlasPinBtn,
+  .timelineActiveBookmark {
+    transition: opacity 120ms linear, background-color 120ms linear;
+  }
+}

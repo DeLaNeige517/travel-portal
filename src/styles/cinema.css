@@ -1,0 +1,959 @@
+/* ==========================================================================
+   Silver-Screen Cinema Anthology — Dynamic Ambient Darkroom Halo,
+   Projector Shutter Crossfade, Sliding Ember Tabs & Sprocket Chapters
+   ========================================================================== */
+
+.cinemaSection {
+  --cinema-ambient: #c2694c;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(68px, 7.5vw, 114px) var(--gutter);
+  background: linear-gradient(155deg, var(--cinema-obsidian) 0%, #101e1c 56%, var(--cinema-pine) 100%);
+  color: var(--cinema-ivory);
+}
+
+/* Dual-layer dynamic ambient darkroom color wash driven by active clip's trip accent */
+.cinemaAmbientHalo {
+  position: absolute;
+  z-index: -1;
+  inset: -12% -8% auto -8%;
+  height: 76%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 58% 54% at 38% 36%,
+    color-mix(in srgb, var(--cinema-ambient) 38%, transparent) 0%,
+    transparent 70%
+  );
+  transition: background 620ms var(--ease-out);
+}
+
+.cinemaAmbientCounterGlow {
+  position: absolute;
+  z-index: -1;
+  inset: auto -10% -18% 42%;
+  height: 58%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 54% 50% at 62% 55%,
+    color-mix(in srgb, var(--cinema-ambient) 22%, transparent) 0%,
+    transparent 72%
+  );
+  transition: background 680ms var(--ease-out);
+}
+
+.cinemaHeader {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: end;
+  gap: 18px 48px;
+  margin-bottom: 34px;
+  padding-bottom: 22px;
+}
+
+.cinemaHeader::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: var(--cinema-rule);
+  transform-origin: left center;
+  transform: scaleX(0.18);
+  opacity: 0.45;
+  transition: transform 680ms var(--ease-out), opacity 420ms var(--ease-out);
+}
+
+.cinemaHeader.isEntered::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.cinemaHeader .sectionKicker {
+  color: var(--cinema-ember);
+}
+
+.cinemaHeader h2,
+.cinemaChaptersHeader h3 {
+  margin: 0;
+  font-family: var(--serif);
+  color: var(--cinema-ivory);
+  font-weight: 900;
+}
+
+.cinemaHeader h2 {
+  font-size: clamp(34px, 3.6vw, 50px);
+  line-height: 1.1;
+}
+
+.cinemaHeader p,
+.cinemaChaptersHeader p {
+  margin: 0;
+  justify-self: end;
+  max-width: 560px;
+  color: var(--cinema-ivory-muted);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+/* ---------- Screening Room Layout ---------- */
+
+.cinemaGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: 22px;
+  align-items: start;
+}
+
+.filmStage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(251, 244, 230, 0.2);
+  border-radius: var(--radius-sm);
+  background: #060b0b;
+  box-shadow:
+    var(--shadow-stage),
+    0 0 80px -24px color-mix(in srgb, var(--cinema-ambient) 40%, transparent);
+  transition: box-shadow 520ms var(--ease-out);
+}
+
+.filmShutterLayer {
+  position: absolute;
+  inset: 0;
+  animation: projectorShutterIn 360ms var(--ease-out) both;
+}
+
+@keyframes projectorShutterIn {
+  from {
+    opacity: 0.42;
+    transform: scale(1.024);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.filmStage video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+/* Subtle Optical Viewfinder Corner Gate */
+.filmGate {
+  position: absolute;
+  z-index: 3;
+  inset: 14px;
+  pointer-events: none;
+}
+
+.filmGate::before,
+.filmGate::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgba(251, 244, 230, 0.34);
+  border-style: solid;
+}
+
+.filmGate::before {
+  top: 0;
+  left: 0;
+  border-width: 1px 0 0 1px;
+}
+
+.filmGate::after {
+  right: 0;
+  bottom: 0;
+  border-width: 0 1px 1px 0;
+}
+
+.filmStageScrim {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(6, 11, 11, 0.44) 0%, transparent 28%),
+    linear-gradient(0deg, rgba(6, 11, 11, 0.9) 0%, rgba(6, 11, 11, 0.22) 44%, transparent 64%);
+  pointer-events: none;
+}
+
+.filmTopBar {
+  position: absolute;
+  z-index: 5;
+  top: 18px;
+  right: 18px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filmStatusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid rgba(251, 244, 230, 0.22);
+  border-radius: var(--radius-pill);
+  background: rgba(8, 16, 16, 0.64);
+  color: var(--cinema-ivory-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(10px);
+}
+
+.filmStatusBadge .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--cinema-ember);
+}
+
+.filmPlayToggle {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid rgba(251, 244, 230, 0.28);
+  border-radius: var(--radius-pill);
+  background: rgba(8, 16, 16, 0.68);
+  color: var(--cinema-ivory);
+  font-size: 13px;
+  font-weight: 700;
+  backdrop-filter: blur(10px);
+  transition:
+    transform 90ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out);
+}
+
+.filmPlayToggle .icon {
+  width: 14px;
+  height: 14px;
+}
+
+@media (hover: hover) {
+  .filmPlayToggle:hover {
+    border-color: var(--cinema-ember);
+    background: rgba(168, 43, 29, 0.86);
+  }
+}
+
+.filmPlayToggle:active {
+  transform: scale(0.96);
+}
+
+.filmCaption {
+  position: absolute;
+  z-index: 4;
+  right: 28px;
+  bottom: 24px;
+  left: 28px;
+  max-width: 660px;
+  animation: cinemaCaptionRise 320ms var(--ease-out) both;
+}
+
+@keyframes cinemaCaptionRise {
+  from {
+    opacity: 0.25;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.filmCaptionEyebrow {
+  display: block;
+  color: var(--cinema-ember);
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.filmCaption h3 {
+  margin: 6px 0 8px;
+  font-family: var(--serif);
+  font-size: clamp(26px, 2.8vw, 42px);
+  line-height: 1.12;
+  color: var(--cinema-ivory);
+}
+
+.filmCaption p {
+  margin: 0;
+  color: var(--cinema-ivory-muted);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.filmDisclosure {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 3px 9px;
+  border: 1px solid rgba(251, 244, 230, 0.22);
+  border-radius: var(--radius-xs);
+  background: rgba(8, 15, 16, 0.62);
+  color: #f3dcc4;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* Interactive Scrubbable 6s Video Playhead Bar */
+.filmProgressScrubber {
+  position: absolute;
+  z-index: 6;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 18px 0 0;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.filmProgressTrack {
+  position: relative;
+  width: 100%;
+  height: 3.5px;
+  background: rgba(251, 244, 230, 0.16);
+  transition: height 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.filmProgressScrubber:hover .filmProgressTrack,
+.filmProgressScrubber:focus-visible .filmProgressTrack,
+.filmProgressScrubber.isScrubbing .filmProgressTrack {
+  height: 7px;
+  background: rgba(251, 244, 230, 0.24);
+}
+
+.filmProgressFill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--seal-vermilion), var(--cinema-ember));
+  transform-origin: left center;
+  transform: scaleX(var(--film-progress, 0));
+}
+
+.filmProgressThumb {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fffaf2;
+  background: var(--cinema-ember);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.75);
+  pointer-events: none;
+  transition: opacity 150ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.filmProgressScrubber:hover .filmProgressThumb,
+.filmProgressScrubber:focus-visible .filmProgressThumb,
+.filmProgressScrubber.isScrubbing .filmProgressThumb {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.filmScrubTooltip {
+  position: absolute;
+  bottom: 16px;
+  padding: 3px 9px;
+  border: 1px solid rgba(251, 244, 230, 0.26);
+  border-radius: var(--radius-xs);
+  background: rgba(8, 15, 16, 0.88);
+  color: var(--cinema-ivory);
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- Site Group Tabs with Physically Sliding Ember Pill ---------- */
+
+.filmNavigator {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filmSiteRail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--cinema-rule);
+  border-radius: var(--radius-sm);
+  background: rgba(251, 244, 230, 0.03);
+}
+
+.filmSiteSlider {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border: 1px solid rgba(224, 130, 101, 0.56);
+  border-radius: var(--radius-xs);
+  background: rgba(168, 43, 29, 0.28);
+  pointer-events: none;
+  will-change: transform, width;
+  transition:
+    transform var(--spring-snap-duration) var(--spring-snap),
+    width var(--spring-snap-duration) var(--spring-snap);
+}
+
+.filmSiteBtn {
+  position: relative;
+  z-index: 1;
+  min-height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--cinema-ivory-muted);
+  transition: color 160ms var(--ease-out), transform 90ms var(--ease-out);
+}
+
+.filmSiteBtn strong {
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.filmSiteBtn span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.filmSiteBtn.isActive {
+  color: var(--cinema-ivory);
+}
+
+@media (hover: hover) {
+  .filmSiteBtn:hover:not(:disabled) {
+    color: var(--cinema-ivory);
+  }
+}
+
+.filmSiteBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.filmSiteBtn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.filmReelList {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.filmReelBtn {
+  position: relative;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--cinema-rule);
+  border-radius: var(--radius-xs);
+  background: var(--cinema-surface);
+  color: var(--cinema-ivory);
+  text-align: left;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.filmReelBtn::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--cinema-ember);
+  transform: scaleY(0);
+  transition: transform var(--spring-snap-duration) var(--spring-snap);
+}
+
+.filmReelBtn.isActive {
+  border-color: rgba(251, 244, 230, 0.36);
+  background: rgba(251, 244, 230, 0.12);
+}
+
+.filmReelBtn.isActive::before {
+  transform: scaleY(1);
+}
+
+@media (hover: hover) {
+  .filmReelBtn:hover {
+    border-color: rgba(251, 244, 230, 0.32);
+    background: var(--cinema-surface-hover);
+    transform: translateX(-2px);
+  }
+}
+
+.filmReelBtn:active {
+  transform: scale(0.985);
+}
+
+.filmReelBtn img {
+  width: 88px;
+  aspect-ratio: 16 / 9;
+  display: block;
+  border-radius: 2px;
+  object-fit: cover;
+  transition: transform 320ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .filmReelBtn:hover img {
+    transform: scale(1.04);
+  }
+}
+
+.filmReelInfo {
+  min-width: 0;
+}
+
+.filmReelInfo small {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--cinema-ember);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.filmReelInfo strong {
+  display: block;
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.filmReelCode {
+  align-self: start;
+  color: var(--cinema-ivory-quiet);
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Visual Chapters Contact Sheet ---------- */
+
+.cinemaChapters {
+  margin-top: 64px;
+  padding-top: 48px;
+  border-top: 1px solid var(--cinema-rule);
+}
+
+.cinemaChaptersHeader {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: end;
+  gap: 16px 48px;
+  margin-bottom: 26px;
+}
+
+.cinemaChaptersHeader .sectionKicker {
+  color: var(--cinema-ember);
+}
+
+.cinemaChaptersHeader h3 {
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.12;
+}
+
+.cinemaChapterLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 340px);
+  gap: 20px;
+}
+
+.chapterStage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(251, 244, 230, 0.2);
+  border-radius: var(--radius-sm);
+  background: #070d0d;
+}
+
+.chapterStagePicture,
+.chapterStagePicture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.chapterStagePicture {
+  animation: projectorShutterIn 420ms var(--ease-out) both;
+}
+
+.chapterStagePicture img {
+  transition: transform 560ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .chapterStage:hover .chapterStagePicture img {
+    transform: scale(1.028);
+  }
+}
+
+.chapterScrim {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(6, 11, 11, 0.92) 0%, rgba(6, 11, 11, 0.26) 52%, transparent 74%);
+  pointer-events: none;
+}
+
+.chapterCopy {
+  position: absolute;
+  z-index: 2;
+  right: 28px;
+  bottom: 26px;
+  left: 28px;
+  max-width: 640px;
+  animation: cinemaCaptionRise 340ms var(--ease-out) both;
+}
+
+.chapterCopy > span {
+  display: block;
+  color: var(--cinema-ember);
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.chapterCopy h4 {
+  margin: 8px 0 8px;
+  font-family: var(--serif);
+  font-size: clamp(24px, 2.8vw, 40px);
+  line-height: 1.14;
+  color: var(--cinema-ivory);
+}
+
+.chapterCopy p {
+  margin: 0;
+  color: var(--cinema-ivory-muted);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.chapterActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.chapterCta {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: 1px solid rgba(251, 244, 230, 0.42);
+  border-radius: var(--radius-xs);
+  background: rgba(12, 24, 24, 0.62);
+  color: var(--cinema-ivory);
+  font-family: var(--serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+  transition:
+    transform 100ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .chapterCta:hover {
+    border-color: var(--cinema-ember);
+    background: var(--seal-vermilion);
+  }
+}
+
+.chapterCta:active {
+  transform: scale(0.97);
+}
+
+.chapterRail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chapterTabBtn {
+  position: relative;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid var(--cinema-rule);
+  border-radius: var(--radius-xs);
+  background: var(--cinema-surface);
+  color: var(--cinema-ivory);
+  text-align: left;
+  overflow: hidden;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+/* Subtle sprocket / film-edge illumination bar on active chapter */
+.chapterTabBtn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 3px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--cinema-ember) 0px,
+    var(--cinema-ember) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.chapterTabBtn.isActive {
+  border-color: rgba(224, 130, 101, 0.6);
+  background: rgba(251, 244, 230, 0.11);
+  box-shadow: inset 0 0 24px rgba(224, 130, 101, 0.1);
+}
+
+.chapterTabBtn.isActive::after {
+  opacity: 0.9;
+}
+
+@media (hover: hover) {
+  .chapterTabBtn:hover {
+    border-color: rgba(251, 244, 230, 0.34);
+    background: var(--cinema-surface-hover);
+    transform: translateX(-2px);
+  }
+
+  .chapterTabBtn:hover::after {
+    opacity: 0.5;
+  }
+
+  .chapterTabBtn:hover img {
+    transform: scale(1.04);
+  }
+}
+
+.chapterTabBtn:active {
+  transform: scale(0.985);
+}
+
+.chapterTabBtn img {
+  width: 88px;
+  height: 100%;
+  min-height: 92px;
+  display: block;
+  border-radius: 2px;
+  object-fit: cover;
+  transition: transform 320ms var(--ease-out);
+}
+
+.chapterTabBody {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4px 18px 4px 0;
+}
+
+.chapterTabBody small {
+  color: var(--cinema-ember);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.chapterTabBody strong {
+  font-family: var(--serif);
+  font-size: 15.5px;
+  line-height: 1.38;
+}
+
+.chapterTabNum {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  color: var(--cinema-ivory-quiet);
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1020px) {
+  .cinemaHeader,
+  .cinemaChaptersHeader,
+  .cinemaGrid,
+  .cinemaChapterLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .cinemaHeader p,
+  .cinemaChaptersHeader p {
+    justify-self: start;
+  }
+
+  .filmReelList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chapterRail {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .filmStage {
+    aspect-ratio: auto;
+  }
+
+  .filmShutterLayer {
+    position: relative;
+  }
+
+  .filmStage video {
+    aspect-ratio: 16 / 9;
+    height: auto;
+  }
+
+  .filmStageScrim,
+  .filmGate {
+    bottom: auto;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .filmCaption {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    padding: 18px 16px 20px;
+  }
+
+  .filmCaption h3 {
+    font-size: 24px;
+  }
+
+  .filmReelList,
+  .chapterRail {
+    width: calc(100% + var(--gutter) * 2);
+    margin-inline: calc(var(--gutter) * -1);
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 0 var(--gutter) 8px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .filmReelList::-webkit-scrollbar,
+  .chapterRail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filmReelBtn,
+  .chapterTabBtn {
+    flex: 0 0 min(82vw, 310px);
+    min-height: 82px;
+    scroll-snap-align: center;
+  }
+
+  .chapterTabBtn img {
+    min-height: 76px;
+    height: 76px;
+  }
+
+  .chapterStage {
+    aspect-ratio: 4 / 5;
+    min-height: 460px;
+  }
+
+  .chapterCopy {
+    right: 18px;
+    bottom: 20px;
+    left: 18px;
+  }
+
+  .chapterCopy h4 {
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filmShutterLayer,
+  .filmCaption,
+  .chapterStagePicture,
+  .chapterCopy {
+    animation: none;
+  }
+
+  .cinemaHeader::after {
+    transform: scaleX(1);
+    opacity: 1;
+    transition: none;
+  }
+
+  .filmSiteSlider {
+    transition: none;
+  }
+}

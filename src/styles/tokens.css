@@ -1,0 +1,85 @@
+/* ==========================================================================
+   行笺地图册 · Design Tokens (Archival Rag Paper × Nocturnal Screening Room)
+   Locked physics tokens from oil-motion-effect/scripts/spring.mjs --tokens
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Daylight Archival Paper Surfaces (Surfaces over Borders) */
+  --paper-canvas: #f5efe4;
+  --paper-elevated: #fcf8f0;
+  --paper-recessed: #eae0cf;
+  --paper-tint: rgba(252, 248, 240, 0.88);
+  --paper-glass: rgba(252, 248, 240, 0.84);
+
+  /* Editorial Ink Hierarchy (WCAG AAA/AA Verified on #f5efe4 & #fcf8f0) */
+  --ink-primary: #1a1815;
+  --ink-secondary: #4e453b;
+  --ink-muted: #695e52;
+  --rule-hairline: rgba(58, 45, 31, 0.14);
+  --rule-strong: rgba(58, 45, 31, 0.26);
+
+  /* Brand & Cartographic Accents */
+  --seal-vermilion: #a82b1d;
+  --seal-vermilion-deep: #872014;
+  --seal-soft: rgba(168, 43, 29, 0.1);
+  --atlas-pine: #163b2d;
+  --atlas-pine-deep: #0f2a20;
+  --atlas-blue: #1c4b66;
+  --atlas-rust: #a24927;
+  --atlas-brass: #b66e38;
+
+  /* Nocturnal Darkroom Cinema Surfaces */
+  --cinema-obsidian: #0d1617;
+  --cinema-pine: #132521;
+  --cinema-elevated: #142222;
+  --cinema-surface: rgba(251, 244, 230, 0.06);
+  --cinema-surface-hover: rgba(251, 244, 230, 0.11);
+  --cinema-rule: rgba(251, 244, 230, 0.15);
+  --cinema-ivory: #fbf4e6;
+  --cinema-ivory-muted: rgba(251, 244, 230, 0.74);
+  --cinema-ivory-quiet: rgba(251, 244, 230, 0.56);
+  --cinema-ember: #e08265;
+
+  /* Warm-Tinted Dual-Layer Elevation Shadows */
+  --shadow-subtle: 0 1px 3px rgba(38, 27, 16, 0.06), 0 6px 18px rgba(38, 27, 16, 0.06);
+  --shadow-card: 0 2px 6px rgba(38, 27, 16, 0.06), 0 16px 38px rgba(38, 27, 16, 0.11);
+  --shadow-card-hover: 0 4px 10px rgba(38, 27, 16, 0.08), 0 24px 52px rgba(38, 27, 16, 0.16);
+  --shadow-stage: 0 18px 54px rgba(10, 14, 14, 0.36);
+  --shadow-overlay: 0 12px 32px rgba(16, 12, 10, 0.24), 0 32px 84px rgba(16, 12, 10, 0.38);
+
+  /* Typography */
+  --serif: "Songti SC", "Noto Serif SC", "STSong", "Source Han Serif SC", Georgia, serif;
+  --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --editorial-latin: Georgia, "Times New Roman", serif;
+
+  /* Layout Rhythm */
+  --masthead-h: 64px;
+  --container-max: 1460px;
+  --gutter: clamp(18px, 4.2vw, 64px);
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Oil Motion Effect — Locked Physics Tokens (spring.mjs --tokens --format css) */
+  --spring-snap: linear(0, 0.0543, 0.1756, 0.3201, 0.4626, 0.59, 0.697, 0.7828, 0.8491, 0.8987, 0.9346, 0.9598, 0.977, 0.9883, 1);
+  --spring-snap-duration: 229ms;
+  --spring-glide: linear(0, 0.0246, 0.0841, 0.1626, 0.2493, 0.3371, 0.4216, 0.5002, 0.5716, 0.6352, 0.6912, 0.7399, 0.7819, 0.8178, 0.8483, 0.8741, 0.8958, 0.9139, 0.9291, 0.9417, 0.9521, 0.9608, 0.9679, 0.9738, 0.9786, 0.9826, 0.9858, 0.9885, 0.9906, 0.9924, 0.9939, 1);
+  --spring-glide-duration: 497ms;
+  --spring-flow: linear(0, 0.0177, 0.0621, 0.123, 0.1927, 0.2662, 0.3397, 0.4107, 0.4778, 0.54, 0.5969, 0.6483, 0.6943, 0.7353, 0.7714, 0.8032, 0.831, 0.8552, 0.8762, 0.8943, 0.91, 0.9234, 0.935, 0.9448, 0.9533, 0.9605, 0.9666, 0.9718, 0.9762, 0.9799, 0.9831, 0.9858, 0.9881, 0.99, 0.9916, 0.9929, 0.9941, 1);
+  --spring-flow-duration: 592ms;
+  --spring-pop: linear(0, 0.0424, 0.1461, 0.2814, 0.4268, 0.5671, 0.6931, 0.7997, 0.8852, 0.9501, 0.9965, 1.027, 1.0449, 1.0529, 1.054, 1.0504, 1.0441, 1.0365, 1.0286, 1.0212, 1.0147, 1.0092, 1);
+  --spring-pop-duration: 351ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --masthead-h: 56px;
+  }
+}

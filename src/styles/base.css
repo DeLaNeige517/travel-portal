@@ -1,0 +1,161 @@
+/* ==========================================================================
+   Base Reset, Archival Surface, Accessibility & Cross-Document View Transition
+   ========================================================================== */
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-out);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: calc(var(--masthead-h) + 18px);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html.is-overlay-locked,
+html.is-overlay-locked body {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink-primary);
+  font: 16px/1.68 var(--sans);
+  line-break: strict;
+  background-color: var(--paper-canvas);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
+::selection {
+  background: rgba(168, 43, 29, 0.18);
+  color: var(--ink-primary);
+}
+
+/* Unified WCAG Visible Focus Ring */
+:where(a, button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--seal-vermilion);
+  outline-offset: 3px;
+}
+
+/* Skip to Content Link */
+.skipLink {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 300;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--atlas-pine);
+  color: var(--cinema-ivory);
+  font-size: 14px;
+  font-weight: 700;
+  transition: top 160ms var(--ease-out);
+}
+
+.skipLink:focus-visible {
+  top: 12px;
+}
+
+.appShell {
+  position: relative;
+  overflow-x: clip;
+  background-color: var(--paper-canvas);
+}
+
+/* Static tactile paper grain on light bands (no background-attachment: fixed jank) */
+.paperBand {
+  position: relative;
+  background-color: var(--paper-canvas);
+  background-image:
+    linear-gradient(180deg, rgba(252, 248, 240, 0.64), rgba(245, 239, 228, 0.72)),
+    url("/assets/generated/optimized/image/paper-texture-v1.webp");
+  background-position: center top;
+  background-size: 960px auto;
+}
+
+.paperBandElevated {
+  background-color: var(--paper-elevated);
+  background-image:
+    linear-gradient(180deg, rgba(252, 248, 240, 0.84), rgba(252, 248, 240, 0.78)),
+    url("/assets/generated/optimized/image/paper-texture-v1.webp");
+  background-position: center top;
+  background-size: 960px auto;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Screen-reader & reduced motion baseline guard */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
