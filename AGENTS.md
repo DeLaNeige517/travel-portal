@@ -2,74 +2,117 @@
 
 ## 项目定位
 
-本项目是基于 React 19、TypeScript 7 和 Vite 8 的中文静态旅行门户，生产站点为 `https://travel.lsyzyz.fun`。门户汇总旅程、地图、主题和电影感媒体，完整行程内容由三个独立旅行站点承载。
+本项目是基于 React 19、TypeScript 7 和 Vite 8 的中文静态旅行门户，生产站点为 `https://travel.lsyzyz.fun`。门户汇总旅程、地图、主题与电影感媒体；所有独立旅行站点（现有四座站点及未来所有新旅程）均保持各自独立 Git 仓库，并在生产构建时统一装配到同源路径 `/trips/<slug>/` 下发布至单一 Cloudflare Pages 项目。
 
 所有实现和文档必须以当前仓库为准。不要根据旧设计稿或历史媒体清单推断当前状态。
 
 ## 项目结构与事实来源
 
-- `src/App.tsx`：页面结构、状态与交互。
-- `src/data/journeys.ts`：旅程、日期、路线、封面和外链的唯一数据源。
-- `src/data/topics.ts`：主题入口及响应式图片数据。
-- `src/data/cinematicMedia.ts`：电影镜头、章节、状态、衍生资源和披露的唯一网页注册表。
-- `src/lib/journeyFilters.ts`：筛选与排序逻辑。
+- `content/portal.config.json`：门户品牌、总览地图、主题入口、预设筛选与序章影像配置。
+- `content/trips/YYYY-MM-<place>/trip.config.json`：每趟旅程的唯一声明式配置源（目的地、目录信息、主题色、响应式媒体、地图坐标、深链、可选电影媒体与独立仓库部署坐标）。
+- `src/data/tripSchema.ts`：配置类型定义、零依赖运行时校验器与客户端清洗逻辑（剥离本地路径、Git 坐标、排除规则与脱敏配置）。
+- `src/data/registry.ts`：由 `virtual:portal-registry` 注入的浏览器安全注册表（派生 `visitIndex`、多维 `portalFacets`、统计遥测与别名查找）。
+- `src/data/journeys.ts`、`src/data/topics.ts`、`src/data/cinematicMedia.ts`：基于 `registry.ts` 的兼容与领域数据视图。
+- `src/lib/journeyFilters.ts`：分面筛选（目的地/地区/主题/年份）、搜索与排序逻辑。
+- `src/lib/atlasPanel.ts`：地图面板状态、SVG 二次贝塞尔航线、防重叠标注与同地重游聚合计算。
+- `src/lib/tripNavigation.ts`：同源路由拼接、桥接消息协议校验、悬停预热与历史状态管理。
 - `src/lib/mediaPreloader.ts`：页面媒体预加载队列与执行逻辑。
-- `src/styles.css`：全局样式、响应式布局和动效适配。
+- `src/motion/motionKit.ts`、`src/motion/useTripTransition.ts`：物理弹簧工具与共享元素 FLIP 剧场转场状态机。
+- `src/App.tsx` 与 `src/components/*`：模块化页面组件（`Masthead`、`HeroStage`、`JourneyShelf`、`JourneyFolioCard`、`AtlasSection`、`CinematicSection`、`TopicsArchive`、`QuickAtlasModal`、`TripTheaterOverlay`、`Footer`、`Icons`）。
+- `src/styles/*` 与 `src/styles.css`：分域样式系统与动效降级。
+- `public/__portal-bridge/trip-bridge.js` & `trip-bridge.css`：注入各独立旅行站点的同源桥接脚本与 Shadow DOM 返回胶囊样式。
+- `public/_headers`、`public/404.html`：Cloudflare Pages 缓存头、同源框架安全策略与静态 404 页面。
 - `public/assets/generated/optimized/`：生产页面使用的版本化图片和视频。
 - `public/assets/generated/cinematic-atlas/web/`：电影 Poster 与章节图。
+- `scripts/`：配置加载与黑名单（`trip-config-loader.mjs`）、本地挂载 Vite 插件（`vite-plugin-trip-mounts.ts`）、多仓库装配与净化（`assemble-trips.mjs`）、发布前门禁（`verify-dist.mjs`）及新旅程脚手架（`scaffold-trip.mjs`）。
+- `.github/workflows/deploy.yml`：GitHub Actions 统一构建与 Wrangler 发布工作流。
 - `media/grok-video/`：首帧、原片、清单与 QA 作业；其中大体积二进制通常被忽略。
-- `docs/media-prompts/`：当前媒体生产与维护规范。
+- `docs/onboarding-new-trip.md`、`docs/architecture-unified-portal.md`、`docs/deployment.md`、`docs/media-prompts/`：当前新旅程接入 SOP、架构、部署与媒体维护规范。
 - `docs/superpowers/specs/`：历史设计基线，不是当前实现清单。
-- `dist/`：自动生成的生产构建，不得提交。
+- `dist/`、`output/`：自动生成的构建与缓存产物，不得提交。
 
-发生冲突时，当前代码与测试优先于说明文档；镜头是否上线以 `src/data/cinematicMedia.ts` 的 `accepted` 注册状态为准，生产过程与失败记录以对应 `manifest.json` 和 QA 报告为准。
+发生冲突时，当前代码与测试优先于说明文档；镜头是否上线以配置与 `src/data/cinematicMedia.ts` 的 `accepted` 注册状态为准，生产过程与失败记录以对应 `manifest.json` 和 QA 报告为准。
 
 ## 构建、测试与开发命令
 
 Vite 8 要求 Node.js `^20.19.0` 或 `>=22.12.0`。
 
 - `npm install`：根据 `package-lock.json` 安装依赖。
-- `npm run dev`：在 `127.0.0.1` 启动开发服务器。
+- `npm run dev`：在 `127.0.0.1` 启动开发服务器，并实时挂载本地相邻旅行仓库至 `/trips/<slug>/`。
 - `npm test`：运行一次 Vitest 测试套件。
-- `npm run build`：执行 TypeScript 检查并生成 `dist/`。
-- `npm run preview`：本地预览生产构建。
+- `npm run build`：执行 `tsc -b`、`vite build`（输出应用包至 `dist/assets/app/`）、`assemble-trips --source=auto`（装配四座旅行子站、生成 `dist/_redirects` 并净化 `dist/`）与 `verify:dist`。
+- `npm run build:ci`：同上，但强制 `--source=git` 按锁定的 40 位 SHA 从远端仓库浅克隆装配。
+- `npm run assemble:trips`：重新装配 `dist/trips/` 与 `dist/_redirects`。
+- `npm run verify:dist`：执行 Cloudflare Pages 限额、安全黑名单、桥接注入与引用完整性校验。
+- `npm run trip:new -- --help`：创建符合 `YYYY-MM-<place>` 规范的新旅程配置脚手架。
+- `npm run preview`：本地预览统一装配后的生产构建。
 
-提交前运行 `npm test`、`npm run build` 和 `git diff --check`。视觉或交互变更还需检查桌面、390×844 手机、键盘操作和减少动态效果模式。
+提交前运行 `npm test`、`npm run build`、`npm run verify:dist` 和 `git diff --check`。视觉或交互变更还需检查桌面（`1440×900`）、手机（`390×844`）、键盘操作和减少动态效果模式。
 
-## 编码与数据约定
+## 编码、多仓库与数据约定
 
 使用严格类型的 TypeScript 和 React 函数组件。延续现有风格：两个空格缩进、单引号、分号，并在适当位置保留尾随逗号。组件和导出类型使用 `PascalCase`，函数与变量使用 `camelCase`，工具模块使用含义明确的小写文件名。
 
-- 内容数据与渲染逻辑分离，不要把旅程、主题或镜头记录硬编码进组件。
+- 内容数据与渲染逻辑彻底分离，禁止把具体旅程 ID、坐标、标题换行、主题列表或外链硬编码进组件。
+- **独立仓库原则**：每个旅行站点始终保留独立 Git 仓库，接入时只新增 `content/trips/<slug>/trip.config.json` 与门户衍生图；`site.git.ref` 必须锁定完整 40 位 commit SHA（或分支/标签），禁止 7–39 位短 SHA。
+- **同地重游命名原则**：目录名与 `slug` 统一使用 `YYYY-MM-<place>`（必要时 `YYYY-MM-<place>-<theme>`），严禁使用裸地名作为新旅程 `slug`；用 `destination.id` 标识目的地，用 `themes` 与 `editionLabel` 区分不同卷册。
 - 日期排序字段统一使用 ISO `YYYY-MM-DD`；展示文案不得替代排序字段。
 - 响应式图片应提供 `srcSet`、`sizes`、固有宽高和可追踪的版本名。
-- 交互控件必须保留语义、可见焦点、`aria-*` 状态和键盘可用性。
+- 客户端包体中严禁泄露 `/Users/` 本地路径、Git 私仓凭据或构建期字段；所有私有覆盖文件（如 `trip-local.js`、`.env*`、`.gitignore`、`.DS_Store`、`exports/`、`output/`）由不可覆盖的全局黑名单拦截。
+- 交互控件必须保留语义、可见焦点、`aria-*` 状态和键盘可用性（含背景 `inert` 与焦点恢复）。
 - 尊重 `prefers-reduced-motion`，不要让新增动效绕过现有降级逻辑。
 
 仓库未配置独立格式化或 lint 脚本，修改时应遵循相邻代码风格。
+
+## 新增旅行站标准执行流程（Agent SOP）
+
+接入任何新的独立旅行网站（或升级现有旅行站与门户交互）时，代理必须严格按以下 6 步执行，禁止自造命名规则、敷衍静态页面或跳过门禁（完整规范与逐屏交互矩阵见 `docs/onboarding-new-trip.md`）：
+
+1. **命名与同地重访对齐**：确定 `YYYY-MM-<place>`（同地不同主题用 `YYYY-MM-<place>-<theme>`）作为目录名与 `slug`；若为同地重游，复用既有 `destination.id`，通过 `themes[]` 与 `editionLabel` 区分卷册（无需手动错开坐标，地图由 `buildAtlasClusters()` 自动聚合）。
+2. **核查独立旅行仓库与产品工艺标准**：确认子站独立保留在自己的 Git 仓库中、使用相对路径（或明确配置 `site.build` + `rewriteBasePaths`）、`localStorage` 键名不冲突、私密覆盖文件（`trip-local.js`、`.env*`、`exports/` 等）在 `.gitignore` 中、所有部署文件 `< 25 MiB`、已满足 `docs/onboarding-new-trip.md` 的 UI/UX 与动效高标准（字号 `>= 12px`、对比度 `>= 4.5:1`、双端 `0px` 溢出、逐屏克制高质感交互、零廉价动效反模式），并记录 `git rev-parse HEAD` **完整 40 位 commit SHA**（严禁 7–39 位短 SHA）。
+3. **运行脚手架并补全配置**：执行 `npm run trip:new -- ...` 生成 `content/trips/<slug>/trip.config.json`，补全 ISO `startDate`/`endDate`、`theme.{accent,accentSoft,surface,ink,colorScheme}`（`surface` 匹配子站首屏底色防白屏）、`atlas` 坐标、`links` 相对深链、可选 `disclosure`（留空则不渲染）及防遮挡 `site.bridge.{returnPillPosition,mobileOffsetBottom}`。
+4. **准备版本化响应式 WebP**：在 `public/assets/generated/optimized/image/` 新增 4 张 `-v1.webp`（封面 `480w`/`768w`、路线明信片 `640×336`/`1200×630`），画面内严禁烘焙文字或免责声明，严禁删除或修改既有 `public/` 资产。
+5. **同步测试与文档**：若既有测试对旅程列表/数量有断言，同步更新 `src/data/*.test.ts` 与 `src/lib/journeyFilters.test.ts`，并更新 `README.md` 与 `docs/README.md`（保留 `docs/README.md` 中的个人行前规划条目）。
+6. **强制构建与双端逐帧浏览器验收**：运行 `npm test && npm run build && npm run verify:dist && git diff --check`，并在桌面 `1440×900` 与手机 `390×844`（若含双主题则亮暗全测）实测连续 3D 翻书展卷与自然合书归架（含中段帧截图复核）、地址栏同步、独立直访 Shadow DOM 胶囊、子站弹窗 `Escape` 优先（若有新弹窗类名同步更新 `public/__portal-bridge/trip-bridge.js`）、胶囊防遮挡、键盘焦点恢复及 `prefers-reduced-motion: reduce`。
+
+## UI/UX 与动效交互红线
+
+所有门户迭代与新接入独立旅行站均须遵守（细则见 `docs/onboarding-new-trip.md`）：
+
+- **优先复用 Oil 设计技能工作流**：新建或升级旅行站与门户 UI/动效时，按需依次调用 **`oil-ux`**（梳理任务路径与异常兜底）、**`oil-ui-pro`**（探索方向、沉淀 `DESIGN.md`、打磨双端排版与截图盲审）、**`oil-motion-effect`**（连续物理曲线、消除廉价默认动效、逐帧验收手感），需要高艺术感首屏视觉稿与前景遮挡方案时可配合 **`oil-art-landing`**。
+- **字号与画幅纯净**：全站可见文字严格 `>= 12px`，对比度 `>= 4.5:1`，双端 `0px` 横向溢出；严禁在精装书册或主视觉插画上堆砌遮挡主体的巨型按钮或冗余标签。
+- **连续自然、60fps 与可中断**：共享元素转场与微交互须遵循连续一体化物理曲线（翻书时封面平滑展开与画幅放大同步推进，合书连贯归架），仅操作 `transform`/`opacity`/`clip-path`/SVG `stroke-dashoffset`，支持中段取消与快速切换不锁死。
+- **零廉价反模式**：严禁整块 `opacity: 0` 滚屏隐藏陷阱、`transition: all`、原生 bare `ease`、悬停触发布局回流、`background-attachment: fixed` 暗区伪影及无状态意义的永久呼吸/跳动循环。
+- **逐屏打磨惊艳交互**：Hero、导航进度、地图航线、书架/行程卡片、图集灯箱/视频、美食清单与页脚均需主动设计贴合题材的细腻互动，并完整支持键盘导航、焦点恢复与 `prefers-reduced-motion: reduce` 即时降级。
 
 ## 测试规范
 
 Vitest 使用 Node 环境。测试文件命名为 `*.test.ts`，并与被测模块放在一起。
 
-- 旅程筛选、搜索、排序或日期行为：更新 `src/lib/journeyFilters.test.ts`。
+- 配置校验、同地重游序号、分面与清洗防泄露：更新 `src/data/tripSchema.test.ts` 与 `src/data/journeys.test.ts`。
+- 旅程分面筛选、搜索、排序或日期行为：更新 `src/lib/journeyFilters.test.ts`。
+- 地图状态、SVG 航线与同地聚合：更新 `src/lib/atlasPanel.test.ts`。
+- 路由解析、桥接消息严格校验与历史状态：更新 `src/lib/tripNavigation.test.ts`。
 - 媒体状态、路径、分组或披露：更新 `src/data/cinematicMedia.test.ts`。
 - 图片/视频预加载顺序、设备变体或去重：更新 `src/lib/mediaPreloader.test.ts`。
+- 物理弹簧与转场取消守卫：更新 `src/motion/motionKit.test.ts`。
+- 多仓库装配、安全黑名单、符号链接逃逸、幂等 `_redirects` 与 `verifyDist`：更新 `scripts/assemble-trips.test.ts`。
 
 行为变更必须附带回归测试。资源变更还要检查注册表引用的每个文件真实存在。
 
-## 媒体与性能约束
+## 媒体、缓存与性能约束
 
-网页只引用 `public/` 中通过验收的衍生资源，不直接引用 `media/` 母版或 Grok 原片。
+网页只引用 `public/` 中通过验收的衍生资源，不直接引用 `media/` 母版或 Grok 原片；也不得随意删除或修改既有 `public/` 静态源文件（`dist/` 冗余净化由 `assemble-trips.mjs` 在构建产物中完成）。
 
 - 新镜头必须经过首帧批准、技术 QA、正常速度视觉 QA、披露检查和页面验证，才能标为 `accepted`。
 - 生成式画面内不得包含事实文字、日期、地名、路线、Logo 或免责声明；这些信息由 HTML/CSS 提供。
-- 云南国庆素材在旅程发生前必须显示“旅前想象 · 生成式影像 · 非实拍记录”。
+- `disclosure` 为可选字段（可为空字符串或省略），禁止在页面或配置中出现「旅前想象 · 生成式影像 · 非实拍记录」。
 - 当前播放器使用 `preload="auto"`，页面还会顺序预加载设备对应的其余媒体。修改加载策略时必须同步代码、测试、README 和媒体实施文档。
-- `public/_headers` 对 `optimized/` 资源设置一年不可变缓存。内容变化时创建新版本文件并更新注册表，不要原地覆盖同名资源。
-- 不要把未验收版本、失败版本、原始 4K 图片、原始视频或联系表复制到 `public/`。
+- `public/_headers` 仅对 `/assets/app/*` 与 `/assets/generated/optimized/*` 设置一年不可变缓存，且所有 `/trips/:slug/*` 规则必须使用命名占位符 `:slug`（禁止中间通配符 `/trips/*/`），HTML 与 `/__portal-bridge/*` 始终 `must-revalidate`，`/trips/:slug/*` 必须保留 `X-Frame-Options: SAMEORIGIN` 与 `Content-Security-Policy: frame-ancestors 'self'`。
+- 保留 `public/404.html` 以关闭 Cloudflare Pages 对缺失路径的 SPA fallback。
+- 不要把未验收版本、失败版本、原始 4K 图片、原始视频或联系表复制到 `public/`，且 `dist/` 中任何单文件不得超过 Cloudflare Pages 25 MiB 上限。
 
-具体流程见 `docs/media-prompts/README.md` 与 `docs/media-prompts/implementation-plan.md`。
+具体流程见 `docs/architecture-unified-portal.md`、`docs/deployment.md`、`docs/media-prompts/README.md` 与 `docs/media-prompts/implementation-plan.md`。
 
 ## 文档维护
 
@@ -77,7 +120,7 @@ Vitest 使用 Node 环境。测试文件命名为 `*.test.ts`，并与被测模�
 
 1. 根 `README.md` 中的用户与维护者说明；
 2. `docs/README.md` 中的导航和当前基线；
-3. 对应领域文档；
+3. 对应领域文档（架构、部署或媒体规范）；
 4. 本文件中的代理约束（若工作方式发生变化）。
 
 历史设计规格应保留原始决策，并在顶部标明其历史状态；不要把旧规格静默改写成当前实现。
@@ -86,8 +129,8 @@ Vitest 使用 Node 环境。测试文件命名为 `*.test.ts`，并与被测模�
 
 提交历史采用 Conventional Commits，例如 `feat:`、`fix:`、`perf:`、`test:` 和 `docs:`。提交信息应简短、使用祈使语气并只覆盖一个清晰主题。
 
-拉取请求应包含变更摘要与验证命令。视觉调整提供前后截图；新增生成式资源说明来源、状态、披露和 QA；新增外链说明目标站点。不要混入无关重构，也不要提交 `node_modules/`、`dist/`、Playwright 会话或临时产物。
+拉取请求应包含变更摘要与验证命令。视觉调整提供前后截图；新增生成式资源说明来源、状态、披露和 QA；新增独立旅行站点说明仓库地址、锁定 SHA 与 `verify:dist` 结果。不要混入无关重构，也不要提交 `node_modules/`、`dist/`、`output/`、Playwright 会话或临时产物。
 
 ## 内容与安全
 
-旅程日期必须可追溯到原始记录。禁止提交密钥、令牌、个人凭据或包含敏感信息的日志。生成式媒体只能表达气氛，不能替代真实行程、地点或交通证据。
+旅程日期必须可追溯到原始记录。禁止提交密钥、令牌、个人凭据、本地覆盖文件（如 `trip-local.js`）或包含敏感信息的日志。生成式媒体只能表达气氛，不能替代真实行程、地点或交通证据。

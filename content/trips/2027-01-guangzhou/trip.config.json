@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "slug": "2027-01-guangzhou",
+  "legacySlugAliases": [
+    "guangzhou"
+  ],
+  "id": "guangzhou-new-year-2027",
+  "enabled": true,
+  "destination": {
+    "id": "guangzhou",
+    "name": "广州",
+    "region": "广东",
+    "country": "中国"
+  },
+  "catalog": {
+    "title": "广州，不赶路",
+    "localTitle": "2027 元旦广州三日行笺",
+    "coverDisplayLines": [
+      "广州，",
+      "不赶路"
+    ],
+    "editionLabel": "元旦早茶慢游篇",
+    "subtitle": "Canton Slow Notes",
+    "startDate": "2027-01-01",
+    "endDate": "2027-01-03",
+    "displayDate": "2027.01.01-01.03",
+    "durationLabel": "3 天 2 晚",
+    "region": "广东",
+    "theme": "城市漫游",
+    "themes": [
+      "城市漫游",
+      "美食地图",
+      "行前清单"
+    ],
+    "tags": [
+      "广东",
+      "广州",
+      "元旦",
+      "美食地图",
+      "城市漫游",
+      "行前清单"
+    ],
+    "places": [
+      "珠江新城",
+      "花城广场",
+      "荔湾",
+      "永庆坊",
+      "越秀",
+      "北京路"
+    ],
+    "route": "上海虹桥 → 广州白云 → 珠江新城 → 荔湾永庆坊 → 越秀 → 上海虹桥",
+    "compactRoute": "珠江新城 → 荔湾早茶 → 永庆坊 → 越秀",
+    "summary": "元旦三天两晚，从珠江夜色走进西关早茶与骑楼，全程打车慢游，把节奏留给一桌广味与家人同行的松弛感。"
+  },
+  "disclosure": {
+    "level": "atmosphere",
+    "routePreviewText": "",
+    "isPreTrip": false
+  },
+  "theme": {
+    "accent": "#c98b4b",
+    "accentSoft": "rgba(201, 139, 75, 0.18)",
+    "surface": "#101015",
+    "ink": "#fbf2e3",
+    "colorScheme": "dark",
+    "badgeTone": "amber"
+  },
+  "media": {
+    "cover": {
+      "src": "/assets/generated/optimized/image/journey-guangzhou-large-v1.webp",
+      "srcSet": "/assets/generated/optimized/image/journey-guangzhou-small-v1.webp 480w, /assets/generated/optimized/image/journey-guangzhou-large-v1.webp 768w",
+      "width": 768,
+      "height": 1152,
+      "alt": "珠江暮色中的广州塔与暖色江面生成式氛围画面"
+    },
+    "routePreview": {
+      "src": "/assets/generated/optimized/image/journey-guangzhou-landscape-large-v1.webp",
+      "srcSet": "/assets/generated/optimized/image/journey-guangzhou-landscape-small-v1.webp 640w, /assets/generated/optimized/image/journey-guangzhou-landscape-large-v1.webp 1200w",
+      "width": 1200,
+      "height": 630,
+      "alt": "雨后暖灯下的广州西关青砖骑楼与满洲窗生成式氛围画面"
+    }
+  },
+  "atlas": {
+    "label": "广州",
+    "timelineTitle": "广州元旦旅行",
+    "coordinates": {
+      "x": 76.5,
+      "y": 66.5,
+      "lat": 23.1291,
+      "lng": 113.2644
+    },
+    "labelAlign": "se",
+    "heroPin": {
+      "x": 82,
+      "y": 58
+    },
+    "stops": [
+      "上海虹桥",
+      "珠江新城",
+      "荔湾早茶",
+      "永庆坊",
+      "越秀"
+    ]
+  },
+  "links": [
+    {
+      "label": "查看完整旅程",
+      "path": "",
+      "icon": "book",
+      "kind": "primary"
+    },
+    {
+      "label": "三日行程",
+      "path": "#itinerary",
+      "icon": "calendar",
+      "kind": "deep-link"
+    },
+    {
+      "label": "广州开饭",
+      "path": "#food",
+      "icon": "food",
+      "kind": "deep-link"
+    },
+    {
+      "label": "行前书签",
+      "path": "#checklist",
+      "icon": "check",
+      "kind": "deep-link"
+    }
+  ],
+  "source": {
+    "dateEvidence": "guangzhou-cinematic/trip-config.js dates and docs/trips/2027-01-guangzhou.md"
+  },
+  "site": {
+    "mode": "mounted",
+    "entry": "index.html",
+    "subPages": [],
+    "localPath": "../guangzhou-cinematic",
+    "git": {
+      "repo": "https://github.com/DeLaNeige517/guangzhou-cinematic.git",
+      "ref": "3d471cc5c3c1b7989ceb6b8b792da56775afc8e6",
+      "private": true
+    },
+    "build": {
+      "kind": "static",
+      "root": "."
+    },
+    "exclude": [
+      "scripts/**",
+      "*.md"
+    ],
+    "bridge": {
+      "enabled": true,
+      "returnPillPosition": "bottom-left",
+      "mobileOffsetBottom": 20
+    }
+  }
+}

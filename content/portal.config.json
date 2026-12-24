@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "brand": {
+    "name": "行笺地图册",
+    "englishTitle": "A Personal Journey Atlas",
+    "seal": "行",
+    "eyebrow": "TRAVEL NOTES · 2026–2027",
+    "lede": "把每一次远行，整理成地图、路线、照片与行笺。",
+    "colophon": "Maps, Routes & Travel Letters",
+    "origin": "https://travel.lsyzyz.fun"
+  },
+  "defaultFeaturedSlug": "2026-07-tengchong",
+  "media": {
+    "heroDesktop": "/assets/generated/optimized/image/hero-atlas-desktop-v1.webp",
+    "heroMobile": "/assets/generated/optimized/image/hero-atlas-mobile-v1.webp",
+    "paperTexture": "/assets/generated/optimized/image/paper-texture-v1.webp",
+    "overviewMap": {
+      "src": "/assets/generated/optimized/image/journey-map-large-v1.webp",
+      "srcSet": "/assets/generated/optimized/image/journey-map-small-v1.webp 640w, /assets/generated/optimized/image/journey-map-large-v1.webp 1280w",
+      "width": 1280,
+      "height": 721,
+      "alt": "从英国延伸至中国西南与珠江口的古典水彩旅行地图"
+    }
+  },
+  "filterPresets": [
+    "全部",
+    "英国",
+    "云南",
+    "广东",
+    "手绘地图",
+    "美食",
+    "山水自然",
+    "城市漫游"
+  ],
+  "topics": [
+    {
+      "label": "手绘地图",
+      "description": "把路线、城市和山水压进一张图。",
+      "icon": "map",
+      "filterKey": "手绘地图",
+      "image": "/assets/generated/optimized/image/topic-map-large-v1.webp",
+      "imageSrcSet": "/assets/generated/optimized/image/topic-map-small-v1.webp 480w, /assets/generated/optimized/image/topic-map-large-v1.webp 768w",
+      "imageWidth": 768,
+      "imageHeight": 1152
+    },
+    {
+      "label": "美食地图",
+      "description": "用餐桌线索重新认识一座城。",
+      "icon": "food",
+      "filterKey": "美食",
+      "image": "/assets/generated/optimized/image/topic-food-large-v1.webp",
+      "imageSrcSet": "/assets/generated/optimized/image/topic-food-small-v1.webp 480w, /assets/generated/optimized/image/topic-food-large-v1.webp 768w",
+      "imageWidth": 768,
+      "imageHeight": 1152
+    },
+    {
+      "label": "山水自然",
+      "description": "湖、山、白崖、湿地与雪线。",
+      "icon": "mountain",
+      "filterKey": "山水自然",
+      "image": "/assets/generated/optimized/image/topic-nature-large-v1.webp",
+      "imageSrcSet": "/assets/generated/optimized/image/topic-nature-small-v1.webp 480w, /assets/generated/optimized/image/topic-nature-large-v1.webp 768w",
+      "imageWidth": 768,
+      "imageHeight": 1213
+    },
+    {
+      "label": "城市漫游",
+      "description": "街巷、博物馆、车站和黄昏。",
+      "icon": "city",
+      "filterKey": "城市漫游",
+      "image": "/assets/generated/optimized/image/topic-city-large-v1.webp",
+      "imageSrcSet": "/assets/generated/optimized/image/topic-city-small-v1.webp 480w, /assets/generated/optimized/image/topic-city-large-v1.webp 768w",
+      "imageWidth": 768,
+      "imageHeight": 1152
+    },
+    {
+      "label": "行前清单",
+      "description": "门票、交通、天气与备用方案。",
+      "icon": "check",
+      "filterKey": "行前清单",
+      "image": "/assets/generated/optimized/image/topic-checklist-large-v1.webp",
+      "imageSrcSet": "/assets/generated/optimized/image/topic-checklist-small-v1.webp 480w, /assets/generated/optimized/image/topic-checklist-large-v1.webp 768w",
+      "imageWidth": 768,
+      "imageHeight": 1152
+    },
+    {
+      "label": "旅行复盘",
+      "description": "把一次远行沉淀成下一次经验。",
+      "icon": "review",
+      "filterKey": "全部",
+      "image": "/assets/generated/optimized/image/topic-review-large-v1.webp",
+      "imageSrcSet": "/assets/generated/optimized/image/topic-review-small-v1.webp 480w, /assets/generated/optimized/image/topic-review-large-v1.webp 768w",
+      "imageWidth": 768,
+      "imageHeight": 1152
+    }
+  ],
+  "portalCinematic": {
+    "groupLabel": "门户",
+    "clips": [
+      {
+        "id": "portal-atlas",
+        "code": "P01",
+        "eyebrow": "影像序章",
+        "title": "行笺与指南针",
+        "description": "纸页与透写纸轻轻起伏，指南针替远行翻开第一页。",
+        "disclosure": "生成式影像 · 非实拍记录",
+        "video": "/assets/generated/optimized/video/portal-atlas-desktop-v1.mp4",
+        "mobileVideo": "/assets/generated/optimized/video/portal-atlas-mobile-v1.mp4",
+        "poster": "/assets/generated/cinematic-atlas/web/film-portal-poster.webp",
+        "status": "accepted"
+      }
+    ]
+  }
+}

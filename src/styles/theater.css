@@ -1,0 +1,847 @@
+/* ==========================================================================
+   Signature 3D Hardcover Book-Opening & Full-Bleed Portal Unfurl Theater
+   ~1040ms Savored Open (Lift -> 3D Cover Swing -> Illuminated Page Unfurl)
+   ~620ms Reverse Book-Close & Reshelf
+   ========================================================================== */
+
+.tripTheaterRoot {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  isolation: isolate;
+}
+
+/* Archival darkroom scrim spotlighting the opening hardcover book */
+.tripTheaterScrim {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: rgba(15, 13, 12, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms var(--ease-out);
+}
+
+.tripTheaterRoot[data-phase="opening"] .tripTheaterScrim,
+.tripTheaterRoot[data-phase="open"] .tripTheaterScrim {
+  opacity: 1;
+}
+
+.tripTheaterRoot[data-phase="closing"] .tripTheaterScrim {
+  opacity: 0;
+  transition: opacity 380ms var(--ease-exit);
+}
+
+/* Full-bleed Same-Origin Trip Iframe — matches destination surface to prevent white flash */
+.tripStageFrameWrap {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: var(--trip-surface, var(--paper-canvas));
+  opacity: 0;
+  transition: opacity 320ms var(--ease-out);
+}
+
+.tripTheaterRoot[data-frame-visible="true"] .tripStageFrameWrap {
+  opacity: 1;
+}
+
+.tripTheaterRoot[data-phase="closing"] .tripStageFrameWrap {
+  opacity: 0;
+  transition: opacity 140ms var(--ease-exit);
+}
+
+.tripStageFrame {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+  background: var(--trip-surface, var(--paper-canvas));
+}
+
+/* ---------- 3D Hardcover Book Assembly Stage ---------- */
+
+.theaterBookStage {
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  perspective: 1850px;
+  perspective-origin: 48% 48%;
+  pointer-events: auto;
+  transform: scale(1);
+  transition:
+    opacity 380ms var(--ease-out),
+    transform 420ms var(--ease-out);
+}
+
+.tripTheaterRoot[data-veil-visible="false"] .theaterBookStage {
+  opacity: 0;
+  transform: scale(1.015);
+  pointer-events: none;
+}
+
+.theaterBook3d {
+  --front-shade: 0;
+  --inside-shade: 0;
+  --page-cast-shadow: 0.7;
+  --page-edge-opacity: 1;
+  --paper-grain-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+  position: absolute;
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  border-radius: 10px;
+  will-change: left, top, width, height, transform, border-radius;
+}
+
+/* Illuminated Inner Title Page / Endpaper (300gsm archival cotton stock in destination palette!) */
+.bookInnerPage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--trip-surface, var(--paper-elevated));
+  color: var(--trip-ink, var(--ink-primary));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--trip-ink, #1a1815) 14%, transparent),
+    inset 0 1px 0 rgba(255, 252, 244, 0.55);
+}
+
+/* Subtle cotton rag paper tooth texture over illuminated inner title page */
+.bookInnerPage::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background-image: var(--paper-grain-svg);
+  background-size: 180px 180px;
+  opacity: 0.075;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookInnerPage::after {
+  opacity: 0.085;
+  mix-blend-mode: soft-light;
+}
+
+.bookInnerFrame {
+  position: absolute;
+  inset: clamp(16px, 3vw, 40px);
+  border: 1px solid color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 34%, transparent);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.bookInnerFrame::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb, var(--trip-ink, #1a1815) 10%, transparent);
+  border-radius: 2px;
+}
+
+.bookInnerSpineShadow {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 44px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.05) 45%, transparent);
+  pointer-events: none;
+}
+
+/* Dynamic cast shadow swept cleanly off the illuminated page as the cover opens */
+.bookPageCastShadow {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--page-cast-shadow, 0);
+  background: linear-gradient(
+    90deg,
+    rgba(10, 8, 6, 0.44) 0%,
+    rgba(10, 8, 6, 0.22) 34%,
+    rgba(10, 8, 6, 0.05) 68%,
+    transparent 100%
+  );
+}
+
+.bookInnerBody {
+  position: relative;
+  z-index: 2;
+  max-width: min(560px, 82%);
+  padding: 24px;
+  text-align: center;
+  transform: scale(var(--inner-body-scale, 1));
+  will-change: transform;
+}
+
+.bookInnerKicker {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--trip-accent, var(--seal-vermilion));
+  font-family: var(--editorial-latin);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookInnerKicker {
+  color: #f5cb8b;
+}
+
+.bookInnerBody h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(28px, 4vw, 48px);
+  line-height: 1.16;
+  font-weight: 900;
+  color: var(--trip-ink, var(--ink-primary));
+}
+
+.bookInnerSubtitle {
+  margin: 10px 0 0;
+  color: color-mix(in srgb, var(--trip-ink, #1a1815) 70%, transparent);
+  font-family: var(--editorial-latin);
+  font-size: clamp(15px, 1.8vw, 20px);
+  font-style: italic;
+}
+
+.bookInnerInkRule {
+  display: block;
+  width: 112px;
+  height: 2px;
+  margin: 22px auto 18px;
+  border-radius: 2px;
+  background: var(--trip-accent, var(--seal-vermilion));
+  transform-origin: left center;
+  animation: bookInkStroke 760ms var(--ease-out) both;
+}
+
+@keyframes bookInkStroke {
+  from {
+    transform: scaleX(0);
+    opacity: 0.3;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+.bookInnerRoute {
+  margin: 0;
+  color: color-mix(in srgb, var(--trip-ink, #1a1815) 76%, transparent);
+  font-family: var(--serif);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.bookInnerNote {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--trip-ink, #1a1815) 20%, transparent);
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  opacity: 0.82;
+}
+
+.bookInnerLoading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 42%, transparent);
+  border-radius: var(--radius-pill);
+  font-family: var(--serif);
+  font-size: 13px;
+}
+
+/* Rich 3D Layered Cream Page-Block Stack along Right & Bottom Edges */
+.bookRightPageThickness {
+  position: absolute;
+  top: 4px;
+  right: -10px;
+  bottom: 4px;
+  width: 10px;
+  border-radius: 0 3px 3px 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(42, 30, 18, 0.24) 0%,
+      transparent 10%,
+      transparent 90%,
+      rgba(42, 30, 18, 0.28) 100%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #faf3e4 0px,
+      #faf3e4 1.3px,
+      #d6c6ac 1.3px,
+      #d6c6ac 2.3px
+    );
+  box-shadow:
+    inset 2px 0 3px rgba(42, 30, 18, 0.22),
+    1px 0 0 rgba(124, 102, 74, 0.34);
+  transform: translateZ(-3px);
+  opacity: var(--page-edge-opacity, 1);
+  pointer-events: none;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookRightPageThickness {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.36) 0%,
+      transparent 12%,
+      transparent 88%,
+      rgba(0, 0, 0, 0.4) 100%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #e8d9be 0px,
+      #e8d9be 1.3px,
+      #b5a07d 1.3px,
+      #b5a07d 2.3px
+    );
+}
+
+.bookBottomPageThickness {
+  position: absolute;
+  right: -7px;
+  bottom: -6px;
+  left: 26px;
+  height: 6px;
+  border-radius: 0 0 3px 2px;
+  background: repeating-linear-gradient(
+    180deg,
+    #efe5d2 0px,
+    #efe5d2 1.2px,
+    #cbbba0 1.2px,
+    #cbbba0 2.2px
+  );
+  box-shadow: inset 0 1px 2px rgba(42, 30, 18, 0.24);
+  transform: translateZ(-4px);
+  opacity: var(--page-edge-opacity, 1);
+  pointer-events: none;
+}
+
+/* 3D Swinging Front Cover Leaf — Solid 4mm Hardcover Board Slab (NEVER put `opacity` in will-change!) */
+.bookFrontLeaf {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  border-radius: inherit;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* Real 4mm 3D Hardcover Fore-Edge, Top & Bottom Board Strips connecting Front & Inside faces */
+.bookFrontEdgeFore {
+  position: absolute;
+  top: 2px;
+  right: -2px;
+  bottom: 2px;
+  width: 4.5px;
+  transform-origin: center center;
+  transform: rotateY(90deg);
+  background:
+    linear-gradient(180deg, rgba(255, 252, 244, 0.32), transparent 16%, transparent 84%, rgba(28, 20, 12, 0.36)),
+    linear-gradient(90deg, #c2b399 0%, #ede3cf 46%, #d9cbb2 78%, #ad9c80 100%);
+  box-shadow: inset 0 0 0 0.5px rgba(58, 45, 31, 0.28);
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookFrontEdgeFore {
+  background:
+    linear-gradient(180deg, rgba(245, 203, 139, 0.26), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.48)),
+    linear-gradient(90deg, #1b1a23 0%, #564532 48%, #2e2934 80%, #121218 100%);
+  box-shadow: inset 0 0 0 0.5px rgba(245, 203, 139, 0.28);
+}
+
+.bookFrontEdgeTop,
+.bookFrontEdgeBottom {
+  position: absolute;
+  right: 2px;
+  left: 2px;
+  height: 4px;
+  transform-origin: center center;
+  background: linear-gradient(180deg, #cfc1a8, #eae0cc 52%, #b5a488);
+}
+
+.bookFrontEdgeTop {
+  top: -2px;
+  transform: rotateX(90deg);
+}
+
+.bookFrontEdgeBottom {
+  bottom: -2px;
+  transform: rotateX(-90deg);
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookFrontEdgeTop,
+.tripTheaterRoot[data-scheme="dark"] .bookFrontEdgeBottom {
+  background: linear-gradient(180deg, #1c1b24, #4c3d2d 52%, #121219);
+}
+
+.bookFrontFace,
+.bookInsideCover {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.bookFrontFace {
+  transform: translateZ(2.25px);
+  background: var(--trip-surface, var(--paper-elevated));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 244, 0.65),
+    inset -1.5px 0 0 rgba(255, 250, 238, 0.36),
+    inset 0 -2px 4px rgba(24, 18, 12, 0.22),
+    10px 14px 36px rgba(10, 8, 6, 0.36);
+}
+
+/* Tactile fine cotton-paper stock tooth on the swinging hardcover front face */
+.bookFrontFace::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background-image: var(--paper-grain-svg);
+  background-size: 180px 180px;
+  opacity: 0.085;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookFrontFace::after {
+  opacity: 0.09;
+  mix-blend-mode: soft-light;
+}
+
+.bookFrontCoverImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bookFrontScrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(252, 248, 240, 0.84) 0%, rgba(252, 248, 240, 0.34) 24%, transparent 44%),
+    linear-gradient(0deg, rgba(18, 16, 14, 0.72) 0%, transparent 40%);
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookFrontScrim {
+  background:
+    linear-gradient(180deg, rgba(13, 14, 20, 0.82) 0%, rgba(13, 14, 20, 0.32) 26%, transparent 46%),
+    linear-gradient(0deg, rgba(12, 12, 17, 0.78) 0%, transparent 42%);
+}
+
+/* Woven Cloth Linen Spine with Debossed Hinge Groove & Raised Bevel */
+.bookFrontSpine {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 0;
+  width: 30px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 248, 236, 0.06) 0px,
+      rgba(255, 248, 236, 0.06) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.08) 0px,
+      rgba(0, 0, 0, 0.08) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.38) 0%,
+      rgba(255, 255, 255, 0.14) 24%,
+      transparent 52%,
+      rgba(0, 0, 0, 0.24) 84%,
+      rgba(255, 248, 236, 0.26) 91%,
+      rgba(0, 0, 0, 0.16) 100%
+    ),
+    var(--trip-accent, var(--atlas-blue));
+  box-shadow: 7px 0 18px rgba(14, 10, 8, 0.32);
+}
+
+.bookFrontHead {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 26px 18px 0 46px;
+}
+
+.bookFrontSubtitle {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--trip-accent, var(--atlas-blue));
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookFrontSubtitle {
+  color: #f5cb8b;
+}
+
+.bookFrontTitle {
+  display: block;
+  color: var(--ink-primary);
+  font-family: var(--serif);
+  font-size: clamp(22px, 2.2vw, 32px);
+  line-height: 1.18;
+  font-weight: 900;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookFrontTitle {
+  color: var(--cinema-ivory);
+}
+
+.bookFrontStamp {
+  flex: 0 0 auto;
+  padding: 5px 4px;
+  border: 1px solid var(--seal-vermilion);
+  border-radius: 2px;
+  background: rgba(252, 248, 240, 0.8);
+  color: var(--seal-vermilion);
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 900;
+  writing-mode: vertical-rl;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookFrontStamp {
+  border-color: rgba(245, 203, 139, 0.72);
+  background: rgba(16, 16, 21, 0.72);
+  color: #f5cb8b;
+}
+
+/* Back of the Swinging Hardcover (Opaque Archival Cotton Endpaper Lining offset -2.25px behind front) */
+.bookInsideCover {
+  transform: rotateY(180deg) translateZ(2.25px);
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(58, 45, 31, 0.032) 0px,
+      rgba(58, 45, 31, 0.032) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
+    linear-gradient(135deg, #ede4d3, #f6efe1);
+  box-shadow:
+    inset 0 0 0 1px rgba(58, 45, 31, 0.22),
+    inset 1.5px 0 0 rgba(255, 252, 244, 0.45),
+    -12px 14px 36px rgba(10, 8, 6, 0.38);
+}
+
+.bookInsideCover::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background-image: var(--paper-grain-svg);
+  background-size: 180px 180px;
+  opacity: 0.08;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookInsideCover::after {
+  opacity: 0.085;
+  mix-blend-mode: soft-light;
+}
+
+.bookInsideCover::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 1px solid color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 28%, transparent);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookInsideCover {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(245, 203, 139, 0.04) 0px,
+      rgba(245, 203, 139, 0.04) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
+    linear-gradient(135deg, #191822, #111118);
+  box-shadow:
+    inset 0 0 0 1px rgba(245, 203, 139, 0.24),
+    -12px 14px 38px rgba(0, 0, 0, 0.54);
+}
+
+.bookInsideCrease {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 34px;
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0.28), transparent);
+}
+
+.bookInsideExLibris {
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 46%, transparent);
+  color: color-mix(in srgb, var(--trip-ink, #1a1815) 72%, transparent);
+  font-family: var(--serif);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookInsideExLibris {
+  border-color: rgba(245, 203, 139, 0.45);
+  color: rgba(245, 203, 139, 0.84);
+}
+
+/* Dynamic physical light-falloff overlays inside each face (never altering leafEl opacity!) */
+.bookFrontLightOverlay {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--front-shade, 0);
+  background: linear-gradient(
+    90deg,
+    rgba(12, 10, 8, 0.42) 0%,
+    rgba(12, 10, 8, 0.14) 55%,
+    rgba(255, 248, 232, 0.18) 100%
+  );
+}
+
+.bookInsideLightOverlay {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--inside-shade, 0);
+  background: linear-gradient(
+    270deg,
+    rgba(12, 10, 8, 0.56) 0%,
+    rgba(12, 10, 8, 0.2) 52%,
+    transparent 100%
+  );
+}
+
+/* Interruptible Cancel Action during opening/slow load */
+.tripVeilCancelBtn {
+  position: fixed;
+  z-index: 8;
+  top: max(18px, env(safe-area-inset-top, 0px));
+  right: 18px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid rgba(251, 244, 230, 0.34);
+  border-radius: var(--radius-pill);
+  background: rgba(16, 16, 20, 0.72);
+  color: var(--cinema-ivory);
+  font-family: var(--serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  backdrop-filter: blur(12px);
+  transition: transform 90ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.tripVeilCancelBtn:active {
+  transform: scale(0.96);
+}
+
+/* ---------- Host-Owned Adaptive Floating Return Pill (Embedded Mode) ---------- */
+
+.tripReturnDock {
+  position: fixed;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform var(--spring-glide-duration) var(--spring-glide);
+}
+
+.tripTheaterRoot[data-phase="open"] .tripReturnDock {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.tripTheaterRoot[data-phase="closing"] .tripReturnDock {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity 120ms var(--ease-exit), transform 120ms var(--ease-exit);
+}
+
+.tripReturnDock[data-position="bottom-left"] {
+  left: 18px;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+.tripReturnDock[data-position="bottom-right"] {
+  right: 18px;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+.tripReturnDock[data-position="top-left"] {
+  top: max(16px, env(safe-area-inset-top, 0px));
+  left: 20px;
+}
+
+.tripReturnDock[data-position="top-right"] {
+  top: max(16px, env(safe-area-inset-top, 0px));
+  right: 20px;
+}
+
+.tripReturnBtn,
+.tripStandaloneLink {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(58, 45, 31, 0.24);
+  background: rgba(252, 248, 240, 0.92);
+  color: var(--ink-primary);
+  font-family: var(--serif);
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: 0 6px 22px rgba(24, 18, 12, 0.16), 0 1px 3px rgba(24, 18, 12, 0.08);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  transition:
+    transform 120ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+
+.tripReturnBtn {
+  padding: 4px 13px 4px 6px;
+}
+
+.tripStandaloneLink {
+  width: 40px;
+  justify-content: center;
+  padding: 0;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .tripReturnBtn,
+.tripTheaterRoot[data-scheme="dark"] .tripStandaloneLink {
+  border-color: rgba(245, 203, 139, 0.34);
+  background: rgba(16, 16, 21, 0.88);
+  color: var(--cinema-ivory);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.44);
+}
+
+.tripReturnSeal {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--seal-vermilion);
+  border-radius: 50%;
+  color: var(--seal-vermilion);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .tripReturnSeal {
+  border-color: var(--cinema-ember);
+  color: var(--cinema-ember);
+}
+
+@media (hover: hover) {
+  .tripReturnBtn:hover,
+  .tripStandaloneLink:hover {
+    transform: translateY(-2px);
+    border-color: var(--seal-vermilion);
+  }
+}
+
+.tripReturnBtn:active,
+.tripStandaloneLink:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 640px) {
+  .theaterBookStage {
+    perspective: 1350px;
+    perspective-origin: 28% 48%;
+  }
+
+  .tripReturnDock[data-position="bottom-left"] {
+    left: 14px;
+    bottom: calc(var(--pill-mobile-bottom, 18px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .tripReturnDock[data-position="bottom-right"] {
+    right: 14px;
+    bottom: calc(var(--pill-mobile-bottom, 18px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .tripReturnDock[data-position="top-left"] {
+    top: calc(var(--pill-mobile-top, 14px) + env(safe-area-inset-top, 0px));
+    left: 14px;
+  }
+
+  .tripReturnDock[data-position="top-right"] {
+    top: calc(var(--pill-mobile-top, 14px) + env(safe-area-inset-top, 0px));
+    right: 14px;
+  }
+
+  .tripReturnBtn {
+    min-height: 44px;
+    padding: 5px 12px 5px 6px;
+    font-size: 13px;
+  }
+
+  .tripStandaloneLink {
+    min-height: 44px;
+    width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theaterBookStage,
+  .tripStageFrameWrap,
+  .tripReturnDock,
+  .bookInnerInkRule {
+    animation: none !important;
+    transform: none !important;
+    transition: opacity 150ms linear !important;
+  }
+}

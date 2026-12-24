@@ -1,5 +1,6 @@
 import type { CinematicChapter, CinematicClip } from '../data/cinematicMedia';
 import type { Journey } from '../data/journeys';
+import { portalConfig } from '../data/registry';
 import type { Topic } from '../data/topics';
 
 export type MediaPreloadResource = {
@@ -36,18 +37,17 @@ export function buildMediaPreloadQueue({
   journeys,
   topics
 }: MediaPreloadOptions) {
-  const heroImage = isMobile
-    ? '/assets/generated/optimized/image/hero-atlas-mobile-v1.webp'
-    : '/assets/generated/optimized/image/hero-atlas-desktop-v1.webp';
-  const chapterImages = chapters.map((chapter) => isMobile ? chapter.mobileImage : chapter.desktopImage);
+  const heroImage = isMobile ? portalConfig.media.heroMobile : portalConfig.media.heroDesktop;
+  const overviewMap = portalConfig.media.overviewMap;
+  const chapterImages = chapters.map((chapter) => (isMobile ? chapter.mobileImage : chapter.desktopImage));
 
   return uniqueResources([
     { kind: 'image', src: heroImage },
-    { kind: 'image', src: '/assets/generated/optimized/image/paper-texture-v1.webp' },
+    { kind: 'image', src: portalConfig.media.paperTexture },
     {
       kind: 'image',
-      src: '/assets/generated/optimized/image/journey-map-large-v1.webp',
-      srcSet: '/assets/generated/optimized/image/journey-map-small-v1.webp 640w, /assets/generated/optimized/image/journey-map-large-v1.webp 1280w',
+      src: overviewMap.src,
+      srcSet: overviewMap.srcSet,
       sizes: '(max-width: 640px) calc(100vw - 36px), (max-width: 980px) calc(100vw - 48px), 720px'
     },
     ...journeys.map((journey) => ({
@@ -63,7 +63,7 @@ export function buildMediaPreloadQueue({
       sizes: '(max-width: 640px) calc(100vw - 86px), (max-width: 980px) calc(100vw - 112px), 420px'
     })),
     ...clips
-      .map((clip) => isMobile ? clip.mobileVideo : clip.video)
+      .map((clip) => (isMobile ? clip.mobileVideo : clip.video))
       .filter((video) => video !== currentVideo)
       .map((src) => ({ kind: 'video' as const, src })),
     ...clips.map((clip) => ({ kind: 'image' as const, src: clip.poster })),

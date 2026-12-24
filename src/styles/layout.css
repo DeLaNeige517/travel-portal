@@ -1,0 +1,1046 @@
+/* ==========================================================================
+   Masthead (with Scroll Reading Progress & GPU Nav Rail),
+   Hero Cover Stage (Parallax, Rhumb Arcs, Postage-Stamp Previews, Count-Up),
+   Shared Hairline-Draw Section Headers, Buttons & Colophon
+   ========================================================================== */
+
+.sectionInner {
+  width: min(100%, var(--container-max));
+  margin-inline: auto;
+}
+
+/* ---------- Sticky Archival Masthead ---------- */
+
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  height: var(--masthead-h);
+  border-bottom: 1px solid var(--rule-hairline);
+  background: rgba(252, 248, 240, 0.94);
+  backdrop-filter: blur(16px) saturate(1.12);
+  -webkit-backdrop-filter: blur(16px) saturate(1.12);
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+}
+
+.masthead.isScrolled {
+  border-bottom-color: var(--rule-strong);
+  background: var(--paper-elevated);
+}
+
+.mastheadInner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 var(--gutter);
+}
+
+/* 2px GPU-accelerated cinnabar scroll reading progress bar */
+.mastheadProgressTrack {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mastheadProgressFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--seal-vermilion), var(--atlas-brass));
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.brandMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--ink-primary);
+  transition: opacity 150ms var(--ease-out), transform 100ms var(--ease-out);
+}
+
+.brandMark:active {
+  transform: scale(0.98);
+}
+
+.brandSeal {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1.75px solid var(--seal-vermilion);
+  border-radius: 2px;
+  color: var(--seal-vermilion);
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1;
+  background: rgba(168, 43, 29, 0.03);
+  transition: transform var(--spring-snap-duration) var(--spring-snap), background-color 160ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .brandMark:hover .brandSeal {
+    background: var(--seal-vermilion);
+    color: var(--cinema-ivory);
+    transform: rotate(-3deg);
+  }
+}
+
+.brandSeal.small {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+
+.mastheadNav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 40px);
+}
+
+.mastheadNav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  color: var(--ink-secondary);
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: color 160ms var(--ease-out);
+}
+
+.mastheadNav a[aria-current="true"],
+.mastheadNav a:hover {
+  color: var(--ink-primary);
+}
+
+/* True GPU-accelerated sliding indicator (translate3d + scaleX from 1px unit bar) */
+.mastheadIndicator {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 1px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--seal-vermilion);
+  pointer-events: none;
+  transform-origin: left center;
+  will-change: transform;
+  transition:
+    transform var(--spring-snap-duration) var(--spring-snap),
+    opacity 160ms var(--ease-out);
+}
+
+.mastheadTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper-elevated);
+  color: var(--ink-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    transform 90ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+
+.mastheadTrigger .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ink-muted);
+}
+
+.mastheadTrigger kbd {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--paper-recessed);
+  color: var(--ink-secondary);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@media (hover: hover) {
+  .mastheadTrigger:hover {
+    border-color: var(--seal-vermilion);
+    background: #fffcf6;
+  }
+}
+
+.mastheadTrigger:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Shared Editorial Typography, Scroll-Drawn Hairlines & Buttons ---------- */
+
+.sectionKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--seal-vermilion);
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.sectionHeader {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 20px 40px;
+  margin-bottom: 36px;
+  padding-bottom: 22px;
+}
+
+/* Decorative hairline that draws cleanly left-to-right on scroll entry (content NEVER hidden!) */
+.sectionHeader::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: var(--rule-strong);
+  transform-origin: left center;
+  transform: scaleX(0.18);
+  opacity: 0.45;
+  transition: transform 680ms var(--ease-out), opacity 420ms var(--ease-out);
+}
+
+.sectionHeader.isEntered::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.sectionHeader h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(32px, 3.4vw, 48px);
+  line-height: 1.12;
+  font-weight: 900;
+  color: var(--ink-primary);
+}
+
+.sectionHeader p {
+  margin: 0 0 3px;
+  max-width: 520px;
+  color: var(--ink-secondary);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.btnPrimary,
+.btnSecondary {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 26px;
+  border-radius: var(--radius-xs);
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+.btnPrimary {
+  border: 1px solid var(--seal-vermilion);
+  background: var(--seal-vermilion);
+  color: var(--cinema-ivory);
+  box-shadow: 0 10px 26px rgba(168, 43, 29, 0.22);
+}
+
+.btnSecondary {
+  border: 1px solid rgba(22, 59, 45, 0.42);
+  background: rgba(252, 248, 240, 0.86);
+  color: var(--atlas-pine);
+  backdrop-filter: blur(8px);
+}
+
+@media (hover: hover) {
+  .btnPrimary:hover {
+    background: var(--seal-vermilion-deep);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(168, 43, 29, 0.26);
+  }
+
+  .btnSecondary:hover {
+    border-color: var(--atlas-pine);
+    background: #fffcf7;
+    transform: translateY(-2px);
+  }
+}
+
+.btnPrimary:active,
+.btnSecondary:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Hero Cover Stage (Multi-Layer Parallax + Live Rhumb Arc) ---------- */
+
+.heroStage {
+  --px: 0;
+  --py: 0;
+  --hero-scroll: 0;
+  --compass-deg: -18deg;
+  position: relative;
+  min-height: 660px;
+  height: calc(100svh - var(--masthead-h));
+  max-height: 840px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  isolation: isolate;
+  overflow: hidden;
+  border-bottom: 1px solid var(--rule-hairline);
+  background: var(--paper-canvas);
+}
+
+.heroBackdrop {
+  position: absolute;
+  z-index: -3;
+  inset: -18px;
+  background-image: image-set(
+    url("/assets/generated/optimized/image/hero-atlas-desktop-v1.webp") type("image/webp"),
+    url("/assets/generated/hero-atlas.jpg") type("image/jpeg")
+  );
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: cover;
+  transform: translate3d(
+      calc(var(--px) * -10px),
+      calc(var(--py) * -8px + var(--hero-scroll) * 44px),
+      0
+    )
+    scale(calc(1.02 + var(--hero-scroll) * 0.03));
+  will-change: transform;
+}
+
+.heroVignette {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(248, 243, 234, 0.98) 0%,
+      rgba(248, 243, 234, 0.94) 30%,
+      rgba(248, 243, 234, 0.56) 46%,
+      rgba(248, 243, 234, 0.06) 66%,
+      transparent 78%
+    ),
+    linear-gradient(180deg, rgba(252, 248, 240, 0.16) 0%, transparent 18%, transparent 80%, rgba(245, 239, 228, 0.72) 100%);
+  pointer-events: none;
+}
+
+/* Live Pointer-Tracking Brass Compass Rose Watermark */
+.heroCompassRose {
+  position: absolute;
+  z-index: 3;
+  top: clamp(22px, 3.6vh, 40px);
+  right: clamp(24px, 3.8vw, 52px);
+  width: 96px;
+  height: 96px;
+  color: rgba(58, 45, 31, 0.72);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 10px rgba(252, 248, 240, 0.72));
+  transform: translate3d(calc(var(--px) * -8px), calc(var(--py) * -6px), 0);
+}
+
+.heroCompassRose svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.heroCompassNeedle {
+  transform-origin: 56px 56px;
+  transform: rotate(var(--compass-deg, -18deg));
+  will-change: transform;
+}
+
+/* Live Glowing Rhumb Arc on Hero Pin Hover/Focus (always behind left typography) */
+.heroRhumbSvg {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform: translate3d(calc(var(--px) * -14px), calc(var(--py) * -10px), 0);
+}
+
+.heroRhumbGlow {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.18;
+  filter: blur(4px);
+}
+
+.heroRhumbStroke {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: var(--rhumb-len, 600);
+  stroke-dashoffset: var(--rhumb-len, 600);
+  animation: heroRhumbDraw 520ms var(--ease-out) forwards;
+}
+
+@keyframes heroRhumbDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.heroRhumbOrigin {
+  opacity: 0.8;
+}
+
+.heroMain {
+  position: relative;
+  z-index: 4;
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 40px var(--gutter) 20px;
+  transform: translate3d(0, calc(var(--hero-scroll) * -18px), 0);
+}
+
+.heroCopy {
+  width: min(560px, 46vw);
+}
+
+.heroTitleMask {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--serif);
+  font-size: clamp(50px, 5.8vw, 88px);
+  line-height: 1.08;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: var(--ink-primary);
+}
+
+.heroTitleReveal {
+  display: inline-block;
+  animation: heroMaskRise 640ms var(--ease-out) 40ms both;
+}
+
+.heroRevealLine {
+  animation: heroSoftRise 540ms var(--ease-out) var(--stagger, 0ms) both;
+}
+
+@keyframes heroMaskRise {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 36%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroSoftRise {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.heroSubtitle {
+  margin: 14px 0 0;
+  color: var(--ink-secondary);
+  font-family: var(--editorial-latin);
+  font-size: clamp(22px, 2.4vw, 34px);
+  font-style: italic;
+  line-height: 1.25;
+}
+
+.heroLede {
+  margin: 22px 0 0;
+  max-width: 440px;
+  color: var(--ink-secondary);
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.75;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 32px;
+}
+
+/* Config-driven interactive hero pins at distinct parallax depth */
+.heroPinsLayer {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(calc(var(--px) * -15px), calc(var(--py) * -11px + var(--hero-scroll) * 26px), 0);
+  will-change: transform;
+}
+
+.heroPinAnchor {
+  position: absolute;
+  z-index: 6;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  animation: heroPinDrop 460ms var(--ease-out) var(--pin-delay, 240ms) both;
+}
+
+.heroPinAnchor.isHovered,
+.heroPinAnchor:hover,
+.heroPinAnchor:focus-within {
+  z-index: 16;
+}
+
+.heroPinBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px 6px 9px;
+  border: 1px solid rgba(58, 45, 31, 0.22);
+  border-radius: var(--radius-xs);
+  background: rgba(252, 248, 240, 0.94);
+  color: var(--ink-primary);
+  font-family: var(--serif);
+  font-size: 14.5px;
+  font-weight: 800;
+  box-shadow: var(--shadow-subtle);
+  backdrop-filter: blur(8px);
+  transition:
+    transform 180ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+@keyframes heroPinDrop {
+  from {
+    opacity: 0.01;
+    transform: translate(-50%, calc(-50% - 10px)) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.heroPinDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pin-accent, var(--seal-vermilion));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pin-accent, var(--seal-vermilion)) 22%, transparent);
+  transition: transform var(--spring-pop-duration) var(--spring-pop);
+}
+
+/* Interactive Clickable Postage-Stamp Polaroid Card hovering above Hero Pin */
+.heroPinStampCard {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  width: 232px;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid rgba(58, 45, 31, 0.24);
+  border-radius: var(--radius-sm);
+  background: rgba(252, 248, 240, 0.98);
+  color: var(--ink-primary);
+  text-align: left;
+  box-shadow: var(--shadow-card-hover);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px) scale(0.96);
+  transition:
+    opacity 180ms var(--ease-out),
+    transform var(--spring-snap-duration) var(--spring-snap),
+    border-color 160ms var(--ease-out);
+}
+
+/* Invisible hover bridge so moving cursor from pin up to clickable stamp never collapses it */
+.heroPinStampCard::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 16px;
+}
+
+.heroPinStampCard img {
+  width: 54px;
+  height: 68px;
+  display: block;
+  border-radius: 3px;
+  object-fit: cover;
+  transition: transform 280ms var(--ease-out);
+}
+
+.heroPinStampInfo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.heroPinStampInfo small {
+  color: var(--ink-muted);
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroPinStampInfo strong {
+  font-family: var(--serif);
+  font-size: 13.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.heroPinStampInfo em {
+  color: var(--seal-vermilion);
+  font-style: normal;
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .heroPinAnchor:hover .heroPinBtn,
+  .heroPinAnchor.isHovered .heroPinBtn {
+    border-color: var(--pin-accent, var(--seal-vermilion));
+    background: #fffdf8;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card);
+  }
+
+  .heroPinAnchor:hover .heroPinDot,
+  .heroPinAnchor.isHovered .heroPinDot {
+    transform: scale(1.25);
+  }
+
+  .heroPinAnchor:hover .heroPinStampCard,
+  .heroPinAnchor.isHovered .heroPinStampCard,
+  .heroPinAnchor:focus-within .heroPinStampCard {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  .heroPinStampCard:hover {
+    border-color: var(--pin-accent, var(--seal-vermilion));
+  }
+
+  .heroPinStampCard:hover img {
+    transform: scale(1.04);
+  }
+}
+
+.heroPinBtn:active {
+  transform: scale(0.97);
+}
+
+/* Bottom Telemetry Strip */
+.heroFooterBar {
+  position: relative;
+  z-index: 5;
+  padding: 16px var(--gutter) 22px;
+  border-top: 1px solid rgba(58, 45, 31, 0.1);
+  background: linear-gradient(180deg, rgba(245, 239, 228, 0.35), rgba(245, 239, 228, 0.88));
+  backdrop-filter: blur(8px);
+}
+
+.heroFooterInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.heroTelemetry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroTelemetryItem {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.heroTelemetryItem strong {
+  color: var(--ink-primary);
+  font-family: var(--editorial-latin);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.heroTelemetryDivider {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--rule-strong);
+}
+
+.heroDownCue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  color: var(--ink-secondary);
+  font-family: var(--serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .heroDownCue:hover {
+    color: var(--seal-vermilion);
+    transform: translateY(2px);
+  }
+}
+
+/* ---------- Colophon Footer ---------- */
+
+.colophonFooter {
+  border-top: 1px solid rgba(251, 244, 230, 0.12);
+  background: var(--atlas-pine-deep);
+  color: var(--cinema-ivory);
+}
+
+.colophonInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 28px;
+  padding: 32px var(--gutter);
+}
+
+.colophonBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.colophonBrand .brandSeal {
+  border-color: var(--cinema-ember);
+  color: var(--cinema-ember);
+  background: rgba(224, 130, 101, 0.08);
+}
+
+.colophonMeta {
+  margin: 0;
+  color: var(--cinema-ivory-muted);
+  font-family: var(--editorial-latin);
+  font-size: 14px;
+  font-style: italic;
+}
+
+/* Tactile Brass Compass Seal Back-to-Top Control */
+.colophonBackTopBtn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 14px 5px 7px;
+  border: 1px solid rgba(251, 244, 230, 0.24);
+  border-radius: var(--radius-pill);
+  background: rgba(251, 244, 230, 0.06);
+  color: var(--cinema-ivory);
+  font-family: var(--serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition:
+    transform 120ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    background-color 180ms var(--ease-out);
+}
+
+.colophonCompassDial {
+  --colophon-deg: 0deg;
+  width: 28px;
+  height: 28px;
+  display: block;
+  color: var(--cinema-ivory-muted);
+}
+
+.colophonCompassNeedle {
+  transform-origin: 16px 16px;
+  transform: rotate(var(--colophon-deg, 0deg));
+  transition: transform 240ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .colophonBackTopBtn:hover {
+    border-color: var(--cinema-ember);
+    background: rgba(224, 130, 101, 0.16);
+    transform: translateY(-2px);
+  }
+
+  .colophonBackTopBtn:hover .colophonCompassNeedle {
+    transform: rotate(0deg);
+  }
+}
+
+.colophonBackTopBtn:active {
+  transform: scale(0.96);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 980px) {
+  .sectionHeader {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .heroStage {
+    height: auto;
+    min-height: 620px;
+    max-height: none;
+  }
+
+  .heroCopy {
+    width: min(520px, 76vw);
+  }
+
+  .heroPinsLayer,
+  .heroRhumbSvg,
+  .heroCompassRose {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .mastheadInner {
+    gap: 10px;
+    padding: 0 14px;
+  }
+
+  .brandMark {
+    gap: 8px;
+    font-size: 17px;
+  }
+
+  .brandSeal {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+
+  .mastheadNav {
+    gap: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .mastheadNav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mastheadNav a {
+    font-size: 14px;
+  }
+
+  .mastheadTrigger {
+    min-width: 38px;
+    padding: 0 10px;
+  }
+
+  .mastheadTriggerLabel,
+  .mastheadTrigger kbd {
+    display: none;
+  }
+
+  /* Two-tier vivid mobile Hero */
+  .heroStage {
+    min-height: calc(100svh - var(--masthead-h));
+    justify-content: flex-end;
+  }
+
+  .heroBackdrop {
+    inset: 0 0 auto 0;
+    height: 46svh;
+    min-height: 280px;
+    transform: none;
+    background-image: image-set(
+      url("/assets/generated/optimized/image/hero-atlas-mobile-v1.webp") type("image/webp"),
+      url("/assets/generated/hero-atlas.jpg") type("image/jpeg")
+    );
+    background-position: center 35%;
+    background-size: cover;
+  }
+
+  .heroVignette {
+    background: linear-gradient(
+      180deg,
+      rgba(245, 239, 228, 0.08) 0%,
+      rgba(245, 239, 228, 0.04) 24%,
+      rgba(245, 239, 228, 0.84) 40%,
+      var(--paper-canvas) 48%
+    );
+  }
+
+  .heroMain {
+    align-items: flex-end;
+    padding: 36svh 18px 20px;
+    transform: none;
+  }
+
+  .heroCopy {
+    width: 100%;
+  }
+
+  .heroTitleMask {
+    font-size: 46px;
+  }
+
+  .heroSubtitle {
+    margin-top: 10px;
+    font-size: 21px;
+  }
+
+  .heroLede {
+    margin-top: 14px;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .heroActions {
+    margin-top: 22px;
+    gap: 10px;
+  }
+
+  .btnPrimary,
+  .btnSecondary {
+    flex: 1 1 auto;
+    min-height: 46px;
+    padding: 0 18px;
+    font-size: 15px;
+  }
+
+  .heroFooterBar {
+    padding: 14px 18px 18px;
+  }
+
+  .heroTelemetry {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+    font-size: 13px;
+  }
+
+  .heroTelemetryDivider {
+    display: none;
+  }
+
+  .heroTelemetryItem strong {
+    font-size: 15px;
+  }
+
+  .heroDownCue {
+    display: none;
+  }
+
+  .colophonInner {
+    padding: 26px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroTitleReveal,
+  .heroRevealLine,
+  .heroPinAnchor,
+  .heroRhumbStroke {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .heroBackdrop,
+  .heroMain,
+  .heroPinsLayer,
+  .heroRhumbSvg,
+  .heroCompassRose,
+  .heroCompassNeedle,
+  .colophonCompassNeedle {
+    transform: none !important;
+  }
+
+  .sectionHeader::after {
+    transform: scaleX(1);
+    opacity: 1;
+    transition: none;
+  }
+
+  .mastheadIndicator,
+  .heroPinBtn,
+  .btnPrimary,
+  .btnSecondary {
+    transition: color 120ms linear, background-color 120ms linear, border-color 120ms linear;
+  }
+}

@@ -1,10 +1,20 @@
 {
   "compilerOptions": {
     "composite": true,
+    "emitDeclarationOnly": true,
+    "outDir": "./output/tsc-node",
     "skipLibCheck": true,
+    "strict": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "allowSyntheticDefaultImports": true
+    "allowSyntheticDefaultImports": true,
+    "types": ["node"]
   },
-  "include": ["vite.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "scripts/vite-plugin-trip-mounts.ts",
+    "scripts/trip-config-loader.d.mts",
+    "src/data/tripSchema.ts",
+    "src/lib/tripNavigation.ts"
+  ]
 }
