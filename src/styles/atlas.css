@@ -62,14 +62,13 @@
   align-items: center;
   gap: 7px;
   padding: 0 13px;
-  border: 1px solid rgba(252, 248, 240, 0.48);
+  border: 1px solid rgba(252, 248, 240, 0.36);
   border-radius: var(--radius-pill);
-  background: rgba(22, 59, 45, 0.88);
+  background: rgba(22, 59, 45, 0.94);
   color: var(--cinema-ivory);
   font-family: var(--serif);
   font-size: 13px;
   font-weight: 700;
-  backdrop-filter: blur(10px);
   box-shadow: 0 6px 18px rgba(15, 24, 20, 0.22);
   transition: transform 100ms var(--ease-out), background-color 160ms var(--ease-out);
 }
@@ -280,14 +279,14 @@
   align-items: center;
   gap: 6px;
   padding: 0 11px;
-  border: 1px solid rgba(251, 244, 230, 0.3);
+  border: 1px solid rgba(251, 244, 230, 0.32);
   border-radius: var(--radius-pill);
-  background: rgba(16, 15, 14, 0.68);
-  color: rgba(251, 244, 230, 0.86);
+  background: rgba(16, 15, 14, 0.86);
+  color: rgba(251, 244, 230, 0.9);
   font-family: var(--serif);
   font-size: 12.5px;
   font-weight: 700;
-  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
   transition:
     background-color 150ms var(--ease-out),
     border-color 150ms var(--ease-out),
@@ -336,7 +335,6 @@
   background: var(--trip-surface, #1d2c28);
   transform: rotateX(var(--atlas-tx)) rotateY(var(--atlas-ty));
   transform-style: preserve-3d;
-  will-change: transform;
   animation: atlasIrisReveal 540ms var(--ease-out) both;
 }
 
@@ -517,7 +515,6 @@
   border-radius: 3px;
   background: var(--seal-vermilion);
   pointer-events: none;
-  will-change: transform, height;
   transition:
     transform var(--spring-glide-duration) var(--spring-glide),
     height var(--spring-snap-duration) var(--spring-snap);
@@ -779,6 +776,7 @@
 @media (max-width: 1020px) {
   .atlasLayout {
     grid-template-columns: 1fr;
+    gap: 28px;
   }
 
   .timelineScroll {
@@ -786,24 +784,84 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (min-width: 641px) and (max-width: 1020px) {
+  .atlasSection {
+    padding: 60px var(--gutter) 72px;
+  }
+
+  .timelineColumn {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: start;
+    gap: 22px;
+  }
+
+  .timelineScroll {
+    max-height: 360px;
+  }
+}
+
+@media (max-width: 980px) {
   .atlasStamp {
     display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .atlasSection {
+    padding: 48px var(--gutter) 56px;
   }
 
   .mapStage {
     aspect-ratio: 4 / 3;
   }
 
+  .mapStage:has(.atlasPostcard) {
+    aspect-ratio: 5 / 4;
+    min-height: 312px;
+  }
+
+  .mapStageToolbar {
+    top: 10px;
+    right: 10px;
+  }
+
+  .mapModeBtn {
+    min-height: 36px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+
+  .atlasEditionSwitcher {
+    top: 10px;
+    left: 10px;
+    max-width: calc(100% - 134px);
+  }
+
   .atlasPinBtn {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     font-size: 12px;
+  }
+
+  /* Expanded 44px invisible touch hit area without crowding pins visually */
+  .atlasPinBtn::after {
+    content: "";
+    position: absolute;
+    inset: -9px;
+    border-radius: 50%;
   }
 
   .atlasPinLabel {
     padding: 2px 7px;
     font-size: 12px;
+  }
+
+  .atlasPostcardCopy {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: none;
   }
 
   .atlasPostcardCopy h3 {
@@ -812,6 +870,84 @@
 
   .atlasPostcardCopy p {
     display: none;
+  }
+
+  .atlasPostcardFoot {
+    margin-top: 12px;
+    gap: 8px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .atlasSection {
+    padding: 36px var(--gutter) 44px;
+  }
+
+  .atlasLayout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.95fr);
+    gap: 20px;
+  }
+
+  .mapStage {
+    max-height: 74dvh;
+    aspect-ratio: 1000 / 618;
+  }
+
+  .mapStage:has(.atlasPostcard) {
+    aspect-ratio: 1000 / 618;
+    min-height: 0;
+  }
+
+  .timelineColumn {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .timelineScroll {
+    max-height: 190px;
+    gap: 8px;
+  }
+
+  .timelineRow {
+    padding: 8px 10px;
+  }
+
+  .atlasSelectedBody {
+    padding: 12px 14px;
+  }
+
+  .atlasSelectedHeader h3 {
+    font-size: 16.5px;
+  }
+
+  .atlasPostcardCopy {
+    left: 18px;
+    right: 18px;
+    bottom: 16px;
+    max-width: none;
+  }
+
+  .atlasPostcardCopy h3 {
+    font-size: 20px;
+  }
+
+  .atlasPostcardCopy p {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    font-size: 13px;
+    margin-top: 6px;
+  }
+
+  .atlasPostcardFoot {
+    margin-top: 10px;
+    gap: 8px;
+  }
+
+  .atlasPostcardCta {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 13.5px;
   }
 }
 

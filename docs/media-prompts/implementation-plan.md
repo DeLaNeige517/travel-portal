@@ -1,6 +1,6 @@
 # 「银幕行笺」电影感媒体实施与维护方案
 
-更新日期：2026-07-23
+更新日期：2026-12-25
 适用范围：`travel-portal` 门户、`media/grok-video/` 生产作业与网页衍生媒体
 
 ## 1. 结论
@@ -20,10 +20,13 @@
 
 - 页面已实现独立「银幕行笺」播放器、Poster、手动播放按钮、路线筛选和视频选片器。
 - 只有通过 `accepted` 状态的数据会进入播放器。
-- 模块进入视口且用户未暂停时，可在桌面和移动端自动播放；用户主动暂停后保持暂停。
+- 模块进入视口、用户未暂停且旅程剧场未打开（`!isTheaterOpen`）时，可在桌面和移动端自动播放；用户主动暂停后保持暂停；进入剧场时立即暂停背景视频。
 - `prefers-reduced-motion` 环境默认静止，仍可由用户手动播放。
 - 十三条网页视频均为 H.264、24 fps、约 6 秒；桌面衍生版为 `960×546`，移动衍生版为 `640×364`，位于 `public/assets/generated/optimized/video/`。
-- 当前选中视频使用 `preload="auto"`。应用挂载后，`src/lib/mediaPreloader.ts` 会按设备顺序预加载其余视频及页面图片；资源带宽策略不再是旧版的按需加载。
+- 页面采用**三层按需媒体加载 + `React.lazy` 懒分包策略**（`src/App.tsx` 对 `CinematicSection`、`TopicsArchive`、`QuickAtlasModal`、`TripTheaterOverlay` 按需分包并保持 `CLS = 0`），取代早期进页全量预加载 12+ 段视频的做法：
+  1. **首屏优先与分层图片预热**：首屏优先展示 Hero 与书架封面；桌面端首屏空闲（`requestIdleCallback` 降级 `setTimeout`）仅通过 `src/lib/mediaPreloader.ts` 预热下一屏图片（`next-screen`），移动端（`<= 640px`）延后至 `#atlas` 临近视口后触发；`below-fold` 图片（银幕海报、章节图与主题图）延后至 `#films` 临近视口时预热（遵循 `saveData` 约束）。
+  2. **银幕视频默认 `preload="none"` 按需激活**：`#films` 的 `<video>` 默认 `preload="none"`（未临近时不提前拉取 poster），确保首屏 4 秒内 `0` 个 `.mp4` 请求；仅当 `#films` 进入 `IntersectionObserver`（`rootMargin: '100% 0px'`）后将当前选中视频切换为 `preload="auto"` 并播放。
+  3. **同组邻片轻量预热与剧场带宽隔离**：切换镜头或分组时，在网络允许（非 `saveData` 且非 `2g`/`3g`）下仅对同组相邻 1–2 条视频做 `preload="metadata"` 轻量预热；剧场翻书打开期间（`isTheaterOpen === true`）通过 `AbortController` 立即中止后台预加载，合书后恢复，绝不与独立旅行子站抢带宽。
 - 14 张电影感图片母版保存在 `media/cinematic-atlas/image-masters/`；其中 12 张已有页面用途：三条路线的海报、桌面/手机章节图和地图时间线明信片。两张门户 Hero 母版保留为未来改版候选。
 - 三张路线 OG 母版已生成 `640×336` 与 `1200×630` 响应式 WebP，接入地图时间线的动态「旅程明信片」；腾冲手机章节使用独立 `941×1672` WebP，不再复用海报。
 - 当前页面使用的 WebP 与 MP4 位于 `public/assets/generated/optimized/`，Poster 与章节图位于 `public/assets/generated/cinematic-atlas/web/`。
@@ -136,8 +139,8 @@
 
 - `P01 + UK01–UK04 + TC01–TC04 + YN01–YN04` 已全部完成首帧、原片、QA、网页衍生和注册表接入。
 - 播放器已按「门户 / 英国 / 腾冲 / 云南」分组，选片器在手机端可横向浏览。
-- 当前注册表只发布 `accepted` 镜头，并在真实 HTML 中持续显示非实拍或旅前披露。
-- 页面已提供桌面/移动视频衍生版、响应式图片、版本化缓存和全页媒体顺序预加载。
+- 当前注册表只发布 `accepted` 镜头，可选披露文案由真实 HTML/CSS 承载而非烘焙进画面。
+- 页面已提供桌面/移动视频衍生版、响应式图片、版本化缓存与三层按需媒体加载策略（由 `npm run qa:perf` 持续校验首屏 `0` 个 `.mp4` 与滚近 `#films` 后按需激活）。
 - 英国的比例漂移、曝光接缝、草叶跳变、无来源涟漪，以及腾冲铜锅的球状气泡等失败记录继续作为后续生产反例。
 
 ### 7.2 新镜头流程
@@ -188,8 +191,8 @@
 
 - Grok 原片基线为 H.264、1264×720、24 fps；当前网页衍生版为桌面 `960×546`、移动 `640×364`、24 fps，约 6 秒。
 - 六秒网页文件优先控制在约 1.8 MiB 以内，画质不足时以视觉 QA 为准而不是强压体积。
-- Poster 与视频第一帧一致；当前视频使用 `preload="auto"`，其余页面媒体由顺序预加载器按设备加载。
-- 桌面、390×844 手机、减少动态效果和键盘操作均通过验证。
+- Poster 与视频第一帧一致；`#films` 视频首屏默认 `preload="none"`（未临近时不提前拉取 poster），仅当 `#films` 进入 `IntersectionObserver`（`rootMargin: '100% 0px'`）后切为 `preload="auto"`；切换镜头/分组时在非 `saveData` 且非 `2g`/`3g` 网络下仅对同组相邻 1–2 条视频做 `preload="metadata"` 轻量预热；剧场打开期间通过 `AbortController` 立即中止后台预加载。
+- 桌面 `1440×900`、iPad 竖屏 `768×1024`、手机 `390×844` / `360×780`、手机横屏 `844×390`、减少动态效果、键盘操作以及 `npm run qa:perf` / `npm run qa:motion` 门禁均通过验证。
 
 ## 10. 当前维护基线
 
@@ -197,4 +200,4 @@
 2. 原 `TC04` 铜锅 `v01/v02`、`TC02 v01`、`YN02 v01` 等失败版本不得复用或复制到 `public/`。
 3. 网页添加新镜头时，同步更新作业 `manifest.json`、媒体注册表、Poster、公开披露和覆盖测试。
 4. 视频、Poster 与章节图路径以 `src/data/cinematicMedia.ts` 为准；旅程封面与明信片路径以 `src/data/journeys.ts` 为准。新视频进入 `public/assets/generated/optimized/video/`，版本化页面图片进入对应的 `optimized/image/` 或 `cinematic-atlas/web/` 目录。
-5. 加载或自动播放策略变化时，同步 `src/lib/mediaPreloader.ts`、相关测试、根 README、`docs/README.md` 与本文件。
+5. 加载或自动播放策略变化时，同步 `src/lib/mediaPreloader.ts`、`src/lib/mediaPreloader.test.ts`、`scripts/qa-perf.mjs`、根 README、`docs/README.md`、`AGENTS.md` 与本文件。

@@ -16,15 +16,15 @@
 - `src/lib/journeyFilters.ts`：分面筛选（目的地/地区/主题/年份）、搜索与排序逻辑。
 - `src/lib/atlasPanel.ts`：地图面板状态、SVG 二次贝塞尔航线、防重叠标注与同地重游聚合计算。
 - `src/lib/tripNavigation.ts`：同源路由拼接、桥接消息协议校验、悬停预热与历史状态管理。
-- `src/lib/mediaPreloader.ts`：页面媒体预加载队列与执行逻辑。
-- `src/motion/motionKit.ts`、`src/motion/useTripTransition.ts`：物理弹簧工具与共享元素 FLIP 剧场转场状态机。
-- `src/App.tsx` 与 `src/components/*`：模块化页面组件（`Masthead`、`HeroStage`、`JourneyShelf`、`JourneyFolioCard`、`AtlasSection`、`CinematicSection`、`TopicsArchive`、`QuickAtlasModal`、`TripTheaterOverlay`、`Footer`、`Icons`）。
-- `src/styles/*` 与 `src/styles.css`：分域样式系统与动效降级。
+- `src/lib/mediaPreloader.ts`：三层按需媒体预加载队列（`next-screen` / `below-fold` 分层空闲图片预热、同组相邻 1–2 条视频 `preload="metadata"` 轻量预热、`saveData`/`2g`/`3g` 网络守卫与 `AbortController` 剧场中止逻辑）。
+- `src/motion/motionKit.ts`、`src/motion/shelfPhysics.ts`、`src/motion/useTripTransition.ts`：物理弹簧工具、3D 弧面景深书架物理算法（橡胶阻尼/速度吸附/景深采样）与零重排纯 GPU 3D 翻书剧场转场状态机（含扉页 `accelerateEnter()`、错峰 `iframe` 挂载与合书 `inert` 解除后焦点归还）。
+- `src/App.tsx` 与 `src/components/*`：模块化页面组件（`App.tsx` 通过 `React.lazy` + 预加载缓存对 `CinematicSection`、`TopicsArchive`、`QuickAtlasModal`、`TripTheaterOverlay` 按需分包并保持 `CLS = 0`；含 `Masthead`、`HeroStage`、`JourneyShelf`、`JourneyFolioCard`、`AtlasSection`、`Footer`、`Icons`）。
+- `src/styles/*` 与 `src/styles.css`：分域样式系统、多视口适配与动效降级。
 - `public/__portal-bridge/trip-bridge.js` & `trip-bridge.css`：注入各独立旅行站点的同源桥接脚本与 Shadow DOM 返回胶囊样式。
 - `public/_headers`、`public/404.html`：Cloudflare Pages 缓存头、同源框架安全策略与静态 404 页面。
 - `public/assets/generated/optimized/`：生产页面使用的版本化图片和视频。
 - `public/assets/generated/cinematic-atlas/web/`：电影 Poster 与章节图。
-- `scripts/`：配置加载与黑名单（`trip-config-loader.mjs`）、本地挂载 Vite 插件（`vite-plugin-trip-mounts.ts`）、多仓库装配与净化（`assemble-trips.mjs`）、发布前门禁（`verify-dist.mjs`）及新旅程脚手架（`scaffold-trip.mjs`）。
+- `scripts/`：配置加载与黑名单（`trip-config-loader.mjs`）、本地挂载 Vite 插件（`vite-plugin-trip-mounts.ts`）、多仓库装配与净化（`assemble-trips.mjs`）、发布前门禁（`verify-dist.mjs`）、生产性能预算门禁（`qa-perf.mjs`）、动效与 CSS 卫生门禁（`qa-motion.mjs`）及新旅程脚手架（`scaffold-trip.mjs`）。
 - `.github/workflows/deploy.yml`：GitHub Actions 统一构建与 Wrangler 发布工作流。
 - `media/grok-video/`：首帧、原片、清单与 QA 作业；其中大体积二进制通常被忽略。
 - `docs/onboarding-new-trip.md`、`docs/architecture-unified-portal.md`、`docs/deployment.md`、`docs/media-prompts/`：当前新旅程接入 SOP、架构、部署与媒体维护规范。
@@ -44,10 +44,12 @@ Vite 8 要求 Node.js `^20.19.0` 或 `>=22.12.0`。
 - `npm run build:ci`：同上，但强制 `--source=git` 按锁定的 40 位 SHA 从远端仓库浅克隆装配。
 - `npm run assemble:trips`：重新装配 `dist/trips/` 与 `dist/_redirects`。
 - `npm run verify:dist`：执行 Cloudflare Pages 限额、安全黑名单、桥接注入与引用完整性校验。
+- `npm run qa:perf`：基于生产构建 `dist/` 运行性能与流量预算门禁（`scripts/qa-perf.mjs`），在桌面与 4× CPU 降速手机校验首屏 4s 流量（桌面 `<= 2 MB`、手机 `<= 1 MB`、`0` 首屏 `.mp4`）、4 懒块分包、`CLS <= 0.01`、翻书/展台帧时间（`<= 50 ms`、`flipLT = 0`）、错峰 `iframe` 挂载、按需视频激活与零报错。
+- `npm run qa:motion`：运行动效与 CSS 卫生门禁（`scripts/qa-motion.mjs`），校验 `0` 处 `transition: all` / 裸 `ease` / 静态 `will-change` / 禁用 `backdrop-filter` / `opacity: 0` 滚屏陷阱、rAF 零布局写入、全视口（`1440×900`、`768×1024`、`390×844`、`360×780`、`844×390`）`0px` 溢出与 `>= 12px` 字号及 `prefers-reduced-motion: reduce` 即时降级。
 - `npm run trip:new -- --help`：创建符合 `YYYY-MM-<place>` 规范的新旅程配置脚手架。
 - `npm run preview`：本地预览统一装配后的生产构建。
 
-提交前运行 `npm test`、`npm run build`、`npm run verify:dist` 和 `git diff --check`。视觉或交互变更还需检查桌面（`1440×900`）、手机（`390×844`）、键盘操作和减少动态效果模式。
+提交前运行 `npm test`、`npm run build`、`npm run verify:dist` 和 `git diff --check`。视觉、交互、动效或媒体加载变更还须运行 `npm run qa:perf` 与 `npm run qa:motion`，并检查桌面（`1440×900`）、iPad 竖屏（`768×1024`）、手机竖屏（`390×844` / `360×780`）、手机横屏（`844×390`）、键盘操作和减少动态效果模式。
 
 ## 编码、多仓库与数据约定
 
@@ -73,17 +75,17 @@ Vite 8 要求 Node.js `^20.19.0` 或 `>=22.12.0`。
 3. **运行脚手架并补全配置**：执行 `npm run trip:new -- ...` 生成 `content/trips/<slug>/trip.config.json`，补全 ISO `startDate`/`endDate`、`theme.{accent,accentSoft,surface,ink,colorScheme}`（`surface` 匹配子站首屏底色防白屏）、`atlas` 坐标、`links` 相对深链、可选 `disclosure`（留空则不渲染）及防遮挡 `site.bridge.{returnPillPosition,mobileOffsetBottom}`。
 4. **准备版本化响应式 WebP**：在 `public/assets/generated/optimized/image/` 新增 4 张 `-v1.webp`（封面 `480w`/`768w`、路线明信片 `640×336`/`1200×630`），画面内严禁烘焙文字或免责声明，严禁删除或修改既有 `public/` 资产。
 5. **同步测试与文档**：若既有测试对旅程列表/数量有断言，同步更新 `src/data/*.test.ts` 与 `src/lib/journeyFilters.test.ts`，并更新 `README.md` 与 `docs/README.md`（保留 `docs/README.md` 中的个人行前规划条目）。
-6. **强制构建与双端逐帧浏览器验收**：运行 `npm test && npm run build && npm run verify:dist && git diff --check`，并在桌面 `1440×900` 与手机 `390×844`（若含双主题则亮暗全测）实测连续 3D 翻书展卷与自然合书归架（含中段帧截图复核）、地址栏同步、独立直访 Shadow DOM 胶囊、子站弹窗 `Escape` 优先（若有新弹窗类名同步更新 `public/__portal-bridge/trip-bridge.js`）、胶囊防遮挡、键盘焦点恢复及 `prefers-reduced-motion: reduce`。
+6. **强制构建与多视口逐帧浏览器验收**：运行 `npm test && npm run build && npm run verify:dist && npm run qa:perf && npm run qa:motion && git diff --check`，并在桌面 `1440×900`、iPad 竖屏 `768×1024`、手机竖屏 `390×844` 与手机横屏 `844×390`（若含双主题则亮暗全测）实测零重排 3D 翻书展卷/扉页加速直入与自然合书归架（含中段帧截图复核）、地址栏同步、独立直访 Shadow DOM 胶囊、子站弹窗 `Escape` 优先（若有新弹窗类名同步更新 `public/__portal-bridge/trip-bridge.js`）、胶囊防遮挡、键盘焦点恢复及 `prefers-reduced-motion: reduce`。
 
 ## UI/UX 与动效交互红线
 
 所有门户迭代与新接入独立旅行站均须遵守（细则见 `docs/onboarding-new-trip.md`）：
 
-- **优先复用 Oil 设计技能工作流**：新建或升级旅行站与门户 UI/动效时，按需依次调用 **`oil-ux`**（梳理任务路径与异常兜底）、**`oil-ui-pro`**（探索方向、沉淀 `DESIGN.md`、打磨双端排版与截图盲审）、**`oil-motion-effect`**（连续物理曲线、消除廉价默认动效、逐帧验收手感），需要高艺术感首屏视觉稿与前景遮挡方案时可配合 **`oil-art-landing`**。
-- **字号与画幅纯净**：全站可见文字严格 `>= 12px`，对比度 `>= 4.5:1`，双端 `0px` 横向溢出；严禁在精装书册或主视觉插画上堆砌遮挡主体的巨型按钮或冗余标签。
-- **连续自然、60fps 与可中断**：共享元素转场与微交互须遵循连续一体化物理曲线（翻书时封面平滑展开与画幅放大同步推进，合书连贯归架），仅操作 `transform`/`opacity`/`clip-path`/SVG `stroke-dashoffset`，支持中段取消与快速切换不锁死。
-- **零廉价反模式**：严禁整块 `opacity: 0` 滚屏隐藏陷阱、`transition: all`、原生 bare `ease`、悬停触发布局回流、`background-attachment: fixed` 暗区伪影及无状态意义的永久呼吸/跳动循环。
-- **逐屏打磨惊艳交互**：Hero、导航进度、地图航线、书架/行程卡片、图集灯箱/视频、美食清单与页脚均需主动设计贴合题材的细腻互动，并完整支持键盘导航、焦点恢复与 `prefers-reduced-motion: reduce` 即时降级。
+- **优先复用 Oil 设计技能工作流**：新建或升级旅行站与门户 UI/动效时，按需依次调用 **`oil-ux`**（梳理任务路径与异常兜底）、**`oil-ui-pro`**（探索方向、沉淀 `DESIGN.md`、打磨多视口排版与截图盲审）、**`oil-motion-effect`**（连续物理曲线、消除廉价默认动效、逐帧验收手感），需要高艺术感首屏视觉稿与前景遮挡方案时可配合 **`oil-art-landing`**。
+- **字号与画幅纯净**：全站可见文字严格 `>= 12px`，对比度 `>= 4.5:1`，全视口（含 `1440×900`、`768×1024`、`390×844`、`360×780`、`844×390`）`0px` 横向溢出；严禁在精装书册或主视觉插画上堆砌遮挡主体的巨型按钮或冗余标签。
+- **连续自然、60fps 与可中断**：共享元素转场与微交互须遵循连续一体化物理曲线（零重排纯 GPU 翻书：`clip-path` + 等比 `transform`，零逐帧 `left/top/width/height` 写入，零滤镜纯矢量和纸隔页，支持扉页点击 `accelerateEnter()` 直入正文，同源 `iframe` 错峰挂载，合书等待 `inert` 解除后精确归还焦点），rAF 循环内严禁同步读取布局几何（改用 `ResizeObserver` 缓存），仅操作 `transform`/`opacity`/`clip-path`/SVG `stroke-dashoffset`，支持中段取消与快速切换不锁死。
+- **零廉价反模式**：严禁整块 `opacity: 0` 滚屏隐藏陷阱、`transition: all`、原生 bare `ease`、静态 `will-change`（仅允许活跃动画态挂载）、高成本 `backdrop-filter`（内容区与移动端顶栏禁用）、悬停触发布局回流、`background-attachment: fixed` 暗区伪影及无状态意义的永久呼吸/跳动循环。
+- **逐屏打磨惊艳交互**：Hero、导航进度、地图航线、3D 弧面书架展台/移动端无障碍底部筛选抽屉、图集灯箱/视频、美食清单与页脚均需主动设计贴合题材的细腻互动，并完整支持键盘导航、焦点恢复与 `prefers-reduced-motion: reduce` 即时降级。
 
 ## 测试规范
 
@@ -94,9 +96,10 @@ Vitest 使用 Node 环境。测试文件命名为 `*.test.ts`，并与被测模�
 - 地图状态、SVG 航线与同地聚合：更新 `src/lib/atlasPanel.test.ts`。
 - 路由解析、桥接消息严格校验与历史状态：更新 `src/lib/tripNavigation.test.ts`。
 - 媒体状态、路径、分组或披露：更新 `src/data/cinematicMedia.test.ts`。
-- 图片/视频预加载顺序、设备变体或去重：更新 `src/lib/mediaPreloader.test.ts`。
-- 物理弹簧与转场取消守卫：更新 `src/motion/motionKit.test.ts`。
+- 三层按需媒体预加载、设备变体、网络守卫或 `AbortController` 取消：更新 `src/lib/mediaPreloader.test.ts`。
+- 物理弹簧、3D 书架物理算法与转场取消守卫：更新 `src/motion/motionKit.test.ts` 与 `src/motion/shelfPhysics.test.ts`。
 - 多仓库装配、安全黑名单、符号链接逃逸、幂等 `_redirects` 与 `verifyDist`：更新 `scripts/assemble-trips.test.ts`。
+- 生产性能预算与动效/CSS 卫生回归：运行 `npm run qa:perf` 与 `npm run qa:motion`。
 
 行为变更必须附带回归测试。资源变更还要检查注册表引用的每个文件真实存在。
 
@@ -107,7 +110,7 @@ Vitest 使用 Node 环境。测试文件命名为 `*.test.ts`，并与被测模�
 - 新镜头必须经过首帧批准、技术 QA、正常速度视觉 QA、披露检查和页面验证，才能标为 `accepted`。
 - 生成式画面内不得包含事实文字、日期、地名、路线、Logo 或免责声明；这些信息由 HTML/CSS 提供。
 - `disclosure` 为可选字段（可为空字符串或省略），禁止在页面或配置中出现「旅前想象 · 生成式影像 · 非实拍记录」。
-- 当前播放器使用 `preload="auto"`，页面还会顺序预加载设备对应的其余媒体。修改加载策略时必须同步代码、测试、README 和媒体实施文档。
+- 页面采用**三层按需媒体加载与 `React.lazy` 懒分包策略**（`CinematicSection`、`TopicsArchive`、`QuickAtlasModal`、`TripTheaterOverlay` 独立分包并保持 `CLS = 0`）：首屏优先展示 Hero 与书架封面；桌面端首屏空闲（`requestIdleCallback` 降级 `setTimeout`）仅预热下一屏图片（`next-screen`），移动端（`<= 640px`）延后至 `#atlas` 临近视口后触发；`#films` 银幕 `<video>` 默认 `preload="none"`（未临近时不提前拉取 poster），仅当 `#films` 进入 `IntersectionObserver`（`rootMargin: '100% 0px'`）后将当前选中视频切为 `preload="auto"` 并播放，同时预热 `below-fold` 图片；切换镜头/分组时，在非 `saveData` 且非 `2g`/`3g` 网络下仅对同组相邻 1–2 条视频做 `preload="metadata"` 轻量预热；剧场翻书打开期间（`isTheaterOpen === true`）通过 `AbortController` 立即中止后台预加载并在合书后恢复，绝不与独立旅行子站抢带宽。修改加载策略时必须同步代码、测试、`scripts/qa-perf.mjs`、`README.md`、`docs/README.md`、本文件与媒体实施文档。
 - `public/_headers` 仅对 `/assets/app/*` 与 `/assets/generated/optimized/*` 设置一年不可变缓存，且所有 `/trips/:slug/*` 规则必须使用命名占位符 `:slug`（禁止中间通配符 `/trips/*/`），HTML 与 `/__portal-bridge/*` 始终 `must-revalidate`，`/trips/:slug/*` 必须保留 `X-Frame-Options: SAMEORIGIN` 与 `Content-Security-Policy: frame-ancestors 'self'`。
 - 保留 `public/404.html` 以关闭 Cloudflare Pages 对缺失路径的 SPA fallback。
 - 不要把未验收版本、失败版本、原始 4K 图片、原始视频或联系表复制到 `public/`，且 `dist/` 中任何单文件不得超过 Cloudflare Pages 25 MiB 上限。

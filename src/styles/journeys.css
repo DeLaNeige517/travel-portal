@@ -1,18 +1,37 @@
 /* ==========================================================================
-   Featured Journey Folio Shelf — Buttonless Collectible 3D Hardcover Books
-   3D Pointer Tilt, Specular Sheen, Layered Cream Page Edges, FLIP Grid Reflow
+   Featured Journey Folio Shelf — 3D Arc-Depth Collector's Reading Stage
+   + Zero-Reflow CSS-Derived Physics, Trackpad Momentum, Mobile Bottom Drawer
    ========================================================================== */
 
+html.is-filter-drawer-locked,
+html.is-filter-drawer-locked body {
+  overflow: hidden;
+}
+
 .journeySection {
-  padding: clamp(64px, 7vw, 108px) var(--gutter);
+  --stage-accent: var(--atlas-pine);
+  position: relative;
+  overflow: hidden;
+  padding: clamp(56px, 6.5vw, 102px) var(--gutter);
   border-bottom: 1px solid var(--rule-hairline);
 }
+
+.shelfCountSummary {
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+.shelfCountSummary strong {
+  color: var(--ink-primary);
+}
+
+/* ---------- Toolbar & Sliding Filter Rails (Desktop) ---------- */
 
 .journeyToolbar {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: 30px;
+  margin-bottom: 24px;
 }
 
 .journeyToolbarRow {
@@ -24,10 +43,11 @@
 }
 
 .facetCluster {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 10px;
   max-width: 100%;
+  min-width: 0;
 }
 
 .facetLabel {
@@ -44,6 +64,7 @@
   display: inline-flex;
   align-items: center;
   max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
   padding: 4px;
@@ -63,7 +84,6 @@
   border-radius: var(--radius-pill);
   background: var(--atlas-pine);
   pointer-events: none;
-  will-change: transform, width;
   transition:
     transform var(--spring-snap-duration) var(--spring-snap),
     width var(--spring-snap-duration) var(--spring-snap);
@@ -101,6 +121,49 @@
   flex: 0 0 auto;
 }
 
+/* Desktop Stage / Grid Segmented Toggle */
+.shelfModeToggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--paper-recessed);
+}
+
+.shelfModeBtn {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 90ms var(--ease-out);
+}
+
+.shelfModeBtn .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.shelfModeBtn.isActive {
+  background: var(--atlas-pine);
+  color: var(--cinema-ivory);
+}
+
+.shelfModeBtn:active {
+  transform: scale(0.96);
+}
+
 .sortToggle {
   min-height: 40px;
   flex: 0 0 auto;
@@ -135,7 +198,7 @@
 .searchField {
   position: relative;
   min-height: 40px;
-  width: 240px;
+  width: 230px;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -194,28 +257,101 @@
   transform: scale(0.94);
 }
 
+/* ---------- Mobile Compact Single-Row Filter Bar (<= 820px) ---------- */
+
+.mobileFilterBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mobileFilterBar .searchField {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  min-height: 42px;
+}
+
+.mobileFilterTrigger {
+  flex: 0 0 auto;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper-elevated);
+  color: var(--ink-primary);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    transform 90ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+.mobileFilterTrigger .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-secondary);
+}
+
+.mobileFilterTrigger.hasActive {
+  border-color: rgba(168, 43, 29, 0.44);
+  background: rgba(168, 43, 29, 0.06);
+}
+
+.mobileFilterTrigger.hasActive .icon {
+  color: var(--seal-vermilion);
+}
+
+.mobileFilterTrigger:active {
+  transform: scale(0.96);
+}
+
+.mobileFilterBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--seal-vermilion);
+  color: #fffaf2;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 .activeFilterBanner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 22px;
-  padding: 10px 16px;
+  gap: 8px 10px;
+  margin-bottom: 14px;
+  padding: 9px 14px;
   border-radius: var(--radius-sm);
   background: var(--paper-recessed);
   color: var(--ink-secondary);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .activeFilterBanner button {
-  padding: 4px 10px;
+  min-height: 32px;
+  padding: 4px 12px;
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-pill);
   background: var(--paper-elevated);
   color: var(--seal-vermilion);
   font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
   transition: transform 90ms var(--ease-out), border-color 150ms var(--ease-out);
 }
 
@@ -223,33 +359,641 @@
   transform: scale(0.96);
 }
 
-/* ---------- Responsive Folio Grid + Spotlight Sibling Dimming ---------- */
+/* ---------- Mobile Accessible Spring Bottom Filter Drawer ---------- */
+
+.filterDrawerBackdrop {
+  position: fixed;
+  z-index: 150;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(20, 16, 12, 0.52);
+  animation: filterDrawerScrimIn 200ms var(--ease-out) forwards;
+}
+
+.filterDrawerBackdrop.isClosing {
+  pointer-events: none;
+  animation: filterDrawerScrimOut 160ms var(--ease-exit) forwards;
+}
+
+@keyframes filterDrawerScrimIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes filterDrawerScrimOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.filterDrawerSheet {
+  width: 100%;
+  max-height: 84dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-top: 1px solid var(--rule-strong);
+  border-radius: 18px 18px 0 0;
+  background: var(--paper-elevated);
+  box-shadow: 0 -16px 48px rgba(16, 12, 10, 0.28);
+  animation: filterDrawerSheetIn var(--spring-glide-duration) var(--spring-glide) forwards;
+}
+
+.filterDrawerBackdrop.isClosing .filterDrawerSheet {
+  animation: filterDrawerSheetOut 160ms var(--ease-exit) forwards;
+}
+
+@keyframes filterDrawerSheetIn {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes filterDrawerSheetOut {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+.filterDrawerHandle {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 10px auto 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(58, 45, 31, 0.24);
+  flex: 0 0 auto;
+}
+
+.filterDrawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 18px 14px;
+  border-bottom: 1px solid var(--rule-hairline);
+  flex: 0 0 auto;
+}
+
+.filterDrawerHeader h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 900;
+  color: var(--ink-primary);
+}
+
+.filterDrawerSub {
+  margin: 2px 0 0;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+}
+
+.filterDrawerSub strong {
+  color: var(--ink-primary);
+}
+
+.filterDrawerCloseBtn {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule-hairline);
+  border-radius: 50%;
+  background: var(--paper-canvas);
+  color: var(--ink-secondary);
+  transition: transform 90ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.filterDrawerCloseBtn:active {
+  transform: scale(0.94);
+}
+
+.filterDrawerBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.filterDrawerGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.filterDrawerGroupLabel {
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.filterDrawerChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filterDrawerChip {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-pill);
+  background: var(--paper-canvas);
+  color: var(--ink-secondary);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 90ms var(--ease-out);
+}
+
+.filterDrawerChip.isActive {
+  border-color: var(--atlas-pine);
+  background: var(--atlas-pine);
+  color: var(--cinema-ivory);
+}
+
+.filterDrawerChip:active {
+  transform: scale(0.96);
+}
+
+.filterDrawerChipCount {
+  font-family: var(--sans);
+  font-size: 12px;
+  opacity: 0.78;
+}
+
+.filterDrawerSortGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.filterDrawerSortBtn {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--paper-canvas);
+  color: var(--ink-secondary);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 90ms var(--ease-out);
+}
+
+.filterDrawerSortBtn .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.filterDrawerSortBtn.isActive {
+  border-color: var(--atlas-pine);
+  background: var(--atlas-pine);
+  color: var(--cinema-ivory);
+}
+
+.filterDrawerSortBtn:active {
+  transform: scale(0.97);
+}
+
+.filterDrawerFooter {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--rule-hairline);
+  background: var(--paper-canvas);
+}
+
+.filterDrawerResetBtn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper-elevated);
+  color: var(--seal-vermilion);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: opacity 150ms var(--ease-out), transform 90ms var(--ease-out);
+}
+
+.filterDrawerResetBtn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.filterDrawerResetBtn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.filterDrawerConfirmBtn {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--atlas-pine);
+  color: var(--cinema-ivory);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 150ms var(--ease-out), transform 90ms var(--ease-out);
+}
+
+.filterDrawerConfirmBtn:active {
+  transform: scale(0.98);
+}
+
+/* ---------- 3D Arc-Depth Collector's Stage (Desktop + Mobile Unified!) ---------- */
+
+.folioStageShell {
+  position: relative;
+  isolation: isolate;
+  contain: layout style;
+  padding-top: 6px;
+}
+
+/* Soft ambient pigment bloom echoing the focused volume's accent color */
+.folioStageAmbient {
+  position: absolute;
+  z-index: -1;
+  top: 6%;
+  left: 50%;
+  width: min(860px, 94vw);
+  height: 460px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--stage-accent) 16%, transparent) 0%,
+    color-mix(in srgb, var(--stage-accent) 5%, transparent) 48%,
+    transparent 74%
+  );
+  pointer-events: none;
+  transition: background 560ms var(--ease-out);
+}
+
+.folioStageViewport {
+  position: relative;
+  contain: layout style;
+  width: 100%;
+  height: 556px;
+  perspective: 1650px;
+  perspective-origin: 50% 48%;
+  overflow: visible;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.folioStageViewport.isDragging {
+  cursor: grabbing;
+}
+
+/* Grounded elliptical floor contact shadow tinted gently by the active volume's palette */
+.folioStageFloorShadow {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: 12px;
+  width: min(392px, 82vw);
+  height: 46px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 44% 34% at 50% 50%,
+    color-mix(in srgb, var(--stage-accent) 28%, rgba(24, 18, 12, 0.36)) 0%,
+    color-mix(in srgb, var(--stage-accent) 16%, rgba(24, 18, 12, 0.18)) 42%,
+    color-mix(in srgb, var(--stage-accent) 6%, rgba(24, 18, 12, 0.05)) 70%,
+    transparent 100%
+  );
+  opacity: 0.94;
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
+}
+
+.folioStageViewport.isDragging .folioStageFloorShadow {
+  opacity: 0.66;
+  transform: translateX(-50%) scaleX(0.94);
+}
+
+.folioStageTrack {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.folioCardSlot.isStageSlot {
+  --d: 0;
+  --abs-d: 0;
+  --img-parallax-scale: -18px;
+  --flank-dim-rate: 0.13;
+  --flank-dim-max: 0.34;
+  --abs-d-dist-half: max(calc(var(--abs-d, 0) - 0.5), calc(0.5 - var(--abs-d, 0)));
+  --swipe-mid-peak: max(0, calc(1 - var(--abs-d-dist-half) * 2));
+  position: absolute;
+  width: min(334px, 76vw);
+  transform-style: preserve-3d;
+}
+
+/* Conditional compositor promotion ONLY while actively animating or dragging */
+.folioStageViewport.isAnimating .folioCardSlot.isStageSlot {
+  will-change: transform, opacity;
+}
+
+/* Sculpted Brass Flanking Navigation Arrows on Desktop Stage (solid translucent paper, zero backdrop-filter) */
+.folioStageArrow {
+  position: absolute;
+  z-index: 120;
+  top: 256px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule-strong);
+  border-radius: 50%;
+  background: rgba(252, 248, 240, 0.96);
+  color: var(--ink-primary);
+  box-shadow:
+    0 2px 6px rgba(38, 27, 16, 0.08),
+    0 12px 26px -8px rgba(38, 27, 16, 0.16),
+    inset 0 1px 0 rgba(255, 253, 249, 0.92);
+  transition:
+    transform 140ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+.folioStageArrow.isPrev {
+  left: 6px;
+}
+
+.folioStageArrow.isNext {
+  right: 6px;
+}
+
+.folioStageArrow .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.folioStageArrow:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .folioStageArrow:hover:not(:disabled) {
+    border-color: var(--seal-vermilion);
+    background: #fffdf8;
+    color: var(--seal-vermilion);
+    transform: scale(1.03);
+  }
+}
+
+.folioStageArrow:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* Editorial Volume Index Dock below the 3D Stage (Pills + Integrated Counter) */
+.folioStageDock {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.folioStageDockTop {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.folioDockStepBtn {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule-strong);
+  border-radius: 50%;
+  background: var(--paper-elevated);
+  color: var(--ink-primary);
+  transition:
+    transform 100ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+.folioDockStepBtn:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+
+.folioDockStepBtn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+@media (min-width: 821px) and (min-height: 501px) {
+  .folioDockStepBtn {
+    display: none;
+  }
+}
+
+.folioDockRailGroup {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-pill);
+  background: var(--paper-recessed);
+}
+
+.folioVolumePills {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.folioVolumePills::-webkit-scrollbar {
+  display: none;
+}
+
+.folioVolumePill {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background-color 200ms var(--ease-out),
+    color 180ms var(--ease-out),
+    transform 100ms var(--ease-out);
+}
+
+.folioVolumePillNum {
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+.folioVolumePill.isActive {
+  background: var(--pill-accent, var(--atlas-pine));
+  color: #fffaf2;
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--pill-accent, #163b2d) 65%, transparent);
+}
+
+.folioVolumePill.isActive .folioVolumePillNum {
+  opacity: 0.92;
+}
+
+.folioVolumePill:active {
+  transform: scale(0.96);
+}
+
+.journeyCounter {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  margin-left: 4px;
+  padding: 0 11px 0 10px;
+  border-left: 1px solid var(--rule-hairline);
+  color: var(--ink-muted);
+  font-family: var(--editorial-latin);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.journeyCounter strong {
+  color: var(--ink-primary);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.journeyCounterSep {
+  opacity: 0.56;
+}
+
+/* Stage hint gently fades away after the user's first book-switching interaction */
+.folioStageHint {
+  color: var(--ink-muted);
+  font-family: var(--serif);
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  text-align: center;
+  opacity: 0.88;
+  max-height: 28px;
+  overflow: hidden;
+  transition:
+    opacity 360ms var(--ease-out),
+    transform 360ms var(--ease-out),
+    max-height 360ms var(--ease-out);
+}
+
+.folioStageHint.isDismissed {
+  opacity: 0;
+  transform: translateY(-4px);
+  max-height: 0;
+  pointer-events: none;
+}
+
+/* ---------- Zero-Overlap Desktop Grid Mode (Optional Toggle) ---------- */
 
 .journeyShelf {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 28px;
 }
 
 .journeyShelf[data-count="4"] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
+  gap: 28px;
 }
 
-.folioCardSlot {
+.folioCardSlot.isGridSlot {
+  min-width: 0;
   perspective: 1400px;
-  will-change: transform;
   transition: opacity 260ms var(--ease-out), filter 260ms var(--ease-out);
 }
 
 @media (hover: hover) {
-  .journeyShelf:has(.folioCardSlot:hover) .folioCardSlot:not(:hover) {
-    opacity: 0.84;
+  .journeyShelf:has(.folioCardSlot.isGridSlot:hover) .folioCardSlot.isGridSlot:not(:hover) {
+    opacity: 0.85;
     filter: saturate(0.88);
   }
 }
 
-/* ---------- Buttonless Collectible 3D Hardcover Book ---------- */
+/* ---------- Collectible 3D Hardcover Book Card ---------- */
 
 .folioCard {
   --trip-accent: var(--atlas-blue);
@@ -261,9 +1005,10 @@
   --glint-y: 35%;
   --paper-grain-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
   position: relative;
+  width: 100%;
   display: grid;
   aspect-ratio: 0.67;
-  min-height: 510px;
+  min-height: 0;
   border-radius: var(--radius-md);
   transform-style: preserve-3d;
   transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
@@ -275,11 +1020,27 @@
   transition: box-shadow 260ms var(--ease-out);
 }
 
+.folioCard.isCenterBook {
+  box-shadow:
+    4px 5px 0 rgba(214, 200, 174, 0.88),
+    6px 7px 0 rgba(124, 102, 74, 0.22),
+    0 24px 62px -18px rgba(32, 22, 14, 0.28),
+    0 4px 12px rgba(32, 22, 14, 0.1);
+}
+
 .folioCard[data-scheme="dark"] {
   box-shadow:
     3px 4px 0 rgba(56, 48, 38, 0.92),
     4px 5px 0 rgba(245, 203, 139, 0.16),
     var(--shadow-card);
+}
+
+.folioCard[data-scheme="dark"].isCenterBook {
+  box-shadow:
+    4px 5px 0 rgba(56, 48, 38, 0.94),
+    6px 7px 0 rgba(245, 203, 139, 0.18),
+    0 26px 68px -16px rgba(10, 10, 16, 0.44),
+    0 4px 14px rgba(10, 10, 16, 0.18);
 }
 
 .folioCard.isMorphSource {
@@ -302,18 +1063,12 @@
   }
 }
 
-.folioCard.isActiveFocus {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--trip-accent) 42%, transparent),
-    var(--shadow-card);
-}
-
 .folioCard:has(.folioCoverTrigger:focus-visible) {
   outline: 2px solid var(--seal-vermilion);
   outline-offset: 4px;
 }
 
-/* Layered 3D Cream Page-Block Stack along right rim (subtly visible at rest, fans deeper on hover!) */
+/* Layered 3D Cream Page-Block Stack along right rim (derived via CSS calc() from --abs-d!) */
 .folioPageEdges {
   position: absolute;
   z-index: 1;
@@ -340,12 +1095,21 @@
   box-shadow:
     inset 2px 0 5px rgba(34, 24, 14, 0.24),
     1px 0 0 rgba(124, 102, 74, 0.3);
-  transform: translate3d(3px, 0, -2px);
-  opacity: 0.78;
+  transform: translate3d(
+    clamp(0px, calc(3.5px + var(--swipe-mid-peak, 0) * 4.5px - var(--abs-d, 0) * 1.6px), 9px),
+    0,
+    -2px
+  );
+  opacity: 0.82;
+  transition: opacity 220ms var(--ease-out);
+  pointer-events: none;
+}
+
+.folioCardSlot.isGridSlot .folioPageEdges {
+  transform: translate3d(3.5px, 0, -2px);
   transition:
     transform var(--spring-glide-duration) var(--spring-glide),
     opacity 220ms var(--ease-out);
-  pointer-events: none;
 }
 
 .folioCard[data-scheme="dark"] .folioPageEdges {
@@ -366,7 +1130,7 @@
     );
 }
 
-/* Front Hardcover Board (embossed board rim, cotton paper grain, swings ajar on hover!) */
+/* Front Hardcover Board (embossed board rim, cotton paper grain, swings ajar on center hover!) */
 .folioBookCover {
   position: relative;
   z-index: 2;
@@ -387,7 +1151,22 @@
   transition: transform var(--spring-glide-duration) var(--spring-glide);
 }
 
-/* Subtle cotton-paper tooth texture across hardcover front stock */
+/* GPU-composited flank dimming scrim derived purely from --abs-d (avoids filter: brightness flattening!) */
+.folioBookCover::before {
+  content: "";
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  border-radius: inherit;
+  background: #14100c;
+  opacity: clamp(0, calc(var(--abs-d, 0) * var(--flank-dim-rate, 0.13)), var(--flank-dim-max, 0.34));
+  pointer-events: none;
+}
+
+.folioCardSlot.isGridSlot .folioBookCover::before {
+  opacity: 0;
+}
+
 .folioBookCover::after {
   content: "";
   position: absolute;
@@ -406,35 +1185,39 @@
 }
 
 @media (hover: hover) {
-  .folioCard:hover {
+  .folioCard.isCenterBook:hover {
     box-shadow:
-      6px 7px 0 rgba(214, 200, 174, 0.72),
-      14px 24px 56px rgba(32, 22, 14, 0.24),
+      6px 7px 0 rgba(214, 200, 174, 0.76),
+      14px 28px 62px rgba(32, 22, 14, 0.28),
       0 3px 10px rgba(32, 22, 14, 0.12);
   }
 
-  .folioCard[data-scheme="dark"]:hover {
+  .folioCard[data-scheme="dark"].isCenterBook:hover {
     box-shadow:
-      6px 7px 0 rgba(48, 42, 34, 0.85),
-      14px 24px 56px rgba(10, 10, 16, 0.36),
+      6px 7px 0 rgba(48, 42, 34, 0.88),
+      14px 28px 64px rgba(10, 10, 16, 0.42),
       0 3px 10px rgba(10, 10, 16, 0.16);
   }
 
-  .folioCard:hover .folioPageEdges {
+  .folioCard.isCenterBook:hover .folioPageEdges {
     opacity: 1;
-    transform: translate3d(9px, 0, -2px);
+    translate: 5px 0;
   }
 
-  .folioCard:hover .folioBookCover {
-    transform: rotateY(-7.2deg);
+  .folioCard.isCenterBook:hover .folioBookCover {
+    transform: rotateY(-8deg);
   }
 
-  .folioCard:hover .folioCoverImage {
-    transform: scale(1.03);
+  .folioCard.isCenterBook:hover .folioCoverImage {
+    scale: 1.03;
   }
 
-  .folioCard:hover .folioGlint {
+  .folioCard.isCenterBook:hover .folioGlint {
     opacity: 1;
+  }
+
+  .folioCard.isFlankBook:hover .folioBookCover {
+    transform: translateY(-4px);
   }
 
   .folioCard:hover .folioOpenHint,
@@ -444,8 +1227,8 @@
   }
 }
 
-.folioCard:active .folioBookCover {
-  transform: scale(0.98);
+.folioCard.isCenterBook:active .folioBookCover {
+  transform: scale(0.985);
   transition: transform 90ms var(--ease-out);
 }
 
@@ -461,6 +1244,7 @@
   outline: none;
 }
 
+/* Artwork parallax derived directly from --d via CSS calc() */
 .folioCoverImage {
   position: absolute;
   z-index: -3;
@@ -469,10 +1253,25 @@
   height: 100%;
   display: block;
   object-fit: cover;
-  transition: transform 560ms var(--ease-out);
+  scale: 1.02;
+  transform: translate3d(
+    clamp(-26px, calc(var(--d, 0) * var(--img-parallax-scale, -18px)), 26px),
+    0,
+    0
+  );
+  transition: scale 420ms var(--ease-out);
 }
 
-/* Extra-clean breathable scrim: >78% of bespoke cover artwork shines unimpeded */
+.folioCardSlot.isGridSlot .folioCoverImage {
+  transform: none;
+}
+
+.folioStageViewport.isAnimating .folioCoverImage,
+.folioStageViewport.isDragging .folioCoverImage {
+  transition: none;
+}
+
+/* Breathable scrim so bespoke cover artwork shines */
 .folioScrim {
   position: absolute;
   z-index: -2;
@@ -511,7 +1310,7 @@
     );
 }
 
-/* Sweeping diagonal paper / foil specular sheen on 3D hover */
+/* Cursor-driven radial specular sheen on center hover */
 .folioGlint {
   position: absolute;
   z-index: 3;
@@ -528,12 +1327,39 @@
   transition: opacity 240ms var(--ease-out);
 }
 
+/* Swipe-driven diagonal printed-paper specular sheen derived purely from --d and --abs-d */
+.folioSwipeSheen {
+  position: absolute;
+  z-index: 3;
+  inset: -12%;
+  pointer-events: none;
+  opacity: clamp(
+    0,
+    calc(max(0, calc(1 - var(--abs-d, 0) / 1.35)) * (0.06 + var(--swipe-mid-peak, 0) * 0.34)),
+    0.42
+  );
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    rgba(255, 252, 240, 0.05) 38%,
+    rgba(255, 252, 240, 0.44) 50%,
+    rgba(255, 252, 240, 0.05) 62%,
+    transparent 76%
+  );
+  transform: translate3d(clamp(-100%, calc(var(--d, 0) * 64%), 100%), 0, 0);
+  mix-blend-mode: soft-light;
+}
+
+.folioCardSlot.isGridSlot .folioSwipeSheen {
+  opacity: 0;
+}
+
 /* Woven Cloth Linen Hardcover Spine with Debossed Hinge Groove */
 .folioSpine {
   position: absolute;
   z-index: 4;
   inset: 0 auto 0 0;
-  width: 30px;
+  width: 28px;
   background:
     repeating-linear-gradient(
       0deg,
@@ -581,7 +1407,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  padding: 26px 18px 0 44px;
+  padding: 24px 16px 0 42px;
   pointer-events: none;
 }
 
@@ -603,7 +1429,7 @@
   padding: 2px 8px;
   border: 1px solid rgba(58, 45, 31, 0.24);
   border-radius: var(--radius-pill);
-  background: rgba(252, 248, 240, 0.88);
+  background: rgba(252, 248, 240, 0.9);
   color: var(--ink-primary);
   font-size: 12px;
   font-weight: 700;
@@ -612,7 +1438,7 @@
 
 .folioCard[data-scheme="dark"] .folioVolumeBadge {
   border-color: rgba(245, 203, 139, 0.42);
-  background: rgba(16, 16, 21, 0.78);
+  background: rgba(16, 16, 21, 0.84);
   color: #f5cb8b;
 }
 
@@ -621,7 +1447,7 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: var(--radius-xs);
-  background: color-mix(in srgb, var(--trip-accent) 16%, rgba(252, 248, 240, 0.88));
+  background: color-mix(in srgb, var(--trip-accent) 16%, rgba(252, 248, 240, 0.9));
   color: var(--ink-primary);
   font-family: var(--serif);
   font-size: 12px;
@@ -629,13 +1455,13 @@
 }
 
 .folioCard[data-scheme="dark"] .folioEditionPill {
-  background: rgba(182, 110, 56, 0.28);
+  background: rgba(182, 110, 56, 0.32);
   color: var(--cinema-ivory);
 }
 
 .folioSubtitle {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
   color: var(--trip-accent);
   font-family: var(--editorial-latin);
   font-size: 12px;
@@ -652,7 +1478,7 @@
   margin: 0;
   color: var(--ink-primary);
   font-family: var(--serif);
-  font-size: clamp(23px, 1.9vw, 31px);
+  font-size: clamp(22px, 1.85vw, 30px);
   line-height: 1.18;
   font-weight: 900;
   text-shadow: 0 1px 12px rgba(252, 248, 240, 0.85);
@@ -664,10 +1490,10 @@
 }
 
 .folioLocalSub {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   color: var(--ink-secondary);
   font-family: var(--serif);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -680,7 +1506,7 @@
   padding: 5px 4px;
   border: 1px solid var(--seal-vermilion);
   border-radius: 2px;
-  background: rgba(252, 248, 240, 0.8);
+  background: rgba(252, 248, 240, 0.86);
   color: var(--seal-vermilion);
   font-family: var(--serif);
   font-size: 12px;
@@ -692,15 +1518,15 @@
 
 .folioCard[data-scheme="dark"] .folioStamp {
   border-color: rgba(245, 203, 139, 0.72);
-  background: rgba(16, 16, 21, 0.72);
+  background: rgba(16, 16, 21, 0.8);
   color: #f5cb8b;
 }
 
-/* Ultra-clean Breathable Bottom Rim (Buttonless! Only date, route & slim bookmark tabs) */
+/* Breathable Bottom Rim */
 .folioFoot {
   position: relative;
   z-index: 7;
-  padding: 16px 16px 16px 42px;
+  padding: 14px 14px 14px 40px;
   color: var(--cinema-ivory);
   pointer-events: none;
 }
@@ -731,66 +1557,76 @@
   white-space: nowrap;
 }
 
+/* Solid dark ink hover hint badge (zero backdrop-filter over 3D book) */
 .folioOpenHint {
   position: absolute;
-  right: 16px;
+  right: 14px;
   bottom: calc(100% + 2px);
   padding: 4px 11px;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(251, 244, 230, 0.34);
-  background: rgba(16, 15, 14, 0.66);
+  background: rgba(20, 18, 16, 0.92);
   color: #fff6e8;
   font-family: var(--serif);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(10, 8, 6, 0.32);
   opacity: 0;
   transform: translateY(6px);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   transition: opacity 200ms var(--ease-out), transform 220ms var(--ease-out);
 }
 
 .folioRoute {
-  margin: 6px 0 11px;
+  margin: 6px 0 10px;
   color: rgba(251, 244, 230, 0.92);
-  font-size: 13.5px;
-  line-height: 1.48;
+  font-size: 13px;
+  line-height: 1.45;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-/* Compact Archival Bookmark Deep-Links tucked cleanly along bottom rim */
+/* Symmetrical Single-Row Archival Bookmark Deep-Links (translucent ink fill, zero backdrop-filter) */
 .folioDeepLinks {
   position: relative;
   z-index: 8;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding-top: 9px;
   border-top: 1px solid rgba(251, 244, 230, 0.18);
   pointer-events: auto;
 }
 
+.folioDeepLinks[data-count="1"] {
+  grid-template-columns: 1fr;
+}
+
+.folioDeepLinks[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .folioDeepLink {
-  flex: 1 1 auto;
-  min-height: 32px;
+  min-height: 36px;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 4px 8px;
-  border: 1px solid rgba(251, 244, 230, 0.14);
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid rgba(251, 244, 230, 0.24);
   border-radius: var(--radius-xs);
-  background: rgba(16, 15, 14, 0.42);
-  color: rgba(251, 244, 230, 0.9);
+  background: rgba(18, 16, 14, 0.78);
+  color: rgba(251, 244, 230, 0.95);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 240, 0.08);
   font-family: var(--serif);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  backdrop-filter: blur(8px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition:
     background-color 150ms var(--ease-out),
     border-color 150ms var(--ease-out),
@@ -801,12 +1637,18 @@
 .folioDeepLink .icon {
   width: 13px;
   height: 13px;
+  flex: 0 0 auto;
+}
+
+.folioDeepLink span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (hover: hover) {
   .folioDeepLink:hover {
-    border-color: rgba(251, 244, 230, 0.44);
-    background: color-mix(in srgb, var(--trip-accent) 78%, #101010 22%);
+    border-color: rgba(251, 244, 230, 0.48);
+    background: color-mix(in srgb, var(--trip-accent) 82%, #101010 18%);
     color: #ffffff;
   }
 }
@@ -855,7 +1697,7 @@
 
 .journeyEmptyState button {
   margin-top: 14px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 18px;
   border: 1px solid var(--seal-vermilion);
   border-radius: var(--radius-pill);
@@ -865,11 +1707,7 @@
   font-weight: 700;
 }
 
-.journeyCarouselMeta {
-  display: none;
-}
-
-/* ---------- Responsive Shelf & Mobile Snap Deck ---------- */
+/* ---------- Responsive Stage, Tablet Portrait & Mobile Landscape Breakpoints ---------- */
 
 @media (max-width: 1280px) {
   .journeyShelf[data-count="4"] {
@@ -877,111 +1715,257 @@
     gap: 24px;
   }
 
-  .folioCard {
-    min-height: 500px;
+  .folioStageViewport {
+    height: 528px;
+  }
+
+  .folioCardSlot.isStageSlot {
+    width: min(312px, 74vw);
   }
 }
 
 @media (max-width: 820px) {
-  .toolbarUtilities {
-    width: 100%;
-    flex-wrap: wrap;
+  .journeySection {
+    padding: 34px var(--gutter) 46px;
   }
 
-  .searchField {
-    flex: 1 1 180px;
-    width: auto;
+  .folioStageViewport {
+    height: clamp(414px, 53svh, 466px);
+    perspective: 1200px;
   }
 
-  .journeyShelf,
-  .journeyShelf[data-count="4"] {
-    width: calc(100% + var(--gutter) * 2);
-    margin-inline: calc(var(--gutter) * -1);
-    display: flex;
-    gap: 16px;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    padding: 8px var(--gutter) 22px;
-    scroll-padding-inline: var(--gutter);
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
+  .folioStageFloorShadow {
+    bottom: 8px;
+    width: min(306px, 78vw);
+    height: 36px;
   }
 
-  .journeyShelf::-webkit-scrollbar {
-    display: none;
-  }
-
-  .folioCardSlot {
-    flex: 0 0 min(84vw, 356px);
-    scroll-snap-align: center;
-    scroll-snap-stop: always;
+  .folioCardSlot.isStageSlot {
+    --img-parallax-scale: -14px;
+    --flank-dim-rate: 0.28;
+    --flank-dim-max: 0.48;
+    width: clamp(244px, 68vw, 286px);
   }
 
   .folioCard {
-    height: 492px;
-    min-height: 492px;
-    aspect-ratio: auto;
+    aspect-ratio: 0.65;
   }
 
   .folioOpenHint {
-    opacity: 0.9;
-    transform: translateY(0);
+    display: none;
   }
 
-  .journeyCarouselMeta {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 12px;
-    margin-top: 6px;
-    color: var(--ink-muted);
-    font-family: var(--serif);
+  .folioHead {
+    padding: 20px 14px 0 38px;
+  }
+
+  .folioSpine {
+    width: 24px;
+  }
+
+  .folioFoot {
+    padding: 12px 12px 12px 36px;
+  }
+
+  .folioDeepLink {
+    min-height: 38px;
+    padding: 4px 4px;
+    font-size: 12px;
+  }
+
+  .folioDeepLink .icon {
+    display: none;
+  }
+
+  .folioStageDock {
+    margin-top: 8px;
+    gap: 6px;
+  }
+
+  .folioVolumePill {
+    min-height: 36px;
+    padding: 0 11px;
     font-size: 13px;
-  }
-
-  .journeyDots {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .journeyDots button {
-    position: relative;
-    width: 28px;
-    height: 36px;
-    border: 0;
-    padding: 0;
-    background: transparent;
-  }
-
-  .journeyDots button::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--rule-strong);
-    transform: translate(-50%, -50%);
-    transition: width var(--spring-snap-duration) var(--spring-snap), background-color 160ms var(--ease-out);
-  }
-
-  .journeyDots button.isActive::before {
-    width: 22px;
-    background: var(--seal-vermilion);
   }
 
   .journeyCounter {
-    justify-self: end;
-    font-family: var(--editorial-latin);
-    font-variant-numeric: tabular-nums;
-    font-size: 13px;
+    padding: 0 9px 0 8px;
+    font-size: 12px;
   }
 
   .journeyCounter strong {
-    color: var(--ink-primary);
-    font-size: 19px;
+    font-size: 14px;
+  }
+}
+
+/* iPad Portrait (768x1024) — generous archival stage & centered bottom drawer */
+@media (min-width: 600px) and (max-width: 820px) {
+  .journeySection {
+    padding: 44px var(--gutter) 56px;
+  }
+
+  .folioStageViewport {
+    height: clamp(486px, 52svh, 544px);
+    perspective: 1450px;
+  }
+
+  .folioStageFloorShadow {
+    bottom: 12px;
+    width: min(366px, 56vw);
+    height: 44px;
+  }
+
+  .folioCardSlot.isStageSlot {
+    width: clamp(294px, 42vw, 330px);
+  }
+
+  .folioCard {
+    aspect-ratio: 0.67;
+  }
+
+  .filterDrawerSheet {
+    max-width: 560px;
+    border-left: 1px solid var(--rule-strong);
+    border-right: 1px solid var(--rule-strong);
+  }
+}
+
+@media (max-width: 400px) {
+  .folioCardSlot.isStageSlot {
+    width: min(256px, 71vw);
+  }
+
+  .folioVolumePillNum {
+    display: none;
+  }
+}
+
+/* Mobile Landscape (e.g. 844x390) — compact unclipped stage & scrollable drawer */
+@media (max-height: 500px) and (orientation: landscape) {
+  .journeySection {
+    padding: 20px var(--gutter) 26px;
+  }
+
+  .mobileFilterBar {
+    margin-bottom: 8px;
+  }
+
+  .folioStageShell {
+    padding-top: 2px;
+  }
+
+  .folioStageAmbient {
+    height: 240px;
+  }
+
+  .folioStageViewport {
+    height: clamp(238px, 64svh, 286px);
+    perspective: 1250px;
+  }
+
+  .folioStageFloorShadow {
+    bottom: 4px;
+    width: min(220px, 34vw);
+    height: 24px;
+  }
+
+  .folioCardSlot.isStageSlot {
+    --img-parallax-scale: -12px;
+    --flank-dim-rate: 0.28;
+    --flank-dim-max: 0.48;
+    width: clamp(158px, 39svh, 192px);
+  }
+
+  .folioCard {
+    aspect-ratio: 0.67;
+  }
+
+  .folioSpine {
+    width: 20px;
+  }
+
+  .folioHead {
+    padding: 12px 10px 0 30px;
+    gap: 6px;
+  }
+
+  .folioBadgesRow {
+    display: none;
+  }
+
+  .folioTitle {
+    font-size: 16px;
+    line-height: 1.16;
+  }
+
+  .folioLocalSub {
+    display: none;
+  }
+
+  .folioStamp {
+    padding: 3px 3px;
+    font-size: 12px;
+  }
+
+  .folioFoot {
+    padding: 8px 10px 8px 28px;
+  }
+
+  .folioMetaRow {
+    font-size: 12px;
+  }
+
+  .folioRoute {
+    margin: 4px 0 6px;
+    font-size: 12px;
+    -webkit-line-clamp: 1;
+  }
+
+  .folioDeepLinks {
+    padding-top: 6px;
+    gap: 4px;
+  }
+
+  .folioDeepLink {
+    min-height: 30px;
+    padding: 2px 4px;
+    font-size: 12px;
+  }
+
+  .folioDeepLink .icon {
+    display: none;
+  }
+
+  .folioOpenHint {
+    display: none;
+  }
+
+  .folioStageDock {
+    margin-top: 6px;
+    gap: 4px;
+  }
+
+  .folioDockStepBtn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .folioVolumePill {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+
+  .filterDrawerSheet {
+    max-width: 600px;
+    max-height: 88dvh;
+    border-left: 1px solid var(--rule-strong);
+    border-right: 1px solid var(--rule-strong);
+  }
+
+  .filterDrawerBody {
+    padding: 12px 18px 14px;
+    gap: 14px;
   }
 }
 
@@ -991,7 +1975,9 @@
   .folioPageEdges,
   .folioCoverImage,
   .filterPillSlider,
-  .journeyDots button::before {
+  .folioVolumePill,
+  .folioStageHint,
+  .folioStageFloorShadow {
     transition: opacity 120ms linear, background-color 120ms linear, border-color 120ms linear;
   }
 
@@ -1002,7 +1988,18 @@
     transform: none !important;
   }
 
+  .folioSwipeSheen {
+    display: none;
+  }
+
   .folioCard.isReturned {
+    animation: none;
+  }
+
+  .filterDrawerBackdrop,
+  .filterDrawerBackdrop.isClosing,
+  .filterDrawerSheet,
+  .filterDrawerBackdrop.isClosing .filterDrawerSheet {
     animation: none;
   }
 }

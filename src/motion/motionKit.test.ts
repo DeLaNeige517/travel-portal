@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyRubberBand,
   computeBookStageGeometry,
   computeClipPathInset,
   createGenerationGuard,
   feel,
+  getBookCoverBaseSize,
   getVisibleDisclosure,
   isRectInViewport,
   opacityOnlyKeyframes,
   sampleOrganicBookClose,
   sampleOrganicBookOpen,
   sampleQuadraticBezier,
+  sampleShelfCardPose,
   spring,
 } from './motionKit';
 
@@ -127,15 +130,49 @@ describe('motionKit physics & geometry helpers', () => {
     expect(s100.height).toBeCloseTo(900, 1);
     expect(s100.radius).toBe(0);
 
-    // Cover turns continuously from 0deg -> -168deg during growth
+    // Cover turns continuously from 0deg -> -168deg while trailing vellum flyleaf follows behind
     expect(s25.coverAngleDeg).toBeLessThan(-10);
     expect(s55.coverAngleDeg).toBeLessThan(s25.coverAngleDeg);
     expect(s85.coverAngleDeg).toBeLessThan(-150);
     expect(s100.coverAngleDeg).toBeCloseTo(-168, 1);
+    expect(Math.abs(s55.vellumAngleDeg)).toBeLessThan(Math.abs(s55.coverAngleDeg));
+    expect(s100.vellumOpacity).toBe(0);
+    expect(s100.frontispieceReveal).toBeCloseTo(1, 2);
 
     // Cast shadow lifts away as cover opens wide
     expect(s0.pageCastShadow).toBeGreaterThan(s55.pageCastShadow);
     expect(s100.pageCastShadow).toBe(0);
+  });
+
+  it('computes symmetric 3D arc-depth shelf poses and elastic edge rubber-banding', () => {
+    const center = sampleShelfCardPose(0, { isCompact: false, cardWidth: 326, stageWidth: 1320 });
+    const right = sampleShelfCardPose(1, { isCompact: false, cardWidth: 326, stageWidth: 1320 });
+    const left = sampleShelfCardPose(-1, { isCompact: false, cardWidth: 326, stageWidth: 1320 });
+    const far = sampleShelfCardPose(2, { isCompact: false, cardWidth: 326, stageWidth: 1320 });
+
+    expect(center.tx).toBe(0);
+    expect(center.scale).toBe(1);
+    expect(center.rotateY).toBe(0);
+    expect(center.zIndex).toBeGreaterThan(right.zIndex);
+
+    expect(right.tx).toBeGreaterThan(200);
+    expect(left.tx).toBeCloseTo(-right.tx, 3);
+    expect(right.rotateY).toBeLessThan(0);
+    expect(left.rotateY).toBeCloseTo(-right.rotateY, 3);
+    expect(right.scale).toBeLessThan(1);
+    expect(far.scale).toBeLessThan(right.scale);
+    expect(far.tz).toBeLessThan(right.tz);
+
+    const mobileRight = sampleShelfCardPose(1, { isCompact: true, cardWidth: 276, stageWidth: 390 });
+    expect(mobileRight.tx).toBeGreaterThan(150);
+    expect(mobileRight.tx).toBeLessThan(260);
+    expect(mobileRight.opacity).toBeGreaterThan(0.5);
+
+    expect(applyRubberBand(1.5, 0, 3)).toBe(1.5);
+    expect(applyRubberBand(-1, 0, 3)).toBeGreaterThan(-0.5);
+    expect(applyRubberBand(-1, 0, 3)).toBeLessThan(0);
+    expect(applyRubberBand(4, 0, 3)).toBeGreaterThan(3);
+    expect(applyRubberBand(4, 0, 3)).toBeLessThan(3.5);
   });
 
   it('samples continuous organic book-closing shrink coupled with cover sweep shut and landing cushion', () => {
@@ -159,5 +196,71 @@ describe('motionKit physics & geometry helpers', () => {
     expect(c100.width).toBeCloseTo(320, 1);
     expect(c100.coverAngleDeg).toBeCloseTo(0, 1);
     expect(c100.bookScale).toBeCloseTo(1, 3);
+  });
+
+  it('produces zero-reflow GPU compositor clip-path, isotropic cover scale, and spine fade-out', () => {
+    const geo = computeBookStageGeometry(
+      { left: 96, top: 260, right: 416, bottom: 780, width: 320, height: 520 },
+      1440,
+      900
+    );
+
+    // Base cover dimensions preserve portrait shelf card proportion and fall back for ultra-wide sources
+    expect(getBookCoverBaseSize(geo)).toEqual({ width: 320, height: 520 });
+    const wideGeo = computeBookStageGeometry(
+      { left: 100, top: 300, right: 700, bottom: 356, width: 600, height: 56 },
+      1440,
+      900
+    );
+    expect(getBookCoverBaseSize(wideGeo)).toEqual({
+      width: wideGeo.showcase.width,
+      height: wideGeo.showcase.height,
+    });
+
+    const s0 = sampleOrganicBookOpen(geo, 10, 0);
+    const s45 = sampleOrganicBookOpen(geo, 10, 0.45);
+    const s88 = sampleOrganicBookOpen(geo, 10, 0.88);
+    const s95 = sampleOrganicBookOpen(geo, 10, 0.95);
+    const s100 = sampleOrganicBookOpen(geo, 10, 1);
+
+    // Clip-path starts at exact card rect and opens to full-bleed viewport (0,0,0,0)
+    expect(s0.clipLeft).toBeCloseTo(96, 1);
+    expect(s0.clipTop).toBeCloseTo(260, 1);
+    expect(s0.clipRight).toBeCloseTo(1440 - 416, 1);
+    expect(s0.clipBottom).toBeCloseTo(900 - 780, 1);
+    expect(s100.clipTop).toBe(0);
+    expect(s100.clipRight).toBe(0);
+    expect(s100.clipBottom).toBe(0);
+    expect(s100.clipLeft).toBe(0);
+
+    // Hardcover uses isotropic scale (coverScaleX === coverScaleY) so cover text & art never squish
+    expect(s0.coverScaleX).toBeCloseTo(1, 3);
+    expect(s0.coverScaleY).toBeCloseTo(1, 3);
+    expect(s45.coverScaleX).toBeCloseTo(s45.coverScaleY, 5);
+    expect(s88.coverScaleX).toBeCloseTo(s88.coverScaleY, 5);
+    expect(s45.coverTx).toBeCloseTo(s45.left, 2);
+    expect(s45.coverTy).toBeCloseTo(s45.top, 2);
+
+    // Spine shadow grounds mid-flip spread and smoothly fades to 0 past p > 0.88 (zero grey bar at full screen)
+    expect(s45.spineShadowOpacity).toBeGreaterThan(0.9);
+    expect(s88.spineShadowOpacity).toBeGreaterThan(0.9);
+    expect(s95.spineShadowOpacity).toBeLessThan(0.5);
+    expect(s100.spineShadowOpacity).toBe(0);
+
+    // Vellum sheen sweeps across leaf & catches light near mid-turn
+    expect(s45.vellumGlintOpacity).toBeGreaterThan(0.2);
+    expect(s100.vellumSheenX).toBeGreaterThan(s0.vellumSheenX);
+
+    // Close transition begins clean (no grey spine bar flash) and returns cleanly to exact card rect
+    const c0 = sampleOrganicBookClose(geo, 10, 0);
+    const c50 = sampleOrganicBookClose(geo, 10, 0.5);
+    const c100 = sampleOrganicBookClose(geo, 10, 1);
+    expect(c0.spineShadowOpacity).toBe(0);
+    expect(c0.clipLeft).toBe(0);
+    expect(c50.coverScaleX).toBeCloseTo(c50.coverScaleY, 5);
+    expect(c100.clipLeft).toBeCloseTo(96, 1);
+    expect(c100.clipTop).toBeCloseTo(260, 1);
+    expect(c100.coverScaleX).toBeCloseTo(1, 3);
+    expect(c100.coverScaleY).toBeCloseTo(1, 3);
   });
 });

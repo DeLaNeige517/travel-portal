@@ -1,7 +1,9 @@
 /* ==========================================================================
-   Signature 3D Hardcover Book-Opening & Full-Bleed Portal Unfurl Theater
-   ~1040ms Savored Open (Lift -> 3D Cover Swing -> Illuminated Page Unfurl)
-   ~620ms Reverse Book-Close & Reshelf
+   Signature Dual-Leaf 3D Hardcover Book-Opening & Two-Page Illuminated Theater
+   - Zero-Reflow Pure GPU Compositing: clip-path + isotropic transform + opacity
+   - Staggered Iframe Mounting + Washi/Vellum Guard Flyleaf + Self-Drawing Arc
+   - Two-Page Desktop Spread (>= 860px) + Compact Mobile/Landscape Adaptation
+   - Conditional `will-change` only during opening/closing; zero backdrop-filter
    ========================================================================== */
 
 .tripTheaterRoot {
@@ -9,19 +11,23 @@
   z-index: 200;
   inset: 0;
   isolation: isolate;
+  overscroll-behavior: contain;
+  touch-action: none;
 }
 
-/* Archival darkroom scrim spotlighting the opening hardcover book */
+/* Archival darkroom scrim spotlighting the opening hardcover book (GPU opacity only) */
 .tripTheaterScrim {
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: rgba(15, 13, 12, 0.84);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: radial-gradient(
+    ellipse 86% 80% at 50% 48%,
+    rgba(20, 17, 15, 0.86) 0%,
+    rgba(11, 10, 9, 0.94) 100%
+  );
   opacity: 0;
   pointer-events: none;
-  transition: opacity 260ms var(--ease-out);
+  transition: opacity 240ms var(--ease-out);
 }
 
 .tripTheaterRoot[data-phase="opening"] .tripTheaterScrim,
@@ -31,7 +37,7 @@
 
 .tripTheaterRoot[data-phase="closing"] .tripTheaterScrim {
   opacity: 0;
-  transition: opacity 380ms var(--ease-exit);
+  transition: opacity 360ms var(--ease-exit);
 }
 
 /* Full-bleed Same-Origin Trip Iframe — matches destination surface to prevent white flash */
@@ -41,7 +47,7 @@
   inset: 0;
   background: var(--trip-surface, var(--paper-canvas));
   opacity: 0;
-  transition: opacity 320ms var(--ease-out);
+  transition: opacity 280ms var(--ease-out);
 }
 
 .tripTheaterRoot[data-frame-visible="true"] .tripStageFrameWrap {
@@ -50,7 +56,7 @@
 
 .tripTheaterRoot[data-phase="closing"] .tripStageFrameWrap {
   opacity: 0;
-  transition: opacity 140ms var(--ease-exit);
+  transition: opacity 130ms var(--ease-exit);
 }
 
 .tripStageFrame {
@@ -70,68 +76,178 @@
   perspective: 1850px;
   perspective-origin: 48% 48%;
   pointer-events: auto;
+  opacity: 1;
   transform: scale(1);
   transition:
-    opacity 380ms var(--ease-out),
-    transform 420ms var(--ease-out);
+    opacity 320ms var(--ease-out),
+    transform 360ms var(--ease-out);
+}
+
+.theaterBookStage[hidden] {
+  display: none;
 }
 
 .tripTheaterRoot[data-veil-visible="false"] .theaterBookStage {
   opacity: 0;
-  transform: scale(1.015);
+  transform: scale(1.016);
   pointer-events: none;
 }
 
+/* Fixed full-viewport 3D container: NEVER mutates left/top/width/height during rAF */
 .theaterBook3d {
-  --front-shade: 0;
-  --inside-shade: 0;
-  --page-cast-shadow: 0.7;
-  --page-edge-opacity: 1;
-  --paper-grain-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
-  position: absolute;
-  transform-style: preserve-3d;
-  transform-origin: center center;
-  border-radius: 10px;
-  will-change: left, top, width, height, transform, border-radius;
-}
-
-/* Illuminated Inner Title Page / Endpaper (300gsm archival cotton stock in destination palette!) */
-.bookInnerPage {
+  --washi-fiber-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%239b8668' stroke-linecap='round'%3E%3Cpath d='M6 18q18-5 34 2' stroke-width='0.65' opacity='0.28'/%3E%3Cpath d='M58 10q14 6 28-1' stroke-width='0.55' opacity='0.22'/%3E%3Cpath d='M92 26q12-4 22 5' stroke-width='0.6' opacity='0.24'/%3E%3Cpath d='M16 44q22 7 42-3' stroke-width='0.5' opacity='0.2'/%3E%3Cpath d='M68 48q18-6 38 4' stroke-width='0.65' opacity='0.26'/%3E%3Cpath d='M4 72q16 4 30-6' stroke-width='0.55' opacity='0.22'/%3E%3Cpath d='M44 76q24-8 46 3' stroke-width='0.6' opacity='0.25'/%3E%3Cpath d='M94 82q10 5 22-2' stroke-width='0.5' opacity='0.2'/%3E%3Cpath d='M22 104q20-5 38 4' stroke-width='0.6' opacity='0.24'/%3E%3Cpath d='M72 108q18 4 34-5' stroke-width='0.55' opacity='0.22'/%3E%3Cpath d='M36 28q5 12-2 24' stroke-width='0.45' opacity='0.18'/%3E%3Cpath d='M84 62q-4 14 3 26' stroke-width='0.45' opacity='0.18'/%3E%3C/g%3E%3C/svg%3E");
+  --washi-fiber-dark-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23e8c896' stroke-linecap='round'%3E%3Cpath d='M6 18q18-5 34 2' stroke-width='0.6' opacity='0.22'/%3E%3Cpath d='M58 10q14 6 28-1' stroke-width='0.5' opacity='0.18'/%3E%3Cpath d='M92 26q12-4 22 5' stroke-width='0.55' opacity='0.2'/%3E%3Cpath d='M16 44q22 7 42-3' stroke-width='0.5' opacity='0.16'/%3E%3Cpath d='M68 48q18-6 38 4' stroke-width='0.6' opacity='0.22'/%3E%3Cpath d='M4 72q16 4 30-6' stroke-width='0.5' opacity='0.18'/%3E%3Cpath d='M44 76q24-8 46 3' stroke-width='0.55' opacity='0.2'/%3E%3Cpath d='M94 82q10 5 22-2' stroke-width='0.45' opacity='0.16'/%3E%3Cpath d='M22 104q20-5 38 4' stroke-width='0.55' opacity='0.2'/%3E%3Cpath d='M72 108q18 4 34-5' stroke-width='0.5' opacity='0.18'/%3E%3C/g%3E%3C/svg%3E");
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: center center;
+}
+
+/* Promote compositor layers strictly during active opening/closing transitions */
+.tripTheaterRoot[data-phase="opening"] .theaterBook3d,
+.tripTheaterRoot[data-phase="closing"] .theaterBook3d {
+  will-change: transform;
+}
+
+.tripTheaterRoot[data-phase="opening"] .bookInnerPage,
+.tripTheaterRoot[data-phase="closing"] .bookInnerPage {
+  will-change: clip-path;
+}
+
+.tripTheaterRoot[data-phase="opening"] .bookFrontLeaf,
+.tripTheaterRoot[data-phase="closing"] .bookFrontLeaf {
+  will-change: transform;
+}
+
+.tripTheaterRoot[data-phase="opening"] .bookVellumLeaf,
+.tripTheaterRoot[data-phase="closing"] .bookVellumLeaf {
+  will-change: transform, opacity;
+}
+
+.tripTheaterRoot[data-phase="opening"] .bookDropShadow,
+.tripTheaterRoot[data-phase="closing"] .bookDropShadow {
+  will-change: transform, opacity;
+}
+
+/* Quarter-resolution GPU elevation shadow scaled 4x on GPU (16x lighter first-frame raster!) */
+.bookDropShadow {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: 25%;
+  height: 25%;
+  border-radius: 3px;
+  background: rgba(12, 9, 6, 0.14);
+  box-shadow:
+    0 7px 18px rgba(10, 8, 6, 0.64),
+    0 2px 7px rgba(10, 8, 6, 0.38);
+  transform-origin: 0 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* ---------- Illuminated Frontispiece / 扉页 (Fixed Full-Viewport Layout, GPU clip-path) ---------- */
+
+.bookInnerPage {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: inherit;
   background: var(--trip-surface, var(--paper-elevated));
   color: var(--trip-ink, var(--ink-primary));
+  cursor: pointer;
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--trip-ink, #1a1815) 14%, transparent),
-    inset 0 1px 0 rgba(255, 252, 244, 0.55);
+    inset 0 1px 0 rgba(255, 252, 244, 0.52);
 }
 
-/* Subtle cotton rag paper tooth texture over illuminated inner title page */
+/* Pure CSS atmospheric radial wash (zero blur filter rasterization overhead!) */
+.bookInnerAmbientWash {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 64% 58% at 28% 42%,
+      color-mix(in srgb, var(--trip-accent, #1c4b66) 11%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 72% 66% at 76% 58%,
+      color-mix(in srgb, var(--trip-accent, #1c4b66) 7%, transparent) 0%,
+      transparent 74%
+    );
+  pointer-events: none;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookInnerAmbientWash {
+  background:
+    radial-gradient(
+      ellipse 64% 58% at 28% 42%,
+      color-mix(in srgb, var(--trip-accent, #c98b4b) 16%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 72% 66% at 76% 58%,
+      rgba(245, 203, 139, 0.06) 0%,
+      transparent 74%
+    );
+}
+
+/* Subtle pure-CSS cotton rag paper weave (zero feTurbulence / zero mix-blend-mode!) */
 .bookInnerPage::after {
   content: "";
   position: absolute;
   z-index: 1;
   inset: 0;
-  background-image: var(--paper-grain-svg);
-  background-size: 180px 180px;
-  opacity: 0.075;
-  mix-blend-mode: multiply;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(58, 45, 31, 0.018) 0px,
+      rgba(58, 45, 31, 0.018) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(58, 45, 31, 0.014) 0px,
+      rgba(58, 45, 31, 0.014) 1px,
+      transparent 1px,
+      transparent 5px
+    );
   pointer-events: none;
 }
 
 .tripTheaterRoot[data-scheme="dark"] .bookInnerPage::after {
-  opacity: 0.085;
-  mix-blend-mode: soft-light;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 244, 224, 0.022) 0px,
+      rgba(255, 244, 224, 0.022) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 244, 224, 0.016) 0px,
+      rgba(255, 244, 224, 0.016) 1px,
+      transparent 1px,
+      transparent 5px
+    );
 }
 
 .bookInnerFrame {
   position: absolute;
-  inset: clamp(16px, 3vw, 40px);
-  border: 1px solid color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 34%, transparent);
+  z-index: 2;
+  inset: clamp(14px, 2.4vw, 32px);
+  border: 1px solid color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 32%, transparent);
   border-radius: 3px;
   pointer-events: none;
 }
@@ -139,54 +255,414 @@
 .bookInnerFrame::after {
   content: "";
   position: absolute;
-  inset: 5px;
+  inset: 6px;
   border: 1px solid color-mix(in srgb, var(--trip-ink, #1a1815) 10%, transparent);
   border-radius: 2px;
 }
 
+/* Engraved archival corner registration brackets */
+.bookCorner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 68%, transparent);
+  border-style: solid;
+}
+
+.bookCornerTL {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+
+.bookCornerTR {
+  top: -1px;
+  right: -1px;
+  border-width: 2px 2px 0 0;
+}
+
+.bookCornerBL {
+  bottom: -1px;
+  left: -1px;
+  border-width: 0 0 2px 2px;
+}
+
+.bookCornerBR {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 2px 2px 0;
+}
+
+/* Subtle vertical center gutter fold for Desktop Two-Page Spread (fades out at full-bleed) */
+.bookSpreadGutter {
+  position: absolute;
+  z-index: 2;
+  top: clamp(20px, 3vw, 38px);
+  bottom: clamp(20px, 3vw, 38px);
+  left: 50%;
+  width: 48px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(28, 20, 12, 0.06) 38%,
+    rgba(28, 20, 12, 0.13) 50%,
+    rgba(255, 250, 240, 0.14) 55%,
+    rgba(28, 20, 12, 0.04) 68%,
+    transparent 100%
+  );
+  pointer-events: none;
+  opacity: 0;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookSpreadGutter {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.24) 38%,
+    rgba(0, 0, 0, 0.44) 50%,
+    rgba(245, 203, 139, 0.08) 55%,
+    rgba(0, 0, 0, 0.18) 68%,
+    transparent 100%
+  );
+}
+
+/* Left binding spine shadow tracks clipLeft via GPU translate3d and fades cleanly to 0 past p > 0.88 */
 .bookInnerSpineShadow {
   position: absolute;
+  z-index: 2;
   inset: 0 auto 0 0;
   width: 44px;
   background: linear-gradient(90deg, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.05) 45%, transparent);
   pointer-events: none;
+  opacity: 0;
 }
 
 /* Dynamic cast shadow swept cleanly off the illuminated page as the cover opens */
 .bookPageCastShadow {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   inset: 0;
   pointer-events: none;
-  opacity: var(--page-cast-shadow, 0);
+  opacity: 0;
   background: linear-gradient(
     90deg,
-    rgba(10, 8, 6, 0.44) 0%,
-    rgba(10, 8, 6, 0.22) 34%,
+    rgba(10, 8, 6, 0.42) 0%,
+    rgba(10, 8, 6, 0.2) 34%,
     rgba(10, 8, 6, 0.05) 68%,
     transparent 100%
   );
 }
 
+/* ---------- Two-Page Spread Content Layout (>= 860px) ---------- */
+
 .bookInnerBody {
   position: relative;
-  z-index: 2;
-  max-width: min(560px, 82%);
-  padding: 24px;
-  text-align: center;
-  transform: scale(var(--inner-body-scale, 1));
-  will-change: transform;
+  z-index: 3;
+  width: min(1120px, 88%);
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 76px);
+  padding: clamp(24px, 3.4vw, 44px) clamp(20px, 3vw, 40px);
+  transform-origin: center center;
+}
+
+.bookSpreadLeft {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  min-width: 0;
+}
+
+.bookSpreadRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/* Framed Panorama Plate on Left Page */
+.bookInnerPlate {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--trip-ink, #1a1815) 18%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--trip-accent, #1c4b66) 12%, var(--trip-surface, #f6efe1));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--trip-surface, #f6efe1) 76%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--trip-ink, #1a1815) 10%, transparent),
+    0 18px 42px -18px rgba(16, 12, 8, 0.34);
+}
+
+.bookInnerPlateImg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.bookInnerPlateVignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(14, 12, 10, 0.14) 0%, transparent 28%, rgba(14, 12, 10, 0.68) 100%),
+    radial-gradient(ellipse at center, transparent 58%, rgba(14, 12, 10, 0.24) 100%);
+  pointer-events: none;
+}
+
+.bookInnerPlateMeta {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  color: #fff6e8;
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72);
+}
+
+.bookInnerPlateIndex {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bookInnerRevisitPill {
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 246, 232, 0.45);
+  border-radius: var(--radius-pill);
+  background: rgba(18, 15, 12, 0.56);
+  color: #fff6e8;
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.bookInnerPlateDates {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Engraved Self-Drawing Cartographic Route Arc beneath Left Plate */
+.bookRouteChart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 12px;
+  border: 1px solid color-mix(in srgb, var(--trip-ink, #1a1815) 12%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--trip-ink, #1a1815) 3.5%, transparent);
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookRouteChart {
+  border-color: rgba(245, 203, 139, 0.18);
+  background: rgba(255, 248, 236, 0.035);
+}
+
+.bookRouteSvg {
+  width: 100%;
+  height: 46px;
+  display: block;
+  overflow: visible;
+}
+
+.bookRouteBaseline {
+  stroke: color-mix(in srgb, var(--trip-ink, #1a1815) 16%, transparent);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 4;
+}
+
+.bookRouteTrack {
+  stroke: color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 24%, transparent);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 4;
+  stroke-linecap: round;
+}
+
+.bookRouteArcPath {
+  stroke: var(--trip-accent, var(--seal-vermilion));
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookRouteArcPath {
+  stroke: #e9b36f;
+}
+
+.tripTheaterRoot[data-phase="opening"] .bookRouteArcPath {
+  stroke-dashoffset: 100;
+  animation: bookRouteDraw 640ms var(--ease-out) 210ms forwards;
+}
+
+@keyframes bookRouteDraw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.bookRouteNode {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tripTheaterRoot[data-phase="opening"] .bookRouteNode {
+  opacity: 0;
+  transform: scale(0.5);
+  animation: bookNodePop 280ms var(--ease-out) calc(220ms + var(--node-idx, 0) * 78ms) forwards;
+}
+
+@keyframes bookNodePop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.bookRouteNodeHalo {
+  fill: none;
+  stroke: color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 44%, transparent);
+  stroke-width: 1;
+}
+
+.bookRouteNodeDot {
+  fill: var(--trip-surface, #f6efe1);
+  stroke: var(--trip-accent, var(--seal-vermilion));
+  stroke-width: 1.6;
+}
+
+.bookRouteNodeDot.isEndpoint {
+  fill: var(--trip-accent, var(--seal-vermilion));
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookRouteNodeHalo {
+  stroke: rgba(233, 179, 111, 0.5);
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookRouteNodeDot {
+  fill: #14141b;
+  stroke: #e9b36f;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookRouteNodeDot.isEndpoint {
+  fill: #e9b36f;
+}
+
+.bookRouteMetaBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: color-mix(in srgb, var(--trip-ink, #1a1815) 74%, transparent);
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.bookRouteGeo {
+  white-space: nowrap;
+}
+
+.bookRouteTelemetry {
+  font-family: var(--serif);
+  white-space: nowrap;
+}
+
+/* ---------- Right Spread Editorial Column ---------- */
+
+.bookInnerEditorial {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.bookInnerMetaRow {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.bookInnerSeal {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--seal-vermilion);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--seal-vermilion) 8%, transparent);
+  color: var(--seal-vermilion);
+  font-family: var(--serif);
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.tripTheaterRoot[data-phase="opening"] .bookInnerSeal {
+  opacity: 0;
+  transform: scale(1.26) rotate(-5deg);
+  animation: bookSealStamp 340ms var(--ease-out) 240ms forwards;
+}
+
+@keyframes bookSealStamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.26) rotate(-5deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.96) rotate(0.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookInnerSeal {
+  border-color: #e9b36f;
+  background: rgba(233, 179, 111, 0.1);
+  color: #f5cb8b;
 }
 
 .bookInnerKicker {
-  display: inline-block;
-  margin-bottom: 12px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   color: var(--trip-accent, var(--seal-vermilion));
-  font-family: var(--editorial-latin);
-  font-size: 12.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.12em;
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
 }
 
 .tripTheaterRoot[data-scheme="dark"] .bookInnerKicker {
@@ -196,35 +672,59 @@
 .bookInnerBody h2 {
   margin: 0;
   font-family: var(--serif);
-  font-size: clamp(28px, 4vw, 48px);
-  line-height: 1.16;
+  font-size: clamp(28px, 3.2vw, 44px);
+  line-height: 1.18;
   font-weight: 900;
   color: var(--trip-ink, var(--ink-primary));
+  text-wrap: balance;
 }
 
 .bookInnerSubtitle {
-  margin: 10px 0 0;
-  color: color-mix(in srgb, var(--trip-ink, #1a1815) 70%, transparent);
+  margin: 8px 0 0;
+  color: color-mix(in srgb, var(--trip-ink, #1a1815) 72%, transparent);
   font-family: var(--editorial-latin);
-  font-size: clamp(15px, 1.8vw, 20px);
+  font-size: clamp(14.5px, 1.5vw, 19px);
   font-style: italic;
 }
 
+.bookInnerRuleRow {
+  width: min(220px, 76%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 16px;
+}
+
 .bookInnerInkRule {
-  display: block;
-  width: 112px;
-  height: 2px;
-  margin: 22px auto 18px;
+  flex: 1 1 auto;
+  height: 1.5px;
   border-radius: 2px;
-  background: var(--trip-accent, var(--seal-vermilion));
+  background: color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 62%, transparent);
   transform-origin: left center;
-  animation: bookInkStroke 760ms var(--ease-out) both;
+}
+
+.tripTheaterRoot[data-phase="opening"] .bookInnerInkRule {
+  transform: scaleX(0);
+  opacity: 0.25;
+  animation: bookInkStroke 540ms var(--ease-out) 260ms forwards;
+}
+
+.bookInnerDiamond {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  transform: rotate(45deg);
+  background: var(--trip-accent, var(--seal-vermilion));
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookInnerDiamond {
+  background: #f5cb8b;
 }
 
 @keyframes bookInkStroke {
   from {
     transform: scaleX(0);
-    opacity: 0.3;
+    opacity: 0.25;
   }
   to {
     transform: scaleX(1);
@@ -232,51 +732,147 @@
   }
 }
 
+.bookInnerStops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 6px;
+  max-width: 100%;
+}
+
+.bookInnerStopChip {
+  padding: 4px 11px;
+  border: 1px solid color-mix(in srgb, var(--trip-ink, #1a1815) 16%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--trip-ink, #1a1815) 4.5%, transparent);
+  color: color-mix(in srgb, var(--trip-ink, #1a1815) 88%, transparent);
+  font-family: var(--serif);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookInnerStopChip {
+  border-color: rgba(245, 203, 139, 0.24);
+  background: rgba(255, 248, 236, 0.06);
+  color: rgba(251, 242, 227, 0.92);
+}
+
+.bookInnerStopArrow {
+  color: color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 72%, transparent);
+  font-size: 12px;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookInnerStopArrow {
+  color: rgba(245, 203, 139, 0.78);
+}
+
+.tripTheaterRoot[data-phase="opening"] .bookInnerStopChip,
+.tripTheaterRoot[data-phase="opening"] .bookInnerStopArrow {
+  opacity: 0;
+  transform: translate3d(0, 7px, 0);
+  animation: bookStopReveal 320ms var(--ease-out) calc(290ms + var(--stop-idx, 0) * 44ms) forwards;
+}
+
+@keyframes bookStopReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 .bookInnerRoute {
   margin: 0;
-  color: color-mix(in srgb, var(--trip-ink, #1a1815) 76%, transparent);
+  color: color-mix(in srgb, var(--trip-ink, #1a1815) 78%, transparent);
   font-family: var(--serif);
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
 .bookInnerNote {
   display: inline-block;
-  margin-top: 14px;
+  margin-top: 12px;
   padding: 3px 10px;
   border: 1px solid color-mix(in srgb, var(--trip-ink, #1a1815) 20%, transparent);
   border-radius: var(--radius-xs);
   font-size: 12px;
-  opacity: 0.82;
+  opacity: 0.84;
 }
 
-.bookInnerLoading {
+.bookInnerEnterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.bookInnerEnterBtn {
+  min-height: 42px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 18px;
-  padding: 6px 14px;
-  border: 1px solid color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 42%, transparent);
+  padding: 0 20px;
+  border: 1px solid color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 60%, transparent);
   border-radius: var(--radius-pill);
+  background: var(--trip-accent, var(--seal-vermilion));
+  color: #fffaf2;
   font-family: var(--serif);
-  font-size: 13px;
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--trip-accent, #1a1815) 72%, transparent);
+  transition: transform 110ms var(--ease-out), opacity 180ms var(--ease-out);
 }
 
-/* Rich 3D Layered Cream Page-Block Stack along Right & Bottom Edges */
+.tripTheaterRoot[data-scheme="dark"] .bookInnerEnterBtn {
+  border-color: rgba(245, 203, 139, 0.72);
+  background: #e5b06e;
+  color: #15120e;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.65);
+}
+
+.bookInnerEnterBtn .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.bookInnerEnterBtn:active {
+  transform: scale(0.96);
+}
+
+.bookInnerDirectLink {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--trip-ink, #1a1815) 28%, transparent);
+  border-radius: var(--radius-pill);
+  color: var(--trip-ink, var(--ink-primary));
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---------- 3D Layered Cream Page-Block Stack (Pure GPU Transform) ---------- */
+
 .bookRightPageThickness {
   position: absolute;
-  top: 4px;
-  right: -10px;
-  bottom: 4px;
+  z-index: 3;
+  top: 0;
+  left: 0;
   width: 10px;
+  height: 100%;
   border-radius: 0 3px 3px 0;
   background:
     linear-gradient(
       180deg,
-      rgba(42, 30, 18, 0.24) 0%,
+      rgba(42, 30, 18, 0.22) 0%,
       transparent 10%,
       transparent 90%,
-      rgba(42, 30, 18, 0.28) 100%
+      rgba(42, 30, 18, 0.26) 100%
     ),
     repeating-linear-gradient(
       90deg,
@@ -288,19 +884,19 @@
   box-shadow:
     inset 2px 0 3px rgba(42, 30, 18, 0.22),
     1px 0 0 rgba(124, 102, 74, 0.34);
-  transform: translateZ(-3px);
-  opacity: var(--page-edge-opacity, 1);
+  transform-origin: 0 0;
   pointer-events: none;
+  opacity: 0;
 }
 
 .tripTheaterRoot[data-scheme="dark"] .bookRightPageThickness {
   background:
     linear-gradient(
       180deg,
-      rgba(0, 0, 0, 0.36) 0%,
+      rgba(0, 0, 0, 0.34) 0%,
       transparent 12%,
       transparent 88%,
-      rgba(0, 0, 0, 0.4) 100%
+      rgba(0, 0, 0, 0.38) 100%
     ),
     repeating-linear-gradient(
       90deg,
@@ -313,9 +909,10 @@
 
 .bookBottomPageThickness {
   position: absolute;
-  right: -7px;
-  bottom: -6px;
-  left: 26px;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 100%;
   height: 6px;
   border-radius: 0 0 3px 2px;
   background: repeating-linear-gradient(
@@ -326,24 +923,175 @@
     #cbbba0 2.2px
   );
   box-shadow: inset 0 1px 2px rgba(42, 30, 18, 0.24);
-  transform: translateZ(-4px);
-  opacity: var(--page-edge-opacity, 1);
+  transform-origin: 0 0;
   pointer-events: none;
+  opacity: 0;
 }
 
-/* 3D Swinging Front Cover Leaf — Solid 4mm Hardcover Board Slab (NEVER put `opacity` in will-change!) */
-.bookFrontLeaf {
+/* ---------- Warm Translucent Washi / Tracing-Paper Guard Flyleaf ---------- */
+
+.bookVellumLeaf {
   position: absolute;
   z-index: 4;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 251, 242, 0.56);
+  border-left: 0;
+  background:
+    radial-gradient(
+      ellipse 80% 70% at 62% 38%,
+      rgba(255, 253, 247, 0.58) 0%,
+      rgba(250, 244, 231, 0.34) 52%,
+      rgba(244, 236, 220, 0.52) 100%
+    ),
+    linear-gradient(
+      104deg,
+      rgba(248, 241, 227, 0.58) 0%,
+      rgba(253, 249, 240, 0.36) 44%,
+      rgba(255, 253, 248, 0.52) 100%
+    );
+  box-shadow:
+    inset 18px 0 28px rgba(48, 36, 22, 0.1),
+    inset -2px 0 0 rgba(255, 253, 248, 0.65),
+    6px 10px 24px rgba(18, 13, 8, 0.14);
+  transform-origin: 0 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookVellumLeaf {
+  border-color: rgba(245, 203, 139, 0.24);
+  background:
+    radial-gradient(
+      ellipse 80% 70% at 60% 38%,
+      rgba(52, 46, 56, 0.5) 0%,
+      rgba(30, 28, 36, 0.32) 55%,
+      rgba(42, 37, 46, 0.52) 100%
+    ),
+    linear-gradient(
+      104deg,
+      rgba(34, 31, 40, 0.56) 0%,
+      rgba(26, 24, 32, 0.34) 48%,
+      rgba(44, 39, 48, 0.54) 100%
+    );
+  box-shadow:
+    inset 18px 0 28px rgba(0, 0, 0, 0.28),
+    inset -1.5px 0 0 rgba(245, 203, 139, 0.24),
+    8px 12px 26px rgba(0, 0, 0, 0.34);
+}
+
+/* Pure vector handmade washi mulberry fibers + subtle cross-laid weave (zero feTurbulence!) */
+.bookVellumTexture {
+  position: absolute;
   inset: 0;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-  border-radius: inherit;
-  will-change: transform;
+  background-image:
+    var(--washi-fiber-svg),
+    repeating-linear-gradient(
+      92deg,
+      rgba(130, 108, 78, 0.032) 0px,
+      rgba(130, 108, 78, 0.032) 1px,
+      transparent 1px,
+      transparent 6px
+    );
+  background-size: 120px 120px, 6px 6px;
   pointer-events: none;
 }
 
-/* Real 4mm 3D Hardcover Fore-Edge, Top & Bottom Board Strips connecting Front & Inside faces */
+.tripTheaterRoot[data-scheme="dark"] .bookVellumTexture {
+  background-image:
+    var(--washi-fiber-dark-svg),
+    repeating-linear-gradient(
+      92deg,
+      rgba(245, 203, 139, 0.035) 0px,
+      rgba(245, 203, 139, 0.035) 1px,
+      transparent 1px,
+      transparent 6px
+    );
+}
+
+/* Grazing oblique specular highlight coupled to vellum turn angle */
+.bookVellumSheen {
+  position: absolute;
+  inset: -10% -35%;
+  background: linear-gradient(
+    112deg,
+    transparent 26%,
+    rgba(255, 254, 250, 0.58) 47%,
+    rgba(255, 248, 232, 0.34) 54%,
+    transparent 72%
+  );
+  pointer-events: none;
+  opacity: 0;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookVellumSheen {
+  background: linear-gradient(
+    112deg,
+    transparent 26%,
+    rgba(245, 203, 139, 0.28) 48%,
+    rgba(255, 246, 224, 0.16) 54%,
+    transparent 72%
+  );
+}
+
+/* Translucent paper deckled fore-edge rim catching overhead light */
+.bookVellumEdge {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 14px;
+  background: linear-gradient(
+    270deg,
+    rgba(255, 253, 248, 0.52) 0%,
+    rgba(255, 251, 242, 0.14) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookVellumEdge {
+  background: linear-gradient(
+    270deg,
+    rgba(245, 203, 139, 0.2) 0%,
+    rgba(245, 203, 139, 0.05) 55%,
+    transparent 100%
+  );
+}
+
+.bookVellumMark {
+  position: relative;
+  z-index: 1;
+  width: 72px;
+  height: 72px;
+  color: color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 46%, transparent);
+  opacity: 0.52;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookVellumMark {
+  color: rgba(245, 203, 139, 0.44);
+}
+
+.bookVellumMark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---------- 3D Swinging Front Hardcover Leaf (Rigid 4mm Board Slab, Isotropic Scale) ---------- */
+
+.bookFrontLeaf {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transform-style: preserve-3d;
+  border-radius: 10px;
+  pointer-events: none;
+}
+
 .bookFrontEdgeFore {
   position: absolute;
   top: 2px;
@@ -353,14 +1101,26 @@
   transform-origin: center center;
   transform: rotateY(90deg);
   background:
-    linear-gradient(180deg, rgba(255, 252, 244, 0.32), transparent 16%, transparent 84%, rgba(28, 20, 12, 0.36)),
+    linear-gradient(
+      180deg,
+      rgba(255, 252, 244, 0.32),
+      transparent 16%,
+      transparent 84%,
+      rgba(28, 20, 12, 0.36)
+    ),
     linear-gradient(90deg, #c2b399 0%, #ede3cf 46%, #d9cbb2 78%, #ad9c80 100%);
   box-shadow: inset 0 0 0 0.5px rgba(58, 45, 31, 0.28);
 }
 
 .tripTheaterRoot[data-scheme="dark"] .bookFrontEdgeFore {
   background:
-    linear-gradient(180deg, rgba(245, 203, 139, 0.26), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.48)),
+    linear-gradient(
+      180deg,
+      rgba(245, 203, 139, 0.26),
+      transparent 18%,
+      transparent 82%,
+      rgba(0, 0, 0, 0.48)
+    ),
     linear-gradient(90deg, #1b1a23 0%, #564532 48%, #2e2934 80%, #121218 100%);
   box-shadow: inset 0 0 0 0.5px rgba(245, 203, 139, 0.28);
 }
@@ -410,22 +1170,45 @@
     10px 14px 36px rgba(10, 8, 6, 0.36);
 }
 
-/* Tactile fine cotton-paper stock tooth on the swinging hardcover front face */
 .bookFrontFace::after {
   content: "";
   position: absolute;
   z-index: 3;
   inset: 0;
-  background-image: var(--paper-grain-svg);
-  background-size: 180px 180px;
-  opacity: 0.085;
-  mix-blend-mode: multiply;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(58, 45, 31, 0.024) 0px,
+      rgba(58, 45, 31, 0.024) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(58, 45, 31, 0.018) 0px,
+      rgba(58, 45, 31, 0.018) 1px,
+      transparent 1px,
+      transparent 4px
+    );
   pointer-events: none;
 }
 
 .tripTheaterRoot[data-scheme="dark"] .bookFrontFace::after {
-  opacity: 0.09;
-  mix-blend-mode: soft-light;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 244, 224, 0.026) 0px,
+      rgba(255, 244, 224, 0.026) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 244, 224, 0.02) 0px,
+      rgba(255, 244, 224, 0.02) 1px,
+      transparent 1px,
+      transparent 4px
+    );
 }
 
 .bookFrontCoverImg {
@@ -440,17 +1223,26 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(252, 248, 240, 0.84) 0%, rgba(252, 248, 240, 0.34) 24%, transparent 44%),
+    linear-gradient(
+      180deg,
+      rgba(252, 248, 240, 0.84) 0%,
+      rgba(252, 248, 240, 0.34) 24%,
+      transparent 44%
+    ),
     linear-gradient(0deg, rgba(18, 16, 14, 0.72) 0%, transparent 40%);
 }
 
 .tripTheaterRoot[data-scheme="dark"] .bookFrontScrim {
   background:
-    linear-gradient(180deg, rgba(13, 14, 20, 0.82) 0%, rgba(13, 14, 20, 0.32) 26%, transparent 46%),
+    linear-gradient(
+      180deg,
+      rgba(13, 14, 20, 0.82) 0%,
+      rgba(13, 14, 20, 0.32) 26%,
+      transparent 46%
+    ),
     linear-gradient(0deg, rgba(12, 12, 17, 0.78) 0%, transparent 42%);
 }
 
-/* Woven Cloth Linen Spine with Debossed Hinge Groove & Raised Bevel */
 .bookFrontSpine {
   position: absolute;
   z-index: 2;
@@ -491,7 +1283,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  padding: 26px 18px 0 46px;
+  padding: 24px 16px 0 44px;
 }
 
 .bookFrontSubtitle {
@@ -512,7 +1304,7 @@
   display: block;
   color: var(--ink-primary);
   font-family: var(--serif);
-  font-size: clamp(22px, 2.2vw, 32px);
+  font-size: clamp(21px, 2vw, 29px);
   line-height: 1.18;
   font-weight: 900;
 }
@@ -526,7 +1318,7 @@
   padding: 5px 4px;
   border: 1px solid var(--seal-vermilion);
   border-radius: 2px;
-  background: rgba(252, 248, 240, 0.8);
+  background: rgba(252, 248, 240, 0.86);
   color: var(--seal-vermilion);
   font-family: var(--serif);
   font-size: 12px;
@@ -536,15 +1328,16 @@
 
 .tripTheaterRoot[data-scheme="dark"] .bookFrontStamp {
   border-color: rgba(245, 203, 139, 0.72);
-  background: rgba(16, 16, 21, 0.72);
+  background: rgba(16, 16, 21, 0.82);
   color: #f5cb8b;
 }
 
-/* Back of the Swinging Hardcover (Opaque Archival Cotton Endpaper Lining offset -2.25px behind front) */
+/* Back of the Swinging Hardcover (Opaque Archival Cotton Ex Libris Endpaper) */
 .bookInsideCover {
   transform: rotateY(180deg) translateZ(2.25px);
   display: grid;
   place-items: center;
+  padding: 22px;
   background:
     repeating-linear-gradient(
       135deg,
@@ -565,16 +1358,40 @@
   position: absolute;
   z-index: 1;
   inset: 0;
-  background-image: var(--paper-grain-svg);
-  background-size: 180px 180px;
-  opacity: 0.08;
-  mix-blend-mode: multiply;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(58, 45, 31, 0.022) 0px,
+      rgba(58, 45, 31, 0.022) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(58, 45, 31, 0.016) 0px,
+      rgba(58, 45, 31, 0.016) 1px,
+      transparent 1px,
+      transparent 5px
+    );
   pointer-events: none;
 }
 
 .tripTheaterRoot[data-scheme="dark"] .bookInsideCover::after {
-  opacity: 0.085;
-  mix-blend-mode: soft-light;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 244, 224, 0.024) 0px,
+      rgba(255, 244, 224, 0.024) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 244, 224, 0.018) 0px,
+      rgba(255, 244, 224, 0.018) 1px,
+      transparent 1px,
+      transparent 5px
+    );
 }
 
 .bookInsideCover::before {
@@ -608,18 +1425,61 @@
   background: linear-gradient(270deg, rgba(0, 0, 0, 0.28), transparent);
 }
 
+.bookInsideExLibrisCard {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 42%, transparent);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--trip-surface, #f6efe1) 66%, transparent);
+  text-align: center;
+}
+
+.bookInsideSeal {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--seal-vermilion);
+  border-radius: 2px;
+  color: var(--seal-vermilion);
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.tripTheaterRoot[data-scheme="dark"] .bookInsideSeal {
+  border-color: #f5cb8b;
+  color: #f5cb8b;
+}
+
 .bookInsideExLibris {
-  padding: 8px 14px;
-  border: 1px solid color-mix(in srgb, var(--trip-accent, var(--seal-vermilion)) 46%, transparent);
   color: color-mix(in srgb, var(--trip-ink, #1a1815) 72%, transparent);
   font-family: var(--serif);
   font-size: 12px;
   letter-spacing: 0.16em;
 }
 
+.bookInsideBookName {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--trip-ink, var(--ink-primary));
+}
+
+.bookInsideCoords {
+  color: color-mix(in srgb, var(--trip-ink, #1a1815) 66%, transparent);
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .tripTheaterRoot[data-scheme="dark"] .bookInsideExLibris {
-  border-color: rgba(245, 203, 139, 0.45);
-  color: rgba(245, 203, 139, 0.84);
+  color: rgba(245, 203, 139, 0.86);
 }
 
 /* Dynamic physical light-falloff overlays inside each face (never altering leafEl opacity!) */
@@ -628,7 +1488,7 @@
   z-index: 4;
   inset: 0;
   pointer-events: none;
-  opacity: var(--front-shade, 0);
+  opacity: 0;
   background: linear-gradient(
     90deg,
     rgba(12, 10, 8, 0.42) 0%,
@@ -642,7 +1502,7 @@
   z-index: 4;
   inset: 0;
   pointer-events: none;
-  opacity: var(--inside-shade, 0);
+  opacity: 0;
   background: linear-gradient(
     270deg,
     rgba(12, 10, 8, 0.56) 0%,
@@ -651,37 +1511,11 @@
   );
 }
 
-/* Interruptible Cancel Action during opening/slow load */
-.tripVeilCancelBtn {
-  position: fixed;
-  z-index: 8;
-  top: max(18px, env(safe-area-inset-top, 0px));
-  right: 18px;
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 14px;
-  border: 1px solid rgba(251, 244, 230, 0.34);
-  border-radius: var(--radius-pill);
-  background: rgba(16, 16, 20, 0.72);
-  color: var(--cinema-ivory);
-  font-family: var(--serif);
-  font-size: 13.5px;
-  font-weight: 700;
-  backdrop-filter: blur(12px);
-  transition: transform 90ms var(--ease-out), border-color 160ms var(--ease-out);
-}
-
-.tripVeilCancelBtn:active {
-  transform: scale(0.96);
-}
-
-/* ---------- Host-Owned Adaptive Floating Return Pill (Embedded Mode) ---------- */
+/* ---------- Single Unified Host-Owned Floating Return Pill (No backdrop-filter) ---------- */
 
 .tripReturnDock {
   position: fixed;
-  z-index: 10;
+  z-index: 12;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -693,6 +1527,7 @@
     transform var(--spring-glide-duration) var(--spring-glide);
 }
 
+.tripTheaterRoot[data-phase="opening"] .tripReturnDock,
 .tripTheaterRoot[data-phase="open"] .tripReturnDock {
   opacity: 1;
   transform: translateY(0);
@@ -734,14 +1569,15 @@
   gap: 8px;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(58, 45, 31, 0.24);
-  background: rgba(252, 248, 240, 0.92);
+  background: rgba(252, 248, 240, 0.96);
   color: var(--ink-primary);
   font-family: var(--serif);
   font-size: 13.5px;
   font-weight: 800;
-  box-shadow: 0 6px 22px rgba(24, 18, 12, 0.16), 0 1px 3px rgba(24, 18, 12, 0.08);
-  backdrop-filter: blur(14px) saturate(1.15);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 248, 0.92),
+    0 8px 24px -4px rgba(24, 18, 12, 0.18),
+    0 1px 3px rgba(24, 18, 12, 0.1);
   transition:
     transform 120ms var(--ease-out),
     border-color 160ms var(--ease-out),
@@ -756,14 +1592,29 @@
   width: 40px;
   justify-content: center;
   padding: 0;
+  animation: standaloneFadeIn 220ms var(--ease-out) both;
+}
+
+@keyframes standaloneFadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 
 .tripTheaterRoot[data-scheme="dark"] .tripReturnBtn,
 .tripTheaterRoot[data-scheme="dark"] .tripStandaloneLink {
-  border-color: rgba(245, 203, 139, 0.34);
-  background: rgba(16, 16, 21, 0.88);
+  border-color: rgba(245, 203, 139, 0.36);
+  background: rgba(16, 16, 22, 0.95);
   color: var(--cinema-ivory);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 205, 0.12),
+    0 10px 28px -4px rgba(0, 0, 0, 0.56),
+    0 1px 3px rgba(0, 0, 0, 0.36);
 }
 
 .tripReturnSeal {
@@ -790,6 +1641,10 @@
     transform: translateY(-2px);
     border-color: var(--seal-vermilion);
   }
+
+  .bookInnerEnterBtn:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .tripReturnBtn:active,
@@ -797,10 +1652,116 @@
   transform: scale(0.97);
 }
 
+/* ---------- Compact Single-Column Adaptation (< 860px) ---------- */
+
+@media (max-width: 859px) {
+  .bookSpreadGutter {
+    display: none;
+  }
+
+  .bookInnerBody {
+    width: min(560px, 90%);
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 20px 14px calc(var(--pill-mobile-bottom, 22px) + 64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bookSpreadLeft {
+    gap: 10px;
+  }
+
+  .bookSpreadRight {
+    align-items: center;
+  }
+
+  .bookInnerEditorial {
+    align-items: center;
+    text-align: center;
+  }
+
+  .bookInnerMetaRow {
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+
+  .bookInnerRuleRow {
+    width: min(200px, 68%);
+    margin: 12px auto;
+  }
+
+  .bookInnerInkRule {
+    transform-origin: center;
+  }
+
+  .bookInnerStops {
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .bookInnerEnterRow {
+    justify-content: center;
+    margin-top: 14px;
+  }
+}
+
 @media (max-width: 640px) {
   .theaterBookStage {
     perspective: 1350px;
-    perspective-origin: 28% 48%;
+    perspective-origin: 24% 48%;
+  }
+
+  .bookFrontFace {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 244, 0.65),
+      inset -1.5px 0 0 rgba(255, 250, 238, 0.36),
+      6px 10px 20px rgba(10, 8, 6, 0.3);
+  }
+
+  .bookInsideCover {
+    box-shadow:
+      inset 0 0 0 1px rgba(58, 45, 31, 0.22),
+      -6px 10px 20px rgba(10, 8, 6, 0.32);
+  }
+
+  .bookVellumLeaf {
+    box-shadow:
+      inset 14px 0 20px rgba(48, 36, 22, 0.09),
+      inset -2px 0 0 rgba(255, 253, 248, 0.65),
+      4px 7px 14px rgba(18, 13, 8, 0.14);
+  }
+
+  .bookInnerBody {
+    width: 90%;
+    gap: 12px;
+    padding: 18px 12px calc(var(--pill-mobile-bottom, 20px) + 62px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bookInnerPlate {
+    aspect-ratio: 16 / 9;
+    box-shadow: 0 10px 24px -12px rgba(16, 12, 8, 0.28);
+  }
+
+  .bookRouteChart {
+    padding: 7px 10px 8px;
+    gap: 4px;
+  }
+
+  .bookRouteSvg {
+    height: 36px;
+  }
+
+  .bookInnerBody h2 {
+    font-size: clamp(23px, 6.2vw, 30px);
+  }
+
+  .bookInnerSubtitle {
+    font-size: 13.5px;
+    margin-top: 5px;
+  }
+
+  .bookInnerStopChip {
+    padding: 2px 8px;
+    font-size: 12px;
   }
 
   .tripReturnDock[data-position="bottom-left"] {
@@ -835,13 +1796,116 @@
   }
 }
 
+/* ---------- Short / Mobile Landscape Two-Column Spread (max-height: 500px) ---------- */
+
+@media (max-height: 500px) {
+  .bookInnerFrame {
+    inset: 10px 14px;
+  }
+
+  .bookSpreadGutter {
+    display: block;
+    top: 14px;
+    bottom: 14px;
+    width: 34px;
+  }
+
+  .bookInnerBody {
+    width: min(820px, 92%);
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: 24px;
+    padding: 12px 16px 46px;
+  }
+
+  .bookSpreadLeft {
+    gap: 8px;
+  }
+
+  .bookInnerPlate {
+    aspect-ratio: 16 / 9;
+    box-shadow: 0 10px 24px -12px rgba(16, 12, 8, 0.28);
+  }
+
+  .bookRouteChart {
+    padding: 6px 10px;
+    gap: 2px;
+  }
+
+  .bookRouteSvg {
+    height: 30px;
+  }
+
+  .bookSpreadRight {
+    align-items: flex-start;
+  }
+
+  .bookInnerEditorial {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .bookInnerMetaRow {
+    justify-content: flex-start;
+    margin-bottom: 6px;
+  }
+
+  .bookInnerBody h2 {
+    font-size: clamp(20px, 3vw, 26px);
+  }
+
+  .bookInnerSubtitle {
+    font-size: 13px;
+    margin-top: 3px;
+  }
+
+  .bookInnerRuleRow {
+    width: 150px;
+    margin: 8px 0;
+  }
+
+  .bookInnerStops {
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .bookInnerStopChip {
+    padding: 2px 7px;
+    font-size: 12px;
+  }
+
+  .bookInnerEnterRow {
+    justify-content: flex-start;
+    margin-top: 10px;
+  }
+
+  .bookInnerEnterBtn {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+}
+
+/* ---------- Reduced Motion Fallback ---------- */
+
 @media (prefers-reduced-motion: reduce) {
   .theaterBookStage,
   .tripStageFrameWrap,
   .tripReturnDock,
-  .bookInnerInkRule {
+  .tripStandaloneLink {
     animation: none !important;
     transform: none !important;
     transition: opacity 150ms linear !important;
+  }
+
+  .bookInnerInkRule,
+  .bookInnerSeal,
+  .bookInnerStopChip,
+  .bookInnerStopArrow,
+  .bookRouteArcPath,
+  .bookRouteNode {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
   }
 }
