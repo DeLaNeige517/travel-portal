@@ -50,6 +50,9 @@ export type BookMotionSample = {
   height: number;
   radius: number;
   coverAngleDeg: number;
+  vellumAngleDeg: number;
+  vellumOpacity: number;
+  frontispieceReveal: number;
   bookPitchDeg: number;
   bookScale: number;
   frontShade: number;
@@ -58,6 +61,43 @@ export type BookMotionSample = {
   pageEdgeOpacity: number;
   elevationAlpha: number;
   innerBodyScale: number;
+  clipTop: number;
+  clipRight: number;
+  clipBottom: number;
+  clipLeft: number;
+  coverTx: number;
+  coverTy: number;
+  coverScaleX: number;
+  coverScaleY: number;
+  spineShadowOpacity: number;
+  vellumSheenX: number;
+  vellumGlintOpacity: number;
+  shadowTx: number;
+  shadowTy: number;
+  shadowScaleX: number;
+  shadowScaleY: number;
+  rightEdgeTx: number;
+  rightEdgeTy: number;
+  rightEdgeScaleY: number;
+  bottomEdgeTx: number;
+  bottomEdgeTy: number;
+  bottomEdgeScaleX: number;
+};
+
+export type ShelfCardPose = {
+  tx: number;
+  ty: number;
+  tz: number;
+  rotateY: number;
+  rotateZ: number;
+  scale: number;
+  opacity: number;
+  zIndex: number;
+  sheenX: number;
+  sheenOpacity: number;
+  imageParallaxX: number;
+  pageFanX: number;
+  shadowIntensity: number;
 };
 
 const SETTLE_EPSILON = 0.005;
@@ -191,10 +231,14 @@ export function computeBookStageGeometry(
 
   const isCompact = viewportWidth <= 640;
   const showcaseWidth = Math.round(
-    Math.min(isCompact ? viewportWidth * 0.8 : 440, viewportWidth * 0.62)
+    isCompact
+      ? Math.min(viewportWidth * 0.84, 340)
+      : Math.min(440, viewportWidth * 0.62)
   );
   const showcaseHeight = Math.round(
-    Math.min(isCompact ? viewportHeight * 0.68 : 620, viewportHeight * 0.78)
+    isCompact
+      ? Math.min(viewportHeight * 0.72, 600)
+      : Math.min(620, viewportHeight * 0.78)
   );
   // Shift showcase slightly right of dead-center on desktop so swinging the left cover open stays balanced.
   const offsetX = isCompact ? 0 : Math.round(showcaseWidth * 0.14);
@@ -284,10 +328,91 @@ function bezierScalar(p0: number, p1: number, p2: number, u: number): number {
 }
 
 /**
+ * Returns the fixed, book-proportioned base layout dimensions for the rigid
+ * 3D hardcover and vellum leaves so GPU scaling stays isotropic (zero squishing).
+ */
+export function getBookCoverBaseSize(geo: BookStageGeometry): { width: number; height: number } {
+  const startAspect = geo.start.height > 0 ? geo.start.width / geo.start.height : 0;
+  if (startAspect >= 0.45 && startAspect <= 1.1) {
+    return {
+      width: Math.max(1, geo.start.width),
+      height: Math.max(1, geo.start.height),
+    };
+  }
+  return {
+    width: Math.max(1, geo.showcase.width),
+    height: Math.max(1, geo.showcase.height),
+  };
+}
+
+function computeCompositorGeometry(
+  geo: BookStageGeometry,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  bookScale: number
+) {
+  const fullW = Math.max(1, geo.full.width);
+  const fullH = Math.max(1, geo.full.height);
+
+  // Center bookScale on the book's own rect so close-landing cushion settles cleanly on-slot
+  const effectiveW = width * bookScale;
+  const effectiveH = height * bookScale;
+  const effectiveLeft = left + (width - effectiveW) / 2;
+  const effectiveTop = top + (height - effectiveH) / 2;
+
+  const clipTop = clampRange(effectiveTop, 0, fullH);
+  const clipLeft = clampRange(effectiveLeft, 0, fullW);
+  const clipRight = clampRange(fullW - (effectiveLeft + effectiveW), 0, fullW);
+  const clipBottom = clampRange(fullH - (effectiveTop + effectiveH), 0, fullH);
+
+  // Uniform isotropic scale locked to book height: spine aligns top-to-bottom with ZERO stretching
+  const coverBase = getBookCoverBaseSize(geo);
+  const uniformScale = Math.max(0.05, effectiveH / coverBase.height);
+
+  const shadowTx = effectiveLeft;
+  const shadowTy = effectiveTop;
+  const shadowScaleX = Math.max(0.01, effectiveW / fullW);
+  const shadowScaleY = Math.max(0.01, effectiveH / fullH);
+
+  const rightEdgeTx = effectiveLeft + effectiveW;
+  const rightEdgeTy = effectiveTop + 4;
+  const rightEdgeScaleY = Math.max(0, (effectiveH - 8) / fullH);
+
+  const bottomEdgeInset = Math.min(26, effectiveW * 0.12);
+  const bottomEdgeTx = effectiveLeft + bottomEdgeInset;
+  const bottomEdgeTy = effectiveTop + effectiveH;
+  const bottomEdgeScaleX = Math.max(0, (effectiveW - bottomEdgeInset + 3) / fullW);
+
+  return {
+    clipTop,
+    clipRight,
+    clipBottom,
+    clipLeft,
+    coverTx: effectiveLeft,
+    coverTy: effectiveTop,
+    coverScaleX: uniformScale,
+    coverScaleY: uniformScale,
+    shadowTx,
+    shadowTy,
+    shadowScaleX,
+    shadowScaleY,
+    rightEdgeTx,
+    rightEdgeTy,
+    rightEdgeScaleY,
+    bottomEdgeTx,
+    bottomEdgeTy,
+    bottomEdgeScaleX,
+  };
+}
+
+/**
  * Samples one unbroken, organic physical continuum for opening a hardcover book:
  * the book continuously lifts and expands from `geo.start` through `geo.showcase`
  * into `geo.full` WHILE the front hardcover slowly turns along the left spine
  * (`0deg -> -168deg`) with coupled lighting & page-cast shadows.
+ * All returned compositor fields drive pure GPU `clip-path`, `transform`, and `opacity`.
  */
 export function sampleOrganicBookOpen(
   geo: BookStageGeometry,
@@ -320,10 +445,30 @@ export function sampleOrganicBookOpen(
   const height = bezierScalar(geo.start.height, ctrlH, geo.full.height, uBox);
   const radius = Math.max(0, startRadius * (1 - Math.pow(uBox, 1.35)));
 
-  // Overlapping slow hardcover turn (`p: 0.03 -> 0.84`)
-  const turnRaw = clamp01((p - 0.03) / 0.81);
+  // Overlapping hardcover turn (`p: 0.02 -> 0.80`) + lighter trailing washi/vellum flyleaf (`p: 0.12 -> 0.88`)
+  const turnRaw = clamp01((p - 0.02) / 0.78);
   const coverAngleDeg = -168 * easePaperTurn(turnRaw);
   const rad = (Math.abs(coverAngleDeg) * Math.PI) / 180;
+
+  const vellumRaw = clamp01((p - 0.12) / 0.76);
+  const vellumAngleDeg = -174 * easePaperTurn(vellumRaw);
+  const vellumRad = (Math.abs(vellumAngleDeg) * Math.PI) / 180;
+  const vellumFadeIn = clamp01(turnRaw * 2.8);
+  const vellumFadeOut = 1 - easeInOutCubic(clamp01((vellumRaw - 0.72) / 0.28));
+  const vellumAngleBody = 0.72 + Math.sin(Math.min(vellumRad, Math.PI)) * 0.2;
+  const vellumOpacityRaw = vellumFadeIn * vellumFadeOut * vellumAngleBody;
+  const vellumOpacity = vellumOpacityRaw < 1e-4 ? 0 : vellumOpacityRaw;
+  const vellumSheenX = -38 + vellumRaw * 76;
+  const vellumGlintOpacity = Math.pow(Math.sin(Math.min(vellumRad, Math.PI)), 1.35) * 0.54;
+
+  // Frontispiece editorial typography & vignette reveal as hardcover + vellum sweep aside
+  const frontispieceReveal = easeOutQuart(clamp01((p - 0.16) / 0.56));
+
+  // Spine crease grounds the spread during flip, then smoothly dissolves to 0 past p > 0.88 (zero grey bar at full screen)
+  const spineFadeIn = clamp01(turnRaw * 3.5);
+  const spineFadeOut = 1 - easeInOutCubic(clamp01((p - 0.88) / 0.12));
+  const spineShadowOpacityRaw = spineFadeIn * spineFadeOut;
+  const spineShadowOpacity = spineShadowOpacityRaw < 1e-4 ? 0 : spineShadowOpacityRaw;
 
   // Physically coupled lighting & turning-page shadow
   const frontShade = Math.pow(Math.sin(Math.min(rad, Math.PI / 2)), 1.35) * 0.44;
@@ -331,9 +476,11 @@ export function sampleOrganicBookOpen(
     Math.pow(Math.max(0, Math.cos(Math.max(0, rad - Math.PI / 2))), 1.25) * 0.48;
   const pageCastShadow = Math.pow(clamp01(1 - Math.abs(coverAngleDeg) / 142), 1.35);
   const pageEdgeOpacity = clamp01(1 - (uBox - 0.52) / 0.32);
-  const bookPitchDeg = Math.sin(Math.PI * uBox) * 2.6;
+  const bookPitchDeg = Math.sin(Math.PI * uBox) * 2.4;
   const elevationAlpha = 0.28 + Math.sin(Math.PI * uBox) * 0.34;
-  const innerBodyScale = 0.94 + 0.06 * easeOutQuart(clamp01((p - 0.14) / 0.72));
+  const innerBodyScale = 0.95 + 0.05 * easeOutQuart(clamp01((p - 0.14) / 0.72));
+
+  const compositor = computeCompositorGeometry(geo, left, top, width, height, 1);
 
   return {
     left,
@@ -342,6 +489,9 @@ export function sampleOrganicBookOpen(
     height,
     radius,
     coverAngleDeg,
+    vellumAngleDeg,
+    vellumOpacity,
+    frontispieceReveal,
     bookPitchDeg,
     bookScale: 1,
     frontShade,
@@ -350,6 +500,10 @@ export function sampleOrganicBookOpen(
     pageEdgeOpacity,
     elevationAlpha,
     innerBodyScale,
+    spineShadowOpacity,
+    vellumSheenX,
+    vellumGlintOpacity,
+    ...compositor,
   };
 }
 
@@ -389,23 +543,42 @@ export function sampleOrganicBookClose(
   const height = bezierScalar(geo.full.height, ctrlH, geo.start.height, uShrink);
   const radius = Math.max(0, targetRadius * Math.pow(uShrink, 0.85));
 
-  // Front cover sweeps organically shut (`-166deg -> 0deg`) while book glides home
+  // Front cover sweeps organically shut (`-166deg -> 0deg`) while vellum folds in ahead of it
   const turnRaw = clamp01((p - 0.04) / 0.82);
   const coverAngleDeg = -166 * (1 - easePaperTurn(turnRaw));
   const rad = (Math.abs(coverAngleDeg) * Math.PI) / 180;
+
+  const vellumRaw = clamp01(p / 0.68);
+  const vellumAngleDeg = -170 * (1 - easePaperTurn(vellumRaw));
+  const vellumRad = (Math.abs(vellumAngleDeg) * Math.PI) / 180;
+  const vellumOpacityRaw =
+    clamp01(vellumRaw * 2.4) *
+    (1 - easeInOutCubic(clamp01((vellumRaw - 0.78) / 0.22))) *
+    (0.7 + Math.sin(Math.min(vellumRad, Math.PI)) * 0.2);
+  const vellumOpacity = vellumOpacityRaw < 1e-4 ? 0 : vellumOpacityRaw;
+  const vellumSheenX = 38 - vellumRaw * 76;
+  const vellumGlintOpacity = Math.pow(Math.sin(Math.min(vellumRad, Math.PI)), 1.35) * 0.48;
+  const frontispieceReveal = 1 - easeInOutCubic(clamp01((p - 0.06) / 0.54));
+
+  // Clean zero-grey-bar entry from full screen, gently emerging as page folds back into book
+  const spineShadowOpacityRaw =
+    easeOutQuart(clamp01(p / 0.14)) * (1 - clamp01((p - 0.84) / 0.14));
+  const spineShadowOpacity = spineShadowOpacityRaw < 1e-4 ? 0 : spineShadowOpacityRaw;
 
   const frontShade = Math.pow(Math.sin(Math.min(rad, Math.PI / 2)), 1.35) * 0.42;
   const insideShade =
     Math.pow(Math.max(0, Math.cos(Math.max(0, rad - Math.PI / 2))), 1.25) * 0.46;
   const pageCastShadow = Math.pow(clamp01(1 - Math.abs(coverAngleDeg) / 142), 1.35);
   const pageEdgeOpacity = clamp01((uShrink - 0.14) / 0.28) * clamp01(1 - (p - 0.82) / 0.18);
-  const bookPitchDeg = Math.sin(Math.PI * uShrink) * 2.2;
+  const bookPitchDeg = Math.sin(Math.PI * uShrink) * 2.0;
   const elevationAlpha = 0.22 + Math.sin(Math.PI * uShrink) * 0.34;
   const innerBodyScale = 1 - 0.05 * uShrink;
 
   // Soft weighted reshelf landing cushion (`p: 0.86 -> 1.0`)
   const settleT = clamp01((p - 0.86) / 0.14);
   const bookScale = p > 0.86 ? 1 - Math.sin(Math.PI * settleT) * 0.014 : 1;
+
+  const compositor = computeCompositorGeometry(geo, left, top, width, height, bookScale);
 
   return {
     left,
@@ -414,6 +587,9 @@ export function sampleOrganicBookClose(
     height,
     radius,
     coverAngleDeg,
+    vellumAngleDeg,
+    vellumOpacity,
+    frontispieceReveal,
     bookPitchDeg,
     bookScale,
     frontShade,
@@ -422,6 +598,97 @@ export function sampleOrganicBookClose(
     pageEdgeOpacity,
     elevationAlpha,
     innerBodyScale,
+    spineShadowOpacity,
+    vellumSheenX,
+    vellumGlintOpacity,
+    ...compositor,
+  };
+}
+
+/**
+ * Applies soft elastic resistance when dragging past the first or last book on the 3D stage.
+ */
+export function applyRubberBand(
+  value: number,
+  min: number,
+  max: number,
+  resistance = 0.28
+): number {
+  if (value < min) {
+    return min - Math.pow(min - value, 0.82) * resistance;
+  }
+  if (value > max) {
+    return max + Math.pow(value - max, 0.82) * resistance;
+  }
+  return value;
+}
+
+/**
+ * Computes continuous 3D arc-depth collector's shelf transforms for a book at signed
+ * distance `delta = index - visualPosition` from the active spotlight slot.
+ * Works seamlessly for both desktop reading-desk coverflow and mobile thumb-swipe deck.
+ */
+export function sampleShelfCardPose(
+  delta: number,
+  options: {
+    isCompact: boolean;
+    cardWidth: number;
+    stageWidth: number;
+  }
+): ShelfCardPose {
+  const { isCompact, cardWidth, stageWidth } = options;
+  const absD = Math.abs(delta);
+  const sign = delta === 0 ? 0 : delta > 0 ? 1 : -1;
+
+  // Non-linear arc spacing so flanking books frame the hero cleanly without overflowing stage
+  const baseStep = isCompact
+    ? Math.min(cardWidth * 0.8, stageWidth * 0.62)
+    : Math.min(cardWidth * 0.94, Math.max(210, stageWidth * 0.255));
+  const arcCompression = isCompact ? 0.16 : 0.115;
+  const effectiveDelta = sign * (absD - arcCompression * Math.min(absD, 2.5) * Math.max(0, absD - 0.6));
+  const tx = effectiveDelta * baseStep;
+
+  const ty = Math.pow(Math.min(absD, 2.6), 1.45) * (isCompact ? 15 : 13);
+  const tz = -Math.min(absD, 2.8) * (isCompact ? 120 : 148);
+  const maxTurn = isCompact ? 24 : 25;
+  const rotateY = delta === 0 ? 0 : clampRange(-delta * maxTurn, -44, 44);
+  const rotateZ = delta === 0 ? 0 : clampRange(delta * (isCompact ? 2.1 : 0.85), -5.5, 5.5);
+  const scale = clampRange(1 - absD * (isCompact ? 0.14 : 0.13), 0.68, 1);
+
+  const maxVisible = isCompact ? 1.85 : 2.9;
+  const opacity =
+    absD <= 1
+      ? 1 - absD * (isCompact ? 0.18 : 0.1)
+      : clamp01((maxVisible - absD) / (maxVisible - 1)) * (isCompact ? 0.82 : 0.9);
+
+  const zIndex = Math.max(1, Math.round(100 - absD * 22));
+
+  // Specular foil/paper sheen sweeps dynamically across the cover while crossing spotlight
+  const sheenX = clampRange(delta * 64, -100, 100);
+  const sheenOpacity = clamp01(1 - absD / 1.35) * (0.08 + Math.sin(clamp01(absD) * Math.PI) * 0.34);
+
+  // Subtle depth-window artwork parallax inside the hardcover frame
+  const imageParallaxX = clampRange(-delta * (isCompact ? 14 : 18), -26, 26);
+
+  // Cream page-edge block breathes slightly deeper as a book turns toward the spotlight
+  const pageFanX = clampRange(3.5 + Math.sin(clamp01(absD) * Math.PI) * 4.5 - absD * 1.6, 0, 9);
+
+  const shadowIntensity = clamp01(1 - absD * 0.52);
+
+  return {
+    tx,
+    ty,
+    tz,
+    rotateY,
+    rotateZ,
+    scale,
+    opacity,
+    zIndex,
+    sheenX,
+    sheenOpacity,
+    imageParallaxX,
+    pageFanX,
+    shadowIntensity,
   };
 }
 
