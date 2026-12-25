@@ -92,7 +92,18 @@ export function Masthead({
 
     updateIndicator();
     window.addEventListener('resize', updateIndicator);
-    return () => window.removeEventListener('resize', updateIndicator);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && navRef.current) {
+      ro = new ResizeObserver(updateIndicator);
+      ro.observe(navRef.current);
+    }
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(updateIndicator);
+    }
+    return () => {
+      window.removeEventListener('resize', updateIndicator);
+      ro?.disconnect();
+    };
   }, [activeSection]);
 
   const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, id: NavSectionId) => {

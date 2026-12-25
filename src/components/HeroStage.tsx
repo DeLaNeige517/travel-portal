@@ -320,7 +320,7 @@ export function HeroStage({
                     left: `${pin.x}%`,
                     top: `${pin.y}%`,
                     '--pin-accent': trip.theme.accent,
-                    '--pin-delay': `${240 + idx * 70}ms`,
+                    '--pin-delay': `${140 + idx * 45}ms`,
                   } as CSSProperties
                 }
               >
@@ -333,7 +333,16 @@ export function HeroStage({
                   rel={trip.siteMode === 'external' ? 'noreferrer' : undefined}
                   target={trip.siteMode === 'external' ? '_blank' : undefined}
                 >
-                  <img alt="" decoding="async" src={trip.media.cover.src} />
+                  <img
+                    alt=""
+                    decoding="async"
+                    height={68}
+                    loading="lazy"
+                    sizes="(max-width: 980px) 1px, 160px"
+                    src={trip.media.cover.src}
+                    srcSet={trip.media.cover.srcSet}
+                    width={54}
+                  />
                   <span className="heroPinStampInfo">
                     <small>{trip.catalog.displayDate}</small>
                     <strong>{trip.catalog.editionLabel ?? trip.catalog.localTitle}</strong>

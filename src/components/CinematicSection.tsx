@@ -20,7 +20,14 @@ import {
   type PortalTrip,
 } from '../data/registry';
 import { topics } from '../data/topics';
-import { buildMediaPreloadQueue, preloadMediaSequence } from '../lib/mediaPreloader';
+import {
+  buildAdjacentVideoPreloadQueue,
+  buildIdleImagePreloadQueue,
+  preloadMediaSequence,
+  scheduleIdleTask,
+  shouldPreloadImages,
+  shouldPreloadVideo,
+} from '../lib/mediaPreloader';
 import { isPlainPrimaryClick, prefetchTripDocument } from '../lib/tripNavigation';
 import { getVisibleDisclosure } from '../motion/motionKit';
 import { Icon } from './Icons';
@@ -41,6 +48,7 @@ function formatSeconds(sec: number): string {
 }
 
 export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
   const playbackRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const scrubberRef = useRef<HTMLDivElement>(null);
@@ -50,7 +58,12 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
   const canAutoplayRef = useRef(false);
   const sectionVisibleRef = useRef(false);
   const userPausedRef = useRef(false);
+  const nextScreenPreloadedRef = useRef(false);
+  const belowFoldPreloadedRef = useRef(false);
+  const warmedVideosRef = useRef<Set<string>>(new Set());
 
+  const [isNearAtlas, setIsNearAtlas] = useState(false);
+  const [isNearFilms, setIsNearFilms] = useState(false);
   const [activeSite, setActiveSite] = useState<string>(portalClipGroups[0]?.id ?? 'portal');
   const [activeClipId, setActiveClipId] = useState<string>(acceptedPortalClips[0]?.id ?? '');
   const [activeChapterId, setActiveChapterId] = useState<string>(
@@ -98,7 +111,15 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
 
     syncSiteSlider();
     window.addEventListener('resize', syncSiteSlider);
-    return () => window.removeEventListener('resize', syncSiteSlider);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && siteRailRef.current) {
+      ro = new ResizeObserver(syncSiteSlider);
+      ro.observe(siteRailRef.current);
+    }
+    return () => {
+      window.removeEventListener('resize', syncSiteSlider);
+      ro?.disconnect();
+    };
   }, [activeSite]);
 
   useEffect(() => {
@@ -139,36 +160,185 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
     return () => observer.disconnect();
   }, [isTheaterOpen]);
 
-  // Preserve exact AGENTS.md sequential device-matched background preloading
+  // Proximity observer for #atlas on mobile so 4s first-paint budget stays <= 1 MB
   useEffect(() => {
-    if (!activeClip) return;
-    const controller = new AbortController();
-    const isMobile = window.matchMedia('(max-width: 640px)').matches;
-    const currentVideo = isMobile ? activeClip.mobileVideo : activeClip.video;
-    const queue = buildMediaPreloadQueue({
-      chapters: cinematicChapters,
-      clips: acceptedCinematicClips,
-      currentVideo,
-      isMobile,
-      journeys,
-      topics,
-    });
+    if (typeof window === 'undefined') return;
+    if (!window.matchMedia('(max-width: 640px)').matches) {
+      setIsNearAtlas(true);
+      return;
+    }
 
-    void preloadMediaSequence(queue, controller.signal);
-    return () => controller.abort();
+    const atlasEl = document.getElementById('atlas');
+    if (!atlasEl || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsNearAtlas(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '20% 0px' }
+    );
+
+    observer.observe(atlasEl);
+    return () => observer.disconnect();
   }, []);
+
+  // Proximity observer: keep <video preload="none"> until #films is within one viewport height
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setIsNearFilms(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsNearFilms(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '100% 0px' }
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  // Tier 2A: Warm next-screen images on idle (desktop immediately on idle; mobile once nearing #atlas/#films)
+  useEffect(() => {
+    if (
+      isTheaterOpen ||
+      nextScreenPreloadedRef.current ||
+      !shouldPreloadImages() ||
+      (!isNearAtlas && !isNearFilms)
+    ) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const cancelIdle = scheduleIdleTask(() => {
+      if (controller.signal.aborted) return;
+      const isMobile = window.matchMedia('(max-width: 640px)').matches;
+      const queue = buildIdleImagePreloadQueue({
+        chapters: cinematicChapters,
+        clips: acceptedCinematicClips,
+        isMobile,
+        journeys,
+        topics,
+        tier: 'next-screen',
+      });
+
+      void preloadMediaSequence(queue, controller.signal).then(() => {
+        if (!controller.signal.aborted) {
+          nextScreenPreloadedRef.current = true;
+        }
+      });
+    }, 1500);
+
+    return () => {
+      cancelIdle();
+      controller.abort();
+    };
+  }, [isNearAtlas, isNearFilms, isTheaterOpen]);
+
+  // Tier 2B: Warm cinema & archive images only when #films nears viewport (aborted if Theater opens)
+  useEffect(() => {
+    if (
+      !isNearFilms ||
+      isTheaterOpen ||
+      belowFoldPreloadedRef.current ||
+      !shouldPreloadImages()
+    ) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const cancelIdle = scheduleIdleTask(() => {
+      if (controller.signal.aborted) return;
+      const isMobile = window.matchMedia('(max-width: 640px)').matches;
+      const queue = buildIdleImagePreloadQueue({
+        chapters: cinematicChapters,
+        clips: acceptedCinematicClips,
+        isMobile,
+        journeys,
+        topics,
+        tier: 'below-fold',
+      });
+
+      void preloadMediaSequence(queue, controller.signal).then(() => {
+        if (!controller.signal.aborted) {
+          belowFoldPreloadedRef.current = true;
+        }
+      });
+    }, 800);
+
+    return () => {
+      cancelIdle();
+      controller.abort();
+    };
+  }, [isNearFilms, isTheaterOpen]);
+
+  // Tier 3: Lightweight metadata-only warm-up for 1 adjacent video in the active group
+  useEffect(() => {
+    if (!isNearFilms || isTheaterOpen || !activeClip || !shouldPreloadVideo()) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const cancelIdle = scheduleIdleTask(() => {
+      if (controller.signal.aborted) return;
+      const isMobile = window.matchMedia('(max-width: 640px)').matches;
+      const queue = buildAdjacentVideoPreloadQueue({
+        groupClips: visibleClips,
+        activeClipId: activeClip.id,
+        isMobile,
+        maxCount: 1,
+      }).filter((resource) => !warmedVideosRef.current.has(resource.src));
+
+      if (queue.length === 0) return;
+
+      void preloadMediaSequence(queue, controller.signal).then(() => {
+        if (!controller.signal.aborted) {
+          queue.forEach((resource) => warmedVideosRef.current.add(resource.src));
+        }
+      });
+    }, 500);
+
+    return () => {
+      cancelIdle();
+      controller.abort();
+    };
+  }, [activeClip?.id, activeSite, isNearFilms, isTheaterOpen]);
+
+  useEffect(() => {
+    setProgress(0);
+  }, [activeClip?.id]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    setProgress(0);
 
-    if (isPlaying && !isTheaterOpen) {
+    if (isTheaterOpen || !isNearFilms) {
+      video.pause();
+      return;
+    }
+
+    if (video.readyState === 0 && !isPlaying) {
+      video.load();
+    }
+
+    if (isPlaying) {
       void video.play().catch(() => setIsPlaying(false));
     } else {
       video.pause();
     }
-  }, [activeClip?.id, isPlaying, isTheaterOpen]);
+  }, [activeClip?.id, isNearFilms, isPlaying, isTheaterOpen]);
 
   if (!activeClip) {
     return null;
@@ -187,6 +357,7 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
       setIsPlaying(false);
     } else {
       userPausedRef.current = false;
+      setIsNearFilms(true);
       setIsPlaying(true);
     }
   };
@@ -283,11 +454,13 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
   const visibleClipDisclosure = getVisibleDisclosure(activeClip.disclosure);
   const visibleChapterDisclosure = getVisibleDisclosure(activeChapter?.disclosure);
   const displayRatio = scrubHover.active ? scrubHover.ratio : progress;
+  const videoPreloadMode = isNearFilms && !isTheaterOpen ? 'auto' : 'none';
 
   return (
     <section
       className="cinemaSection"
       id="films"
+      ref={sectionRef}
       style={{ '--cinema-ambient': ambientAccent } as CSSProperties}
     >
       <span aria-hidden="true" className="cinemaAmbientHalo" />
@@ -309,50 +482,93 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
           ref={playbackRef}
         >
           <article aria-live="polite" className="filmStage">
-            <div className="filmShutterLayer" key={activeClip.id}>
-              <video
-                loop
-                muted
-                onLoadedMetadata={(event) => {
-                  const dur = event.currentTarget.duration;
-                  if (Number.isFinite(dur) && dur > 0) {
-                    setDurationSec(dur);
-                  }
-                }}
-                onTimeUpdate={(event) => {
-                  if (isScrubbing) return;
-                  const video = event.currentTarget;
-                  if (video.duration > 0) {
-                    setProgress(video.currentTime / video.duration);
-                  }
-                }}
-                playsInline
-                poster={activeClip.poster}
-                preload="auto"
-                ref={videoRef}
-              >
-                <source media="(max-width: 640px)" src={activeClip.mobileVideo} type="video/mp4" />
-                <source src={activeClip.video} type="video/mp4" />
-              </video>
-            </div>
+            <div className="filmMediaFrame">
+              <div className="filmShutterLayer" key={activeClip.id}>
+                <video
+                  loop
+                  muted
+                  onLoadedMetadata={(event) => {
+                    const dur = event.currentTarget.duration;
+                    if (Number.isFinite(dur) && dur > 0) {
+                      setDurationSec(dur);
+                    }
+                  }}
+                  onTimeUpdate={(event) => {
+                    if (isScrubbing) return;
+                    const video = event.currentTarget;
+                    if (video.duration > 0) {
+                      setProgress(video.currentTime / video.duration);
+                    }
+                  }}
+                  playsInline
+                  poster={isNearFilms ? activeClip.poster : undefined}
+                  preload={videoPreloadMode}
+                  ref={videoRef}
+                >
+                  <source media="(max-width: 640px)" src={activeClip.mobileVideo} type="video/mp4" />
+                  <source src={activeClip.video} type="video/mp4" />
+                </video>
+              </div>
 
-            <span aria-hidden="true" className="filmStageScrim" />
-            <span aria-hidden="true" className="filmGate" />
+              <span aria-hidden="true" className="filmStageScrim" />
+              <span aria-hidden="true" className="filmGate" />
 
-            <div className="filmTopBar">
-              <span className="filmStatusBadge">
-                <Icon name="film" />
-                <span>六秒光影 · 静默循环</span>
-              </span>
-              <button
-                aria-label={isPlaying ? '暂停当前影像' : '播放当前影像'}
-                className="filmPlayToggle"
-                onClick={togglePlayback}
-                type="button"
+              <div className="filmTopBar">
+                <span className="filmStatusBadge">
+                  <Icon name="film" />
+                  <span>六秒光影 · 静默循环</span>
+                </span>
+                <button
+                  aria-label={isPlaying ? '暂停当前影像' : '播放当前影像'}
+                  className="filmPlayToggle"
+                  onClick={togglePlayback}
+                  type="button"
+                >
+                  <Icon name={isPlaying ? 'pause' : 'play'} />
+                  <span>{isPlaying ? '暂停' : '播放'}</span>
+                </button>
+              </div>
+
+              {/* Interactive Scrubbable 6s Playhead Bar — anchored directly along bottom of 16:9 video! */}
+              <div
+                aria-label="拖动或点击调整光影播放进度"
+                aria-valuemax={100}
+                aria-valuemin={0}
+                aria-valuenow={Math.round(progress * 100)}
+                aria-valuetext={`${formatSeconds(progress * durationSec)} / ${formatSeconds(durationSec)}`}
+                className={`filmProgressScrubber${isScrubbing ? ' isScrubbing' : ''}`}
+                onKeyDown={handleScrubKeyDown}
+                onPointerDown={handleScrubPointerDown}
+                onPointerLeave={() => {
+                  if (!isScrubbing) setScrubHover((prev) => ({ ...prev, active: false }));
+                }}
+                onPointerMove={handleScrubPointerMove}
+                onPointerUp={handleScrubPointerUp}
+                ref={scrubberRef}
+                role="slider"
+                tabIndex={0}
               >
-                <Icon name={isPlaying ? 'pause' : 'play'} />
-                <span>{isPlaying ? '暂停' : '播放'}</span>
-              </button>
+                {scrubHover.active && (
+                  <span
+                    aria-hidden="true"
+                    className="filmScrubTooltip"
+                    style={{ left: `${Math.min(92, Math.max(8, displayRatio * 100))}%` }}
+                  >
+                    {formatSeconds(displayRatio * durationSec)} / {formatSeconds(durationSec)}
+                  </span>
+                )}
+                <div className="filmProgressTrack">
+                  <div
+                    className="filmProgressFill"
+                    style={{ '--film-progress': progress } as CSSProperties}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="filmProgressThumb"
+                    style={{ left: `${progress * 100}%` }}
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="filmCaption" key={`cap-${activeClip.id}`}>
@@ -362,47 +578,6 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
               {visibleClipDisclosure && (
                 <small className="filmDisclosure">{visibleClipDisclosure}</small>
               )}
-            </div>
-
-            {/* Interactive Scrubbable 6s Playhead Bar */}
-            <div
-              aria-label="拖动或点击调整光影播放进度"
-              aria-valuemax={100}
-              aria-valuemin={0}
-              aria-valuenow={Math.round(progress * 100)}
-              aria-valuetext={`${formatSeconds(progress * durationSec)} / ${formatSeconds(durationSec)}`}
-              className={`filmProgressScrubber${isScrubbing ? ' isScrubbing' : ''}`}
-              onKeyDown={handleScrubKeyDown}
-              onPointerDown={handleScrubPointerDown}
-              onPointerLeave={() => {
-                if (!isScrubbing) setScrubHover((prev) => ({ ...prev, active: false }));
-              }}
-              onPointerMove={handleScrubPointerMove}
-              onPointerUp={handleScrubPointerUp}
-              ref={scrubberRef}
-              role="slider"
-              tabIndex={0}
-            >
-              {scrubHover.active && (
-                <span
-                  aria-hidden="true"
-                  className="filmScrubTooltip"
-                  style={{ left: `${Math.min(92, Math.max(8, displayRatio * 100))}%` }}
-                >
-                  {formatSeconds(displayRatio * durationSec)} / {formatSeconds(durationSec)}
-                </span>
-              )}
-              <div className="filmProgressTrack">
-                <div
-                  className="filmProgressFill"
-                  style={{ '--film-progress': progress } as CSSProperties}
-                />
-                <span
-                  aria-hidden="true"
-                  className="filmProgressThumb"
-                  style={{ left: `${progress * 100}%` }}
-                />
-              </div>
             </div>
           </article>
 
@@ -449,6 +624,7 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
             <div
               aria-label={`选择${portalClipGroups.find((g) => g.id === activeSite)?.label ?? ''}影像（支持方向键 ← → 切换）`}
               className="filmReelList"
+              data-count={visibleClips.length}
               role="group"
             >
               {visibleClips.map((clip) => {

@@ -157,7 +157,8 @@ export function QuickAtlasModal({
             onClick={onClose}
             type="button"
           >
-            ESC
+            <span className="quickModalEscLabel">ESC</span>
+            <Icon className="quickModalCloseIcon" name="close" />
           </button>
         </div>
 
@@ -201,8 +202,9 @@ export function QuickAtlasModal({
         </div>
 
         <div className="quickModalFoot">
-          <span>↑↓ 选择 · Enter 展开原站 · Esc 关闭</span>
-          <span>支持同地多卷与章节直达</span>
+          <span className="quickModalDesktopHint">↑↓ 选择 · Enter 展开原站 · Esc 关闭</span>
+          <span className="quickModalDesktopHint">支持同地多卷与章节直达</span>
+          <span className="quickModalTouchHint">轻点任意卷册或章节即可展卷</span>
         </div>
       </div>
     </div>

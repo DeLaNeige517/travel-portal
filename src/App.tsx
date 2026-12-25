@@ -1,13 +1,9 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { AtlasSection } from './components/AtlasSection';
-import { CinematicSection } from './components/CinematicSection';
 import { Footer } from './components/Footer';
 import { HeroStage } from './components/HeroStage';
 import { JourneyShelf } from './components/JourneyShelf';
 import { Masthead, type NavSectionId } from './components/Masthead';
-import { QuickAtlasModal } from './components/QuickAtlasModal';
-import { TopicsArchive } from './components/TopicsArchive';
-import { TripTheaterOverlay } from './components/TripTheaterOverlay';
 import { journeys, toJourney } from './data/journeys';
 import {
   getDefaultFeaturedTrip,
@@ -21,8 +17,48 @@ import {
 } from './data/registry';
 import { atlasPanelReducer } from './lib/atlasPanel';
 import { filterJourneysByFacets, type JourneySortOrder } from './lib/journeyFilters';
+import { scheduleIdleTask } from './lib/mediaPreloader';
 import { getScrollBehavior } from './motion/motionKit';
 import { useTripTransition } from './motion/useTripTransition';
+
+type TripTheaterComponent =
+  typeof import('./components/TripTheaterOverlay').TripTheaterOverlay;
+type QuickAtlasComponent = typeof import('./components/QuickAtlasModal').QuickAtlasModal;
+
+let LoadedTripTheater: TripTheaterComponent | null = null;
+let tripTheaterPromise: Promise<{ default: TripTheaterComponent }> | null = null;
+
+export function preloadTripTheater() {
+  if (!tripTheaterPromise) {
+    tripTheaterPromise = import('./components/TripTheaterOverlay').then((m) => {
+      LoadedTripTheater = m.TripTheaterOverlay;
+      return { default: m.TripTheaterOverlay };
+    });
+  }
+  return tripTheaterPromise;
+}
+
+let LoadedQuickAtlas: QuickAtlasComponent | null = null;
+let quickAtlasPromise: Promise<{ default: QuickAtlasComponent }> | null = null;
+
+function preloadQuickAtlas() {
+  if (!quickAtlasPromise) {
+    quickAtlasPromise = import('./components/QuickAtlasModal').then((m) => {
+      LoadedQuickAtlas = m.QuickAtlasModal;
+      return { default: m.QuickAtlasModal };
+    });
+  }
+  return quickAtlasPromise;
+}
+
+const CinematicSection = lazy(() =>
+  import('./components/CinematicSection').then((m) => ({ default: m.CinematicSection }))
+);
+const TopicsArchive = lazy(() =>
+  import('./components/TopicsArchive').then((m) => ({ default: m.TopicsArchive }))
+);
+const LazyQuickAtlasModal = lazy(preloadQuickAtlas);
+const LazyTripTheaterOverlay = lazy(preloadTripTheater);
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -51,21 +87,35 @@ function App() {
 
   const quickIndexTriggerRef = useRef<HTMLElement | null>(null);
   const portalContentRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
 
   const {
     state: theaterState,
     stageRef,
     bookRef,
     coverLeafRef,
+    vellumLeafRef,
     innerPageRef,
     iframeRef,
     openTrip,
     closeTrip,
+    accelerateEnter,
     markFrameReady,
   } = useTripTransition();
 
   const isTheaterOpen = theaterState.phase !== 'idle';
   const isAnyOverlayOpen = isTheaterOpen || isQuickIndexOpen;
+
+  const warmTripTheater = useCallback(() => {
+    void preloadTripTheater();
+  }, []);
+
+  // Preload TripTheaterOverlay chunk during first-paint idle so first book-open is instant
+  useEffect(() => {
+    return scheduleIdleTask(() => {
+      void preloadTripTheater();
+    }, 1800);
+  }, []);
 
   // Apply `inert` to background portal whenever Theater or Quick Atlas Modal is open.
   useEffect(() => {
@@ -85,30 +135,66 @@ function App() {
     };
   }, [isQuickIndexOpen, isTheaterOpen]);
 
-  // Scroll-triggered decorative hairline rule draw (NEVER hides text at opacity: 0!)
+  // Scroll-triggered decorative hairline rule draw (tracks lazy sections seamlessly; NEVER hides text!)
   useEffect(() => {
-    const headers = Array.from(document.querySelectorAll<HTMLElement>('[data-hairline-reveal]'));
-    if (headers.length === 0) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const observed = new WeakSet<HTMLElement>();
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      headers.forEach((el) => el.classList.add('isEntered'));
-      return;
+    const observer = reduced
+      ? null
+      : new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('isEntered');
+                observer?.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.15 }
+        );
+
+    const bindHeaders = () => {
+      const headers = Array.from(document.querySelectorAll<HTMLElement>('[data-hairline-reveal]'));
+      headers.forEach((el) => {
+        if (observed.has(el)) return;
+        observed.add(el);
+        if (reduced) {
+          el.classList.add('isEntered');
+        } else {
+          observer?.observe(el);
+        }
+      });
+    };
+
+    bindHeaders();
+
+    const mainEl = mainRef.current;
+    const mutationObserver =
+      mainEl && typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => {
+            bindHeaders();
+            const filmsEl = document.getElementById('films');
+            const topicsEl = document.getElementById('topics');
+            if (
+              filmsEl &&
+              topicsEl &&
+              filmsEl.getAttribute('aria-busy') !== 'true' &&
+              topicsEl.getAttribute('aria-busy') !== 'true'
+            ) {
+              mutationObserver?.disconnect();
+            }
+          })
+        : null;
+
+    if (mainEl && mutationObserver) {
+      mutationObserver.observe(mainEl, { childList: true });
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('isEntered');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.15 }
-    );
-
-    headers.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    return () => {
+      observer?.disconnect();
+      mutationObserver?.disconnect();
+    };
   }, []);
 
   const orderedTrips = useMemo(
@@ -134,14 +220,10 @@ function App() {
     [activeTripSlug, orderedTrips]
   );
 
-  // Sync Masthead active section pill with viewport scroll position
+  // Sync Masthead active section pill with viewport scroll position (re-binds when lazy sections hydrate)
   useEffect(() => {
     const sectionIds: NavSectionId[] = ['journeys', 'atlas', 'films', 'topics'];
-    const sections = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => Boolean(el));
-
-    if (sections.length === 0) return;
+    const observed = new Set<HTMLElement>();
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -155,8 +237,56 @@ function App() {
       { rootMargin: '-18% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] }
     );
 
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    const syncSections = () => {
+      const currentNodes = new Set(
+        sectionIds
+          .map((id) => document.getElementById(id))
+          .filter((el): el is HTMLElement => Boolean(el))
+      );
+
+      observed.forEach((node) => {
+        if (!currentNodes.has(node)) {
+          observer.unobserve(node);
+          observed.delete(node);
+        }
+      });
+
+      currentNodes.forEach((node) => {
+        if (!observed.has(node)) {
+          observer.observe(node);
+          observed.add(node);
+        }
+      });
+    };
+
+    syncSections();
+
+    const mainEl = mainRef.current;
+    const mutationObserver =
+      mainEl && typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => {
+            syncSections();
+            const filmsEl = document.getElementById('films');
+            const topicsEl = document.getElementById('topics');
+            if (
+              filmsEl &&
+              topicsEl &&
+              filmsEl.getAttribute('aria-busy') !== 'true' &&
+              topicsEl.getAttribute('aria-busy') !== 'true'
+            ) {
+              mutationObserver?.disconnect();
+            }
+          })
+        : null;
+
+    if (mainEl && mutationObserver) {
+      mutationObserver.observe(mainEl, { childList: true });
+    }
+
+    return () => {
+      observer.disconnect();
+      mutationObserver?.disconnect();
+    };
   }, []);
 
   // Global keyboard shortcuts: ⌘K / Ctrl+K, and `/` (ignored inside inputs or active Theater!)
@@ -167,6 +297,7 @@ function App() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         quickIndexTriggerRef.current = document.activeElement as HTMLElement | null;
+        void preloadQuickAtlas();
         setIsQuickIndexOpen((prev) => !prev);
         return;
       }
@@ -180,6 +311,7 @@ function App() {
       ) {
         event.preventDefault();
         quickIndexTriggerRef.current = document.activeElement as HTMLElement | null;
+        void preloadQuickAtlas();
         setIsQuickIndexOpen(true);
       }
     };
@@ -203,7 +335,13 @@ function App() {
       triggerEl: HTMLElement | null
     ) => {
       setActiveTripSlug(trip.slug);
-      void openTrip(trip, { href, sourceEl, triggerEl });
+      if (LoadedTripTheater) {
+        void openTrip(trip, { href, sourceEl, triggerEl });
+        return;
+      }
+      void preloadTripTheater().then(() => {
+        void openTrip(trip, { href, sourceEl, triggerEl });
+      });
     },
     [openTrip]
   );
@@ -221,11 +359,18 @@ function App() {
       setIsQuickIndexOpen(false);
       setActiveTripSlug(trip.slug);
       const cardEl = document.querySelector<HTMLElement>(`.folioCard[data-slug="${trip.slug}"]`);
-      void openTrip(trip, {
-        href,
-        sourceEl: cardEl,
-        triggerEl: quickIndexTriggerRef.current,
-      });
+      const launch = () => {
+        void openTrip(trip, {
+          href,
+          sourceEl: cardEl,
+          triggerEl: quickIndexTriggerRef.current,
+        });
+      };
+      if (LoadedTripTheater) {
+        launch();
+        return;
+      }
+      void preloadTripTheater().then(launch);
     },
     [openTrip]
   );
@@ -299,12 +444,13 @@ function App() {
           }}
           onOpenQuickIndex={(trigger) => {
             quickIndexTriggerRef.current = trigger;
+            void preloadQuickAtlas();
             setIsQuickIndexOpen(true);
           }}
           sealChar={portalConfig.brand.seal}
         />
 
-        <main>
+        <main ref={mainRef}>
           <HeroStage
             onBrowseJourneys={() => scrollToSection('journeys')}
             onOpenAtlas={() => scrollToSection('atlas')}
@@ -315,26 +461,32 @@ function App() {
             trips={orderedTrips}
           />
 
-          <JourneyShelf
-            activeTripSlug={activeTripSlug}
-            facets={portalFacets}
-            morphSourceSlug={theaterState.sourceSlug}
-            onOpenTrip={handleOpenTrip}
-            onQueryChange={setQuery}
-            onResetFilters={handleResetFilters}
-            onSelectRegion={setSelectedRegion}
-            onSelectTheme={setSelectedTheme}
-            onToggleSortOrder={() =>
-              setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
-            }
-            query={query}
-            returnedSlug={theaterState.returnedSlug}
-            selectedRegion={selectedRegion}
-            selectedTheme={selectedTheme}
-            sortOrder={sortOrder}
-            totalTripCount={orderedTrips.length}
-            trips={filteredTrips}
-          />
+          <div
+            onFocusCapture={warmTripTheater}
+            onMouseEnter={warmTripTheater}
+            onPointerDownCapture={warmTripTheater}
+          >
+            <JourneyShelf
+              activeTripSlug={activeTripSlug}
+              facets={portalFacets}
+              morphSourceSlug={theaterState.sourceSlug}
+              onOpenTrip={handleOpenTrip}
+              onQueryChange={setQuery}
+              onResetFilters={handleResetFilters}
+              onSelectRegion={setSelectedRegion}
+              onSelectTheme={setSelectedTheme}
+              onToggleSortOrder={() =>
+                setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+              }
+              query={query}
+              returnedSlug={theaterState.returnedSlug}
+              selectedRegion={selectedRegion}
+              selectedTheme={selectedTheme}
+              sortOrder={sortOrder}
+              totalTripCount={orderedTrips.length}
+              trips={filteredTrips}
+            />
+          </div>
 
           <AtlasSection
             activeTrip={activeTrip}
@@ -346,16 +498,38 @@ function App() {
             portal={portalConfig}
           />
 
-          <CinematicSection isTheaterOpen={isTheaterOpen} onOpenTrip={handleOpenTrip} />
+          <Suspense
+            fallback={
+              <section
+                aria-busy="true"
+                aria-label="银幕行笺加载中"
+                className="cinemaSection cinemaSectionFallback"
+                id="films"
+              />
+            }
+          >
+            <CinematicSection isTheaterOpen={isTheaterOpen} onOpenTrip={handleOpenTrip} />
+          </Suspense>
 
-          <TopicsArchive
-            compactView={compactView}
-            onChangeCompactView={setCompactView}
-            onOpenTrip={handleOpenTrip}
-            onSelectTopic={handleSelectTopic}
-            topics={portalTopics}
-            trips={filteredTrips.length > 0 ? filteredTrips : orderedTrips}
-          />
+          <Suspense
+            fallback={
+              <section
+                aria-busy="true"
+                aria-label="主题入口与行笺名录加载中"
+                className="archiveSection paperBand archiveSectionFallback"
+                id="topics"
+              />
+            }
+          >
+            <TopicsArchive
+              compactView={compactView}
+              onChangeCompactView={setCompactView}
+              onOpenTrip={handleOpenTrip}
+              onSelectTopic={handleSelectTopic}
+              topics={portalTopics}
+              trips={filteredTrips.length > 0 ? filteredTrips : orderedTrips}
+            />
+          </Suspense>
         </main>
 
         <Footer
@@ -366,23 +540,55 @@ function App() {
         />
       </div>
 
-      <QuickAtlasModal
-        isOpen={isQuickIndexOpen}
-        onClose={handleCloseQuickIndex}
-        onSelectEntry={handleQuickIndexSelect}
-        trips={orderedTrips}
-      />
+      {isQuickIndexOpen &&
+        (LoadedQuickAtlas ? (
+          <LoadedQuickAtlas
+            isOpen={isQuickIndexOpen}
+            onClose={handleCloseQuickIndex}
+            onSelectEntry={handleQuickIndexSelect}
+            trips={orderedTrips}
+          />
+        ) : (
+          <Suspense fallback={null}>
+            <LazyQuickAtlasModal
+              isOpen={isQuickIndexOpen}
+              onClose={handleCloseQuickIndex}
+              onSelectEntry={handleQuickIndexSelect}
+              trips={orderedTrips}
+            />
+          </Suspense>
+        ))}
 
-      <TripTheaterOverlay
-        bookRef={bookRef}
-        coverLeafRef={coverLeafRef}
-        iframeRef={iframeRef}
-        innerPageRef={innerPageRef}
-        onClose={() => void closeTrip()}
-        onFrameLoad={markFrameReady}
-        stageRef={stageRef}
-        state={theaterState}
-      />
+      {isTheaterOpen &&
+        (LoadedTripTheater ? (
+          <LoadedTripTheater
+            bookRef={bookRef}
+            coverLeafRef={coverLeafRef}
+            iframeRef={iframeRef}
+            innerPageRef={innerPageRef}
+            onAccelerateEnter={accelerateEnter}
+            onClose={() => void closeTrip()}
+            onFrameLoad={markFrameReady}
+            stageRef={stageRef}
+            state={theaterState}
+            vellumLeafRef={vellumLeafRef}
+          />
+        ) : (
+          <Suspense fallback={null}>
+            <LazyTripTheaterOverlay
+              bookRef={bookRef}
+              coverLeafRef={coverLeafRef}
+              iframeRef={iframeRef}
+              innerPageRef={innerPageRef}
+              onAccelerateEnter={accelerateEnter}
+              onClose={() => void closeTrip()}
+              onFrameLoad={markFrameReady}
+              stageRef={stageRef}
+              state={theaterState}
+              vellumLeafRef={vellumLeafRef}
+            />
+          </Suspense>
+        ))}
     </div>
   );
 }
