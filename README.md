@@ -19,11 +19,13 @@
 
 门户当前包含：
 
-- **无按钮精装书册与连续 3D 翻书剧场（Trip Theater）**：书册封面纯净无冗余大按钮，悬停触发 3D 指针微倾、纸面高光与立体书页厚边；点击整本封面（或底部精巧书签深链、地图明信片、归档预览板、`⌘K` 索引）后，封面沿书脊缓慢自然翻开并**同步平滑放大至全屏**，按每个旅程的浅色/深色 `theme.surface` 无缝进入独立旅行站点；返回时自然合书归架并恢复滚动与焦点，独立访问则提供 Shadow DOM 返回胶囊与 `@view-transition`；
-- **全站 60fps 交互动效工艺**：顶栏 `2px` 阅读进度丝带与物理滑动导航指示器、首屏地图视差/指针交互罗盘/悬停航线邮票预览、双分面物理滑动筛选与 FLIP 书架重排、动态 SVG 航线绘制与行进光点信标、可寻址进度条与自适应暗房光晕的「银幕行笺」、可点击展卷的名录预览板及页脚罗盘回顶印章；
+- **3D 弧面景深书架展台与零重排 3D 翻书剧场（Trip Theater）**：
+  - 书架采用 3D 弧面景深展台（`src/motion/shelfPhysics.ts` 独立物理算法）：`ResizeObserver` 零布局读取 rAF、触控板横向 `wheel` 连续阻尼滑屏与 `120ms` 停顿吸附、主卷主题色接地投影、计数与药丸一体化底栏、桌面展台/平铺双视图，以及移动端（`<= 820px`）单行搜索 + 无障碍底部弹簧筛选抽屉（焦点陷阱、`Escape` 归还焦点）；
+  - 书册封面纯净无冗余大按钮；点击整本封面（或底部精巧书签深链、地图明信片、归档预览板、`⌘K` 索引）后，以纯 GPU 零重排方式（`clip-path` + 等比 `transform`，零逐帧 `left/top/width/height` 写入，零滤镜纯矢量和纸隔页）连续翻开精装书册并同步放大铺满视口；桌面端（`>= 860px`）呈现左右对开扉页（含 SVG `stroke-dashoffset` 路线自绘与朱印落印），支持点击扉页通过 `accelerateEnter()` 立即直入正文；同源 `iframe` 延后至翻书落定后错峰挂载，按 `theme.surface` 无缝进入独立旅行站点；合书归架后等待 `inert` 解除精确归还焦点与滚动位置，独立直访则提供 Shadow DOM 返回胶囊与 `@view-transition`；
+- **全站 60fps 交互动效与多视口工艺**：顶栏 `2px` 阅读进度丝带与物理滑动导航指示器、首屏地图视差/指针交互罗盘/悬停航线邮票预览、双分面物理滑动筛选与 FLIP 重排、动态 SVG 航线绘制与行进光点信标、可寻址进度条与自适应暗房光晕的「银幕行笺」、可点击展卷的名录预览板及页脚罗盘回顶印章；全站清空静态 `will-change` 与高成本 `backdrop-filter`，完整适配桌面（`1440×900`）、iPad 竖屏（`768×1024`）、手机竖屏（`390×844` / `360×780`）与手机横屏（`844×390`）；
 - **纯配置多仓库架构与同地重游支持**：采用防冲突的 `YYYY-MM-<place>` 版本化 `slug`、独立的 `destination.id` 与多主题 `themes` 模型，自动派生同地重游序号（`visitIndex`）与目的地/地区/主题/年份多维分面，同地多卷在地图上自动聚合（`buildAtlasClusters`）；
-- **「银幕行笺」暗房放映室**：门户 1 幕，英国、腾冲、云南各 4 幕，共 13 条已验收影像与 3 篇「光影片章」，支持键盘切换与进度寻址（进入旅程剧场时自动暂停背景视频）；
-- **无障碍与性能约束**：严格 `>= 12px` 字号底线、响应式 WebP、桌面/移动 H.264 MP4、`preload="auto"` + 顺序预加载、长缓存指纹隔离、键盘可操作控件与完整的 `prefers-reduced-motion` 降级。
+- **「银幕行笺」暗房放映室**：门户 1 幕，英国、腾冲、云南各 4 幕，共 13 条已验收影像与 3 篇「光影片章」，支持键盘切换与进度寻址；首屏默认 `preload="none"` 零视频偷跑，滚近 `#films` 后按需激活播放，进入旅程剧场时自动暂停背景视频并中止后台预加载；
+- **无障碍、性能预算与自动化门禁**：严格 `>= 12px` 字号底线、响应式 WebP、桌面/移动 H.264 MP4、三层按需媒体加载策略、`React.lazy` 4 懒块按需分包（`CLS = 0`）、长缓存指纹隔离、`qa:perf` / `qa:motion` 自动化性能与动效门禁、键盘可操作控件与完整的 `prefers-reduced-motion` 即时降级。
 
 ## 技术栈
 
@@ -53,6 +55,8 @@ npm run build          # tsc + vite build + 装配本地/远端旅行子站 + ve
 npm run build:ci       # 按锁定 40 位 Git SHA 从各独立仓库装配构建（CI 模式）
 npm run assemble:trips # 仅重新装配 dist/trips/ 与 dist/_redirects
 npm run verify:dist    # 校验 Cloudflare 25 MiB 限制、黑名单、桥接注入与 _headers
+npm run qa:perf        # 生产构建性能与流量预算门禁（首屏 4s 流量、分包、CLS、翻书/展台帧时、按需视频）
+npm run qa:motion      # 动效与 CSS 卫生门禁（零反模式、rAF 零布局写入、5 视口零溢出与 reduced-motion 降级）
 npm run trip:new       # 交互/参数生成新旅程 YYYY-MM-<place> 配置脚手架（--help 查看参数）
 npm run preview        # 本地预览统一装配后的生产构建
 ```
@@ -63,6 +67,8 @@ npm run preview        # 本地预览统一装配后的生产构建
 npm test
 npm run build
 npm run verify:dist
+npm run qa:perf
+npm run qa:motion
 git diff --check
 ```
 
@@ -79,12 +85,14 @@ travel-portal/
 │   ├── vite-plugin-trip-mounts.ts       # virtual:portal-registry 与本地 /trips/<slug>/ 挂载
 │   ├── assemble-trips.mjs               # 多仓库装配、dist/_redirects 生成与 dist/ 净化
 │   ├── verify-dist.mjs                  # Cloudflare Pages 限额、安全与引用完整性门禁
+│   ├── qa-perf.mjs                      # 生产构建性能预算、首屏流量与帧率门禁（npm run qa:perf）
+│   ├── qa-motion.mjs                    # CSS 反模式、rAF 零重排、5 视口与降级门禁（npm run qa:motion）
 │   ├── scaffold-trip.mjs                # npm run trip:new 新旅程配置脚手架
 │   └── assemble-trips.test.ts           # 装配与安全门禁测试
 ├── src/
 │   ├── data/                            # tripSchema 校验器、registry、journeys/topics/cinematicMedia 视图与测试
 │   ├── lib/                             # journeyFilters、atlasPanel、mediaPreloader、tripNavigation 与测试
-│   ├── motion/                          # motionKit 物理弹簧与 useTripTransition 共享元素状态机
+│   ├── motion/                          # motionKit 物理弹簧、shelfPhysics 3D 弧面书架物理算法与 useTripTransition 零重排翻书状态机
 │   ├── components/                      # Masthead、HeroStage、JourneyShelf、AtlasSection、CinematicSection、TopicsArchive、QuickAtlasModal、TripTheaterOverlay 等
 │   ├── styles/                          # tokens、base、layout、journeys、atlas、cinema、archive、theater 分域样式
 │   ├── App.tsx                          # 门户根编排
@@ -118,16 +126,23 @@ travel-portal/
    ```
    补全 `content/trips/<slug>/trip.config.json` 中的 `theme.{accent,surface,ink,colorScheme}`、`atlas` 坐标、`links` 相对深链、可选 `disclosure`、`site.bridge` 手机偏移与独立仓库坐标。
 3. **准备门户衍生图**：在 `public/assets/generated/optimized/image/` 放入封面（`480w`/`768w`）与明信片（`640×336`/`1200×630`）四个版本化 `-v1.webp` 文件（画面内不含文字）。
-4. **本地零拷贝双端联调与逐帧验收**：将 `"enabled": true` 后运行 `npm run dev`，在桌面 `1440×900` 与手机 `390×844` 验收连续 3D 翻书展卷/合书归架、无白屏过渡、弹窗 `Escape` 优先、胶囊防遮挡与 `prefers-reduced-motion`。
-5. **通过门禁并上线**：运行 `npm test && npm run build && npm run verify:dist && git diff --check`，提交合并到 `main` 由 GitHub Actions 自动装配发布。
+4. **本地零拷贝多视口联调与逐帧验收**：将 `"enabled": true` 后运行 `npm run dev`，在桌面 `1440×900`、iPad 竖屏 `768×1024`、手机竖屏 `390×844` 与手机横屏 `844×390` 验收 3D 翻书展卷/对开扉页/点击加速直入/合书归架、无白屏过渡、弹窗 `Escape` 优先、胶囊防遮挡、焦点归还与 `prefers-reduced-motion`。
+5. **通过门禁并上线**：运行 `npm test && npm run build && npm run verify:dist && npm run qa:perf && npm run qa:motion && git diff --check`，提交合并到 `main` 由 GitHub Actions 自动装配发布。
 
 ### 新增电影媒体
 
 只有完成技术 QA、视觉 QA 和披露检查的素材才能在对应 `trip.config.json`（或 `content/portal.config.json`）的 `cinematic` 字段中登记并设为 `accepted`。完整门禁、命名和验收规则见 [电影感媒体文档](./docs/media-prompts/README.md)。
 
-### 加载策略
+### 加载与分包策略（三层按需媒体加载）
 
-当前播放器对选中视频使用 `preload="auto"`。应用挂载后，`src/lib/mediaPreloader.ts` 会按设备选择桌面或移动衍生版，并依次预加载旅程封面与明信片、其余已验收视频、Poster、章节图和主题图；卡片悬停/聚焦时会按网络条件轻量预热目标 `/trips/<slug>/` 文档。更改该策略时需同步更新测试、性能说明和本文档。
+页面采用**三层按需媒体加载 + 组件懒分包**策略（取代早期进页全量预加载 12+ 段视频的做法），并由 `npm run qa:perf` 持续守卫首屏 4 秒流量预算（桌面 `<= 2 MB`、4× CPU 手机 `<= 1 MB`、`0` 个首屏 `.mp4`、`CLS <= 0.01`）：
+
+1. **首屏关键路径与 `React.lazy` 分包**：首屏优先展示 Hero 与书架封面；`src/App.tsx` 通过 `React.lazy` + 预加载组件缓存对 `CinematicSection`、`TopicsArchive`、`QuickAtlasModal`、`TripTheaterOverlay` 按需分包并保持 `CLS = 0`。
+2. **分层空闲图片预热（`src/lib/mediaPreloader.ts`）**：桌面端首屏空闲（`requestIdleCallback` 降级 `setTimeout`）仅预热下一屏图片（`next-screen`），移动端（`<= 640px`）延后至 `#atlas` 临近视口后触发；`below-fold` 图片推迟到 `#films` 临近视口时预热（遵循 `saveData` 网络守卫）。
+3. **银幕视频按需激活与邻片轻量预热**：`#films` 的 `<video>` 默认 `preload="none"`（未临近时不提前拉取 poster），仅当 `#films` 进入 `IntersectionObserver`（`rootMargin: '100% 0px'`）后将当前选中视频切为 `preload="auto"` 并播放；切换镜头/分组时，在非 `saveData` 且非 `2g`/`3g` 网络下仅对同组相邻 1–2 条视频做 `preload="metadata"` 轻量预热。
+4. **剧场带宽隔离与子站文档预热**：旅程剧场打开期间（`isTheaterOpen === true`）通过 `AbortController` 立即中止后台预加载，合书后恢复，绝不与独立旅行子站争抢带宽；卡片悬停/聚焦时会按网络条件轻量预热目标 `/trips/<slug>/` 文档。
+
+更改该策略时需同步更新 `src/lib/mediaPreloader.test.ts`、`scripts/qa-perf.mjs`、本文档、`docs/README.md`、`AGENTS.md` 与媒体实施文档。
 
 ## 文档
 
