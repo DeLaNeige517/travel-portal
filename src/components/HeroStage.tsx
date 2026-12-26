@@ -67,6 +67,7 @@ export function HeroStage({
   }, [telemetry]);
 
   // Pointer-driven multi-layer cartographic parallax + live brass compass rose bearing + scroll depth glide
+  // All geometry cached via ResizeObserver & pointerenter (zero layout reads inside rAF or pointermove!)
   useEffect(() => {
     const hero = heroRef.current;
     if (!hero || prefersReducedMotion()) return;
@@ -79,6 +80,31 @@ export function HeroStage({
     let targetAngle = -18;
     let currentAngle = -18;
     let rafId = 0;
+
+    const geom = {
+      left: 0,
+      docTop: 0,
+      width: 1,
+      height: 1,
+      compassDocX: 0,
+      compassDocY: 0,
+      hasCompass: false,
+    };
+
+    const syncGeom = () => {
+      const rect = hero.getBoundingClientRect();
+      geom.left = rect.left;
+      geom.docTop = rect.top + window.scrollY;
+      geom.width = Math.max(1, rect.width);
+      geom.height = Math.max(1, rect.height);
+      const compassEl = compassRef.current;
+      if (compassEl) {
+        const cRect = compassEl.getBoundingClientRect();
+        geom.hasCompass = cRect.width > 0 && cRect.height > 0;
+        geom.compassDocX = cRect.left + cRect.width / 2;
+        geom.compassDocY = cRect.top + window.scrollY + cRect.height / 2;
+      }
+    };
 
     const stepParallax = () => {
       currentX += (targetX - currentX) * 0.12;
@@ -106,19 +132,20 @@ export function HeroStage({
       if (!rafId) rafId = window.requestAnimationFrame(stepParallax);
     };
 
+    const onPointerEnter = () => {
+      if (!finePointer) return;
+      syncGeom();
+    };
+
     const onPointerMove = (event: PointerEvent) => {
       if (!finePointer) return;
-      const rect = hero.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-      targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+      const viewTop = geom.docTop - window.scrollY;
+      targetX = ((event.clientX - geom.left) / geom.width - 0.5) * 2;
+      targetY = ((event.clientY - viewTop) / geom.height - 0.5) * 2;
 
-      const compassEl = compassRef.current;
-      if (compassEl) {
-        const cRect = compassEl.getBoundingClientRect();
-        const cx = cRect.left + cRect.width / 2;
-        const cy = cRect.top + cRect.height / 2;
-        const rad = Math.atan2(event.clientY - cy, event.clientX - cx);
+      if (geom.hasCompass) {
+        const cy = geom.compassDocY - window.scrollY;
+        const rad = Math.atan2(event.clientY - cy, event.clientX - geom.compassDocX);
         // Needle points north at 0deg, so add 90deg offset from +X axis
         targetAngle = (rad * 180) / Math.PI + 90;
       }
@@ -137,22 +164,33 @@ export function HeroStage({
       if (scrollRaf) return;
       scrollRaf = window.requestAnimationFrame(() => {
         scrollRaf = 0;
-        const rect = hero.getBoundingClientRect();
-        const span = Math.max(1, rect.height);
-        const progress = Math.min(1, Math.max(0, -rect.top / span));
+        const progress = Math.min(1, Math.max(0, (window.scrollY - geom.docTop) / geom.height));
         hero.style.setProperty('--hero-scroll', progress.toFixed(4));
       });
     };
 
+    syncGeom();
+    onScroll();
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncGeom);
+      ro.observe(hero);
+    }
+
+    hero.addEventListener('pointerenter', onPointerEnter, { passive: true });
     hero.addEventListener('pointermove', onPointerMove, { passive: true });
     hero.addEventListener('pointerleave', onPointerLeave, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    window.addEventListener('resize', syncGeom, { passive: true });
 
     return () => {
+      hero.removeEventListener('pointerenter', onPointerEnter);
       hero.removeEventListener('pointermove', onPointerMove);
       hero.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', syncGeom);
+      ro?.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
       if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
     };
@@ -202,6 +240,7 @@ export function HeroStage({
     <section className="heroStage" id="top" ref={heroRef}>
       <div aria-hidden="true" className="heroBackdrop" />
       <div aria-hidden="true" className="heroVignette" />
+      <div aria-hidden="true" className="heroPlateFrame" />
 
       {/* Live Pointer-Tracking Brass Compass Rose Watermark (pure vector geometry, zero sub-12px text nodes) */}
       <div aria-hidden="true" className="heroCompassRose" ref={compassRef}>
@@ -261,21 +300,18 @@ export function HeroStage({
 
       <div className="heroMain sectionInner">
         <div className="heroCopy">
-          <span className="sectionKicker heroRevealLine" style={{ '--stagger': '0ms' } as CSSProperties}>
-            {portal.brand.eyebrow}
-          </span>
+          <span className="sectionKicker">{portal.brand.eyebrow}</span>
           <h1 className="heroTitleMask">
             <span className="heroTitleReveal">{portal.brand.name}</span>
           </h1>
-          <p className="heroSubtitle heroRevealLine" style={{ '--stagger': '90ms' } as CSSProperties}>
-            {portal.brand.englishTitle}
-          </p>
-          <p className="heroLede heroRevealLine" style={{ '--stagger': '160ms' } as CSSProperties}>
-            {portal.brand.lede}
-          </p>
-          <div className="heroActions heroRevealLine" style={{ '--stagger': '230ms' } as CSSProperties}>
+          <div className="heroSubCopy">
+            <p className="heroSubtitle">{portal.brand.englishTitle}</p>
+            <p className="heroLede">{portal.brand.lede}</p>
+          </div>
+          <div className="heroActions">
             <a
               className="btnPrimary"
+              draggable={false}
               href="#journeys"
               onClick={(event) => {
                 event.preventDefault();
@@ -293,7 +329,7 @@ export function HeroStage({
 
       {heroPinTrips.length > 0 && (
         <div aria-label="旅程地标快捷入口" className="heroPinsLayer">
-          {heroPinTrips.map((trip, idx) => {
+          {heroPinTrips.map((trip) => {
             const pin = trip.atlas.heroPin!;
             const isHovered = hoveredSlug === trip.slug;
             const primaryHref = trip.links[0]?.href ?? trip.mountPath;
@@ -320,7 +356,6 @@ export function HeroStage({
                     left: `${pin.x}%`,
                     top: `${pin.y}%`,
                     '--pin-accent': trip.theme.accent,
-                    '--pin-delay': `${140 + idx * 45}ms`,
                   } as CSSProperties
                 }
               >
@@ -328,6 +363,7 @@ export function HeroStage({
                 <a
                   aria-label={`直接展卷《${trip.catalog.localTitle}》`}
                   className="heroPinStampCard"
+                  draggable={false}
                   href={primaryHref}
                   onClick={(event) => handleStampClick(event, trip)}
                   rel={trip.siteMode === 'external' ? 'noreferrer' : undefined}
@@ -387,6 +423,7 @@ export function HeroStage({
           <a
             aria-label="向下翻阅精选卷册"
             className="heroDownCue"
+            draggable={false}
             href="#journeys"
             onClick={(event) => {
               event.preventDefault();

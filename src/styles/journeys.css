@@ -3,8 +3,8 @@
    + Zero-Reflow CSS-Derived Physics, Trackpad Momentum, Mobile Bottom Drawer
    ========================================================================== */
 
-html.is-filter-drawer-locked,
-html.is-filter-drawer-locked body {
+html.is-filter-scroll-locked,
+html.is-filter-scroll-locked body {
   overflow: hidden;
 }
 
@@ -68,25 +68,35 @@ html.is-filter-drawer-locked body {
   overflow-x: auto;
   scrollbar-width: none;
   padding: 4px;
+  border: 1px solid rgba(58, 45, 31, 0.09);
   border-radius: var(--radius-pill);
   background: var(--paper-recessed);
+  box-shadow: inset 0 1px 2px rgba(58, 45, 31, 0.07);
 }
 
 .filterRailWrap::-webkit-scrollbar {
   display: none;
 }
 
+.filterRailTrack {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Pure GPU clip-path sliding capsule (zero width layout-prop transitions!) */
 .filterPillSlider {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
+  inset: 0;
   border-radius: var(--radius-pill);
   background: var(--atlas-pine);
+  box-shadow: 0 2px 8px -2px rgba(22, 59, 45, 0.34);
   pointer-events: none;
-  transition:
-    transform var(--spring-snap-duration) var(--spring-snap),
-    width var(--spring-snap-duration) var(--spring-snap);
+  transition: clip-path var(--spring-snap-duration) var(--spring-snap);
+}
+
+.filterPillSlider.isInstant {
+  transition: none;
 }
 
 .filterChip {
@@ -105,6 +115,12 @@ html.is-filter-drawer-locked body {
   transition: color 160ms var(--ease-out), transform 90ms var(--ease-out);
 }
 
+@media (hover: hover) {
+  .filterChip:not(.isActive):hover {
+    color: var(--ink-primary);
+  }
+}
+
 .filterChip.isActive {
   color: var(--cinema-ivory);
 }
@@ -121,21 +137,46 @@ html.is-filter-drawer-locked body {
   flex: 0 0 auto;
 }
 
-/* Desktop Stage / Grid Segmented Toggle */
+/* Desktop Stage / Grid Segmented Toggle with Pure-GPU Sliding Capsule */
 .shelfModeToggle {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   padding: 3px;
+  border: 1px solid rgba(58, 45, 31, 0.09);
   border-radius: var(--radius-pill);
   background: var(--paper-recessed);
+  box-shadow: inset 0 1px 2px rgba(58, 45, 31, 0.07);
+}
+
+.shelfModeSlider {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: var(--radius-pill);
+  background: var(--atlas-pine);
+  box-shadow: 0 2px 8px -2px rgba(22, 59, 45, 0.34);
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--spring-snap-duration) var(--spring-snap);
+}
+
+.shelfModeToggle[data-mode="grid"] .shelfModeSlider {
+  transform: translate3d(100%, 0, 0);
 }
 
 .shelfModeBtn {
+  position: relative;
+  z-index: 1;
   min-height: 34px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 0 12px;
+  padding: 0 13px;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -145,7 +186,6 @@ html.is-filter-drawer-locked body {
   font-weight: 700;
   white-space: nowrap;
   transition:
-    background-color 160ms var(--ease-out),
     color 160ms var(--ease-out),
     transform 90ms var(--ease-out);
 }
@@ -155,8 +195,13 @@ html.is-filter-drawer-locked body {
   height: 14px;
 }
 
+@media (hover: hover) {
+  .shelfModeBtn:not(.isActive):hover {
+    color: var(--ink-primary);
+  }
+}
+
 .shelfModeBtn.isActive {
-  background: var(--atlas-pine);
   color: var(--cinema-ivory);
 }
 
@@ -374,7 +419,7 @@ html.is-filter-drawer-locked body {
 
 .filterDrawerBackdrop.isClosing {
   pointer-events: none;
-  animation: filterDrawerScrimOut 160ms var(--ease-exit) forwards;
+  animation: filterDrawerScrimOut 180ms var(--ease-exit) forwards;
 }
 
 @keyframes filterDrawerScrimIn {
@@ -405,11 +450,11 @@ html.is-filter-drawer-locked body {
   border-radius: 18px 18px 0 0;
   background: var(--paper-elevated);
   box-shadow: 0 -16px 48px rgba(16, 12, 10, 0.28);
-  animation: filterDrawerSheetIn var(--spring-glide-duration) var(--spring-glide) forwards;
+  animation: filterDrawerSheetIn 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .filterDrawerBackdrop.isClosing .filterDrawerSheet {
-  animation: filterDrawerSheetOut 160ms var(--ease-exit) forwards;
+  animation: filterDrawerSheetOut 180ms var(--ease-exit) forwards;
 }
 
 @keyframes filterDrawerSheetIn {
@@ -654,24 +699,30 @@ html.is-filter-drawer-locked body {
   padding-top: 6px;
 }
 
-/* Soft ambient pigment bloom echoing the focused volume's accent color */
+/* Soft gallery pigment spotlight + overhead reading-desk lamp bloom */
 .folioStageAmbient {
   position: absolute;
   z-index: -1;
-  top: 6%;
+  top: 2%;
   left: 50%;
-  width: min(860px, 94vw);
-  height: 460px;
+  width: min(920px, 96vw);
+  height: 490px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    color-mix(in srgb, var(--stage-accent) 16%, transparent) 0%,
-    color-mix(in srgb, var(--stage-accent) 5%, transparent) 48%,
-    transparent 74%
-  );
+  background:
+    radial-gradient(
+      ellipse 42% 36% at 50% 24%,
+      rgba(255, 252, 244, 0.72) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, var(--stage-accent) 18%, transparent) 0%,
+      color-mix(in srgb, var(--stage-accent) 6%, transparent) 46%,
+      transparent 74%
+    );
   pointer-events: none;
-  transition: background 560ms var(--ease-out);
+  transition: background 440ms var(--ease-out);
 }
 
 .folioStageViewport {
@@ -692,31 +743,69 @@ html.is-filter-drawer-locked body {
   cursor: grabbing;
 }
 
-/* Grounded elliptical floor contact shadow tinted gently by the active volume's palette */
+/* Understated archival reading-desk horizon hairline grounding the 3D volumes */
+.folioStageHorizon {
+  position: absolute;
+  z-index: 0;
+  right: clamp(24px, 8vw, 120px);
+  bottom: 34px;
+  left: clamp(24px, 8vw, 120px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(58, 45, 31, 0.12) 20%,
+    color-mix(in srgb, var(--stage-accent) 28%, rgba(58, 45, 31, 0.2)) 50%,
+    rgba(58, 45, 31, 0.12) 80%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+/* Dual-density grounded elliptical contact shadow responding to lift, press & drag */
 .folioStageFloorShadow {
   position: absolute;
   z-index: 0;
   left: 50%;
-  bottom: 12px;
-  width: min(392px, 82vw);
-  height: 46px;
+  bottom: 10px;
+  width: min(412px, 84vw);
+  height: 48px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(
-    ellipse 44% 34% at 50% 50%,
-    color-mix(in srgb, var(--stage-accent) 28%, rgba(24, 18, 12, 0.36)) 0%,
-    color-mix(in srgb, var(--stage-accent) 16%, rgba(24, 18, 12, 0.18)) 42%,
-    color-mix(in srgb, var(--stage-accent) 6%, rgba(24, 18, 12, 0.05)) 70%,
-    transparent 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 34% 24% at 50% 52%,
+      rgba(22, 16, 10, 0.34) 0%,
+      rgba(22, 16, 10, 0.14) 54%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 48% 38% at 50% 50%,
+      color-mix(in srgb, var(--stage-accent) 30%, rgba(24, 18, 12, 0.32)) 0%,
+      color-mix(in srgb, var(--stage-accent) 16%, rgba(24, 18, 12, 0.16)) 44%,
+      color-mix(in srgb, var(--stage-accent) 6%, rgba(24, 18, 12, 0.04)) 72%,
+      transparent 100%
+    );
   opacity: 0.94;
   pointer-events: none;
-  transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
+  transition: opacity 260ms var(--ease-out), transform 280ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .folioStageViewport:has(.folioCard.isCenterBook:hover) .folioStageFloorShadow {
+    opacity: 0.78;
+    transform: translateX(-50%) scaleX(1.06);
+  }
+
+  .folioStageViewport:has(.folioCard.isCenterBook:active) .folioStageFloorShadow {
+    opacity: 0.98;
+    transform: translateX(-50%) scaleX(0.95);
+  }
 }
 
 .folioStageViewport.isDragging .folioStageFloorShadow {
-  opacity: 0.66;
-  transform: translateX(-50%) scaleX(0.94);
+  opacity: 0.64;
+  transform: translateX(-50%) scaleX(0.93);
 }
 
 .folioStageTrack {
@@ -730,6 +819,8 @@ html.is-filter-drawer-locked body {
   pointer-events: none;
 }
 
+/* CRITICAL (Bug #1a fix): `.folioCardSlot.isStageSlot` stays permanently `pointer-events: none`
+   so its flat z=0 plane NEVER intercepts pointer/click events when child `.folioCard` tilts to z < 0. */
 .folioCardSlot.isStageSlot {
   --d: 0;
   --abs-d: 0;
@@ -741,6 +832,7 @@ html.is-filter-drawer-locked body {
   position: absolute;
   width: min(334px, 76vw);
   transform-style: preserve-3d;
+  pointer-events: none;
 }
 
 /* Conditional compositor promotion ONLY while actively animating or dragging */
@@ -862,6 +954,9 @@ html.is-filter-drawer-locked body {
   border: 1px solid var(--rule-hairline);
   border-radius: var(--radius-pill);
   background: var(--paper-recessed);
+  box-shadow:
+    inset 0 1px 2px rgba(58, 45, 31, 0.08),
+    0 1px 0 rgba(255, 252, 245, 0.8);
 }
 
 .folioVolumePills {
@@ -893,9 +988,16 @@ html.is-filter-drawer-locked body {
   font-weight: 700;
   white-space: nowrap;
   transition:
-    background-color 200ms var(--ease-out),
-    color 180ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    color 160ms var(--ease-out),
     transform 100ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .folioVolumePill:not(.isActive):hover {
+    background: rgba(252, 248, 240, 0.72);
+    color: var(--ink-primary);
+  }
 }
 
 .folioVolumePillNum {
@@ -908,7 +1010,9 @@ html.is-filter-drawer-locked body {
 .folioVolumePill.isActive {
   background: var(--pill-accent, var(--atlas-pine));
   color: #fffaf2;
-  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--pill-accent, #163b2d) 65%, transparent);
+  box-shadow:
+    0 4px 12px -4px color-mix(in srgb, var(--pill-accent, #163b2d) 68%, transparent),
+    inset 0 1px 0 rgba(255, 252, 245, 0.24);
 }
 
 .folioVolumePill.isActive .folioVolumePillNum {
@@ -944,7 +1048,7 @@ html.is-filter-drawer-locked body {
   opacity: 0.56;
 }
 
-/* Stage hint gently fades away after the user's first book-switching interaction */
+/* Stage hint gently fades away without shifting vertical layout */
 .folioStageHint {
   color: var(--ink-muted);
   font-family: var(--serif);
@@ -952,18 +1056,14 @@ html.is-filter-drawer-locked body {
   letter-spacing: 0.02em;
   text-align: center;
   opacity: 0.88;
-  max-height: 28px;
-  overflow: hidden;
   transition:
-    opacity 360ms var(--ease-out),
-    transform 360ms var(--ease-out),
-    max-height 360ms var(--ease-out);
+    opacity 300ms var(--ease-out),
+    transform 300ms var(--ease-out);
 }
 
 .folioStageHint.isDismissed {
   opacity: 0;
   transform: translateY(-4px);
-  max-height: 0;
   pointer-events: none;
 }
 
@@ -1001,8 +1101,16 @@ html.is-filter-drawer-locked body {
   --trip-ink: var(--ink-primary);
   --tilt-x: 0deg;
   --tilt-y: 0deg;
+  --hover-y: 0px;
+  --hover-z: 0px;
   --glint-x: 50%;
-  --glint-y: 35%;
+  --glint-y: 32%;
+  --foil-x: 0%;
+  --foil-tilt: 0deg;
+  --parallax-x: 0px;
+  --parallax-y: 0px;
+  --shadow-x: 0px;
+  --shadow-y: 0px;
   --paper-grain-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
   position: relative;
   width: 100%;
@@ -1011,18 +1119,26 @@ html.is-filter-drawer-locked body {
   min-height: 0;
   border-radius: var(--radius-md);
   transform-style: preserve-3d;
-  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transform: translate3d(0, var(--hover-y), var(--hover-z))
+    rotateX(var(--tilt-x))
+    rotateY(var(--tilt-y));
   box-shadow:
     3px 4px 0 rgba(214, 200, 174, 0.85),
     4px 5px 0 rgba(124, 102, 74, 0.24),
     var(--shadow-card);
-  cursor: pointer;
-  transition: box-shadow 260ms var(--ease-out);
+  pointer-events: none;
+  transition: box-shadow 240ms var(--ease-out);
+}
+
+.folioCard.isFlankBook {
+  transition:
+    transform 260ms var(--ease-out),
+    box-shadow 240ms var(--ease-out);
 }
 
 .folioCard.isCenterBook {
   box-shadow:
-    4px 5px 0 rgba(214, 200, 174, 0.88),
+    4px 5px 0 rgba(214, 200, 174, 0.9),
     6px 7px 0 rgba(124, 102, 74, 0.22),
     0 24px 62px -18px rgba(32, 22, 14, 0.28),
     0 4px 12px rgba(32, 22, 14, 0.1);
@@ -1041,6 +1157,33 @@ html.is-filter-drawer-locked body {
     6px 7px 0 rgba(245, 203, 139, 0.18),
     0 26px 68px -16px rgba(10, 10, 16, 0.44),
     0 4px 14px rgba(10, 10, 16, 0.18);
+}
+
+/* Pure GPU directional elevation shadow shifting smoothly with cursor tilt (zero box-shadow repaint!) */
+.folioGroundShadow {
+  position: absolute;
+  z-index: 0;
+  inset: 12px 6px -14px 6px;
+  border-radius: 22px;
+  background: radial-gradient(
+    ellipse 54% 48% at 50% 56%,
+    color-mix(in srgb, var(--trip-accent) 20%, rgba(24, 16, 10, 0.34)) 0%,
+    rgba(24, 16, 10, 0.14) 52%,
+    transparent 82%
+  );
+  transform: translate3d(var(--shadow-x), calc(8px + var(--shadow-y)), -12px) scale(0.95);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms var(--ease-out);
+}
+
+.folioCard[data-scheme="dark"] .folioGroundShadow {
+  background: radial-gradient(
+    ellipse 54% 48% at 50% 56%,
+    rgba(6, 8, 14, 0.56) 0%,
+    rgba(6, 8, 14, 0.22) 54%,
+    transparent 82%
+  );
 }
 
 .folioCard.isMorphSource {
@@ -1075,7 +1218,7 @@ html.is-filter-drawer-locked body {
   top: 4px;
   right: 0;
   bottom: 4px;
-  width: 15px;
+  width: 17px;
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background:
     linear-gradient(
@@ -1087,29 +1230,28 @@ html.is-filter-drawer-locked body {
     ),
     repeating-linear-gradient(
       90deg,
-      #fbf5e8 0px,
-      #fbf5e8 1.4px,
-      #d6c7ad 1.4px,
-      #d6c7ad 2.5px
+      #fdf7eb 0px,
+      #fdf7eb 1.4px,
+      #d6c5a8 1.4px,
+      #d6c5a8 2.5px
     );
   box-shadow:
-    inset 2px 0 5px rgba(34, 24, 14, 0.24),
-    1px 0 0 rgba(124, 102, 74, 0.3);
+    inset 3px 0 6px rgba(34, 24, 14, 0.26),
+    1px 0 0 rgba(124, 102, 74, 0.32);
   transform: translate3d(
     clamp(0px, calc(3.5px + var(--swipe-mid-peak, 0) * 4.5px - var(--abs-d, 0) * 1.6px), 9px),
     0,
     -2px
   );
-  opacity: 0.82;
-  transition: opacity 220ms var(--ease-out);
+  opacity: 0.84;
+  transition:
+    translate var(--spring-glide-duration) var(--spring-glide),
+    opacity 220ms var(--ease-out);
   pointer-events: none;
 }
 
 .folioCardSlot.isGridSlot .folioPageEdges {
   transform: translate3d(3.5px, 0, -2px);
-  transition:
-    transform var(--spring-glide-duration) var(--spring-glide),
-    opacity 220ms var(--ease-out);
 }
 
 .folioCard[data-scheme="dark"] .folioPageEdges {
@@ -1123,14 +1265,46 @@ html.is-filter-drawer-locked body {
     ),
     repeating-linear-gradient(
       90deg,
-      #e6d8be 0px,
-      #e6d8be 1.4px,
-      #b49f7d 1.4px,
-      #b49f7d 2.5px
+      #e8dac0 0px,
+      #e8dac0 1.4px,
+      #b49d79 1.4px,
+      #b49d79 2.5px
     );
 }
 
-/* Front Hardcover Board (embossed board rim, cotton paper grain, swings ajar on center hover!) */
+/* Archival cream frontispiece sliver waiting right beneath the swinging front hardcover */
+.folioInnerPeek {
+  position: absolute;
+  z-index: 1;
+  inset: 3px 2px 3px 26px;
+  border-radius: 0 calc(var(--radius-md) - 2px) calc(var(--radius-md) - 2px) 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(26, 18, 10, 0.28) 0%,
+      rgba(26, 18, 10, 0.08) 14%,
+      transparent 34%
+    ),
+    var(--trip-surface, #fcf8f0);
+  box-shadow: inset -1.5px 0 0 rgba(58, 45, 31, 0.16);
+  transform: translate3d(0, 0, -1px);
+  pointer-events: none;
+}
+
+.folioInnerPeek::after {
+  content: "";
+  position: absolute;
+  inset: 12px 10px 12px 10px;
+  border: 1px solid color-mix(in srgb, var(--trip-accent) 40%, transparent);
+  border-left: 0;
+  border-radius: 0 3px 3px 0;
+}
+
+.folioCard[data-scheme="dark"] .folioInnerPeek {
+  box-shadow: inset -1.5px 0 0 rgba(245, 203, 139, 0.22);
+}
+
+/* Front Hardcover Board — ONLY hit-testable surface so preserve-3d parents never steal clicks */
 .folioBookCover {
   position: relative;
   z-index: 2;
@@ -1144,11 +1318,20 @@ html.is-filter-drawer-locked body {
   border-radius: var(--radius-md);
   background: var(--trip-surface);
   box-shadow:
-    inset 0 1px 0 rgba(255, 252, 244, 0.68),
-    inset -1.5px 0 0 rgba(255, 248, 236, 0.34),
+    inset 0 1px 0 rgba(255, 252, 244, 0.72),
+    inset -1.5px 0 0 rgba(255, 248, 236, 0.38),
     inset 0 -2px 3px rgba(24, 18, 12, 0.2);
   transform-origin: left center;
+  transform: translateZ(2px);
+  pointer-events: auto;
+  cursor: pointer;
   transition: transform var(--spring-glide-duration) var(--spring-glide);
+}
+
+.folioCardSlot.isStageSlot[data-interactive="false"] .folioBookCover,
+.folioCardSlot.isStageSlot[data-interactive="false"] .folioDeepLinks {
+  pointer-events: none;
+  cursor: default;
 }
 
 /* GPU-composited flank dimming scrim derived purely from --abs-d (avoids filter: brightness flattening!) */
@@ -1187,25 +1370,33 @@ html.is-filter-drawer-locked body {
 @media (hover: hover) {
   .folioCard.isCenterBook:hover {
     box-shadow:
-      6px 7px 0 rgba(214, 200, 174, 0.76),
-      14px 28px 62px rgba(32, 22, 14, 0.28),
-      0 3px 10px rgba(32, 22, 14, 0.12);
+      6px 7px 0 rgba(214, 200, 174, 0.8),
+      8px 9px 0 rgba(124, 102, 74, 0.2),
+      0 28px 66px -14px rgba(32, 22, 14, 0.28),
+      0 4px 12px rgba(32, 22, 14, 0.12);
   }
 
   .folioCard[data-scheme="dark"].isCenterBook:hover {
     box-shadow:
-      6px 7px 0 rgba(48, 42, 34, 0.88),
-      14px 28px 64px rgba(10, 10, 16, 0.42),
-      0 3px 10px rgba(10, 10, 16, 0.16);
+      6px 7px 0 rgba(48, 42, 34, 0.9),
+      8px 9px 0 rgba(245, 203, 139, 0.18),
+      0 30px 70px -14px rgba(10, 10, 16, 0.44),
+      0 4px 12px rgba(10, 10, 16, 0.18);
   }
 
+  .folioCard.isCenterBook:hover .folioGroundShadow {
+    opacity: 0.92;
+  }
+
+  /* Tactile cream page-block reveal (translate <= 6px obeys motion_check hover budget) */
   .folioCard.isCenterBook:hover .folioPageEdges {
     opacity: 1;
-    translate: 5px 0;
+    translate: 5.5px 0;
   }
 
+  /* Palpable hardcover ajar peek along the woven linen spine */
   .folioCard.isCenterBook:hover .folioBookCover {
-    transform: rotateY(-8deg);
+    transform: translateZ(2px) rotateY(-11.5deg);
   }
 
   .folioCard.isCenterBook:hover .folioCoverImage {
@@ -1216,8 +1407,23 @@ html.is-filter-drawer-locked body {
     opacity: 1;
   }
 
+  /* Direction-aware flanking book hover invitation: turns subtly toward reader & warms */
+  .folioCard.isFlankBook:hover {
+    transform: translate3d(0, -4px, 18px)
+      rotateY(clamp(-6deg, calc(var(--d, 0) * 6deg), 6deg));
+  }
+
   .folioCard.isFlankBook:hover .folioBookCover {
-    transform: translateY(-4px);
+    transform: translateZ(2px) rotateY(-3.5deg);
+  }
+
+  .folioCard.isFlankBook:hover .folioBookCover::before {
+    opacity: clamp(0, calc(var(--abs-d, 0) * var(--flank-dim-rate, 0.13) * 0.54), 0.2);
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  .folioCard.isFlankBook:hover .folioGlint {
+    opacity: 0.42;
   }
 
   .folioCard:hover .folioOpenHint,
@@ -1227,8 +1433,14 @@ html.is-filter-drawer-locked body {
   }
 }
 
+/* Crisp press-down feedback that preserves positive-Z ajar angle (never drops cover behind z=0!) */
 .folioCard.isCenterBook:active .folioBookCover {
-  transform: scale(0.985);
+  transform: translateZ(1px) rotateY(-6deg) scale(0.985);
+  transition: transform 90ms var(--ease-out);
+}
+
+.folioCard.isFlankBook:active .folioBookCover {
+  transform: translateZ(1px) scale(0.985);
   transition: transform 90ms var(--ease-out);
 }
 
@@ -1237,6 +1449,7 @@ html.is-filter-drawer-locked body {
   position: absolute;
   z-index: 6;
   inset: 0;
+  display: block;
   border-radius: inherit;
 }
 
@@ -1244,7 +1457,7 @@ html.is-filter-drawer-locked body {
   outline: none;
 }
 
-/* Artwork parallax derived directly from --d via CSS calc() */
+/* Artwork parallax combining stage sweep (`--d`) + subtle pointer counter-parallax */
 .folioCoverImage {
   position: absolute;
   z-index: -3;
@@ -1255,15 +1468,15 @@ html.is-filter-drawer-locked body {
   object-fit: cover;
   scale: 1.02;
   transform: translate3d(
-    clamp(-26px, calc(var(--d, 0) * var(--img-parallax-scale, -18px)), 26px),
-    0,
+    clamp(-28px, calc(var(--d, 0) * var(--img-parallax-scale, -18px) + var(--parallax-x, 0px)), 28px),
+    var(--parallax-y, 0px),
     0
   );
-  transition: scale 420ms var(--ease-out);
+  transition: scale 360ms var(--ease-out);
 }
 
 .folioCardSlot.isGridSlot .folioCoverImage {
-  transform: none;
+  transform: translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0);
 }
 
 .folioStageViewport.isAnimating .folioCoverImage,
@@ -1310,21 +1523,60 @@ html.is-filter-drawer-locked body {
     );
 }
 
-/* Cursor-driven radial specular sheen on center hover */
+/* Dual-layer optical sheen: radial rag-paper highlight + sweeping diagonal foil glint */
 .folioGlint {
   position: absolute;
   z-index: 3;
   inset: 0;
   opacity: 0;
+  overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(
-    circle at var(--glint-x) var(--glint-y),
-    rgba(255, 250, 236, 0.32) 0%,
-    rgba(255, 250, 236, 0.1) 28%,
-    transparent 62%
-  );
+  background:
+    radial-gradient(
+      circle 260px at var(--glint-x) var(--glint-y),
+      rgba(255, 251, 238, 0.42) 0%,
+      rgba(255, 248, 228, 0.16) 36%,
+      transparent 72%
+    );
   mix-blend-mode: soft-light;
-  transition: opacity 240ms var(--ease-out);
+  transition: opacity 220ms var(--ease-out);
+}
+
+.folioGlint::after {
+  content: "";
+  position: absolute;
+  inset: -24%;
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(255, 250, 234, 0.08) 44%,
+    rgba(255, 253, 242, 0.46) 50%,
+    rgba(255, 250, 234, 0.08) 56%,
+    transparent 66%
+  );
+  transform: translate3d(var(--foil-x, 0%), 0, 0) rotate(var(--foil-tilt, 0deg));
+  pointer-events: none;
+}
+
+.folioCard[data-scheme="dark"] .folioGlint {
+  background:
+    radial-gradient(
+      circle 270px at var(--glint-x) var(--glint-y),
+      rgba(248, 214, 156, 0.38) 0%,
+      rgba(248, 214, 156, 0.12) 38%,
+      transparent 72%
+    );
+}
+
+.folioCard[data-scheme="dark"] .folioGlint::after {
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(248, 214, 156, 0.08) 44%,
+    rgba(255, 232, 188, 0.42) 50%,
+    rgba(248, 214, 156, 0.08) 56%,
+    transparent 66%
+  );
 }
 
 /* Swipe-driven diagonal printed-paper specular sheen derived purely from --d and --abs-d */
@@ -1680,6 +1932,14 @@ html.is-filter-drawer-locked body {
   transition: transform 90ms var(--ease-out), border-color 160ms var(--ease-out);
 }
 
+@media (hover: hover) {
+  .shelfExpandBtn:hover {
+    border-color: var(--seal-vermilion);
+    color: var(--seal-vermilion);
+    transform: translateY(-2px);
+  }
+}
+
 .shelfExpandBtn:active {
   transform: scale(0.97);
 }
@@ -1732,6 +1992,12 @@ html.is-filter-drawer-locked body {
   .folioStageViewport {
     height: clamp(414px, 53svh, 466px);
     perspective: 1200px;
+  }
+
+  .folioStageHorizon {
+    right: 16px;
+    bottom: 18px;
+    left: 16px;
   }
 
   .folioStageFloorShadow {
@@ -1863,6 +2129,10 @@ html.is-filter-drawer-locked body {
     perspective: 1250px;
   }
 
+  .folioStageHorizon {
+    bottom: 10px;
+  }
+
   .folioStageFloorShadow {
     bottom: 4px;
     width: min(220px, 34vw);
@@ -1974,7 +2244,9 @@ html.is-filter-drawer-locked body {
   .folioBookCover,
   .folioPageEdges,
   .folioCoverImage,
+  .folioGroundShadow,
   .filterPillSlider,
+  .shelfModeSlider,
   .folioVolumePill,
   .folioStageHint,
   .folioStageFloorShadow {
@@ -1984,11 +2256,17 @@ html.is-filter-drawer-locked body {
   .folioCard,
   .folioCard:hover,
   .folioCard:hover .folioBookCover,
-  .folioCard:hover .folioCoverImage {
+  .folioCard:active .folioBookCover,
+  .folioCard:hover .folioCoverImage,
+  .folioCard:hover .folioPageEdges {
     transform: none !important;
+    translate: none !important;
   }
 
-  .folioSwipeSheen {
+  .folioSwipeSheen,
+  .folioGlint,
+  .folioGroundShadow,
+  .folioInnerPeek {
     display: none;
   }
 

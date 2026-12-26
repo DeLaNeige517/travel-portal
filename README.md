@@ -20,8 +20,8 @@
 门户当前包含：
 
 - **3D 弧面景深书架展台与零重排 3D 翻书剧场（Trip Theater）**：
-  - 书架采用 3D 弧面景深展台（`src/motion/shelfPhysics.ts` 独立物理算法）：`ResizeObserver` 零布局读取 rAF、触控板横向 `wheel` 连续阻尼滑屏与 `120ms` 停顿吸附、主卷主题色接地投影、计数与药丸一体化底栏、桌面展台/平铺双视图，以及移动端（`<= 820px`）单行搜索 + 无障碍底部弹簧筛选抽屉（焦点陷阱、`Escape` 归还焦点）；
-  - 书册封面纯净无冗余大按钮；点击整本封面（或底部精巧书签深链、地图明信片、归档预览板、`⌘K` 索引）后，以纯 GPU 零重排方式（`clip-path` + 等比 `transform`，零逐帧 `left/top/width/height` 写入，零滤镜纯矢量和纸隔页）连续翻开精装书册并同步放大铺满视口；桌面端（`>= 860px`）呈现左右对开扉页（含 SVG `stroke-dashoffset` 路线自绘与朱印落印），支持点击扉页通过 `accelerateEnter()` 立即直入正文；同源 `iframe` 延后至翻书落定后错峰挂载，按 `theme.surface` 无缝进入独立旅行站点；合书归架后等待 `inert` 解除精确归还焦点与滚动位置，独立直访则提供 Shadow DOM 返回胶囊与 `@view-transition`；
+  - 书架采用 3D 弧面景深展台（`src/motion/shelfPhysics.ts` 独立物理算法）：`ResizeObserver` 零布局读取 rAF、全封面无 3D 平面拦截点击、帧率无关指数阻尼悬停 3D 微倾/双层高光箔片扫光/内部视差/微启精装封面露出奶油书页与内扉边线/侧卷朝向迎合微转、触控板横向 `wheel` 连续阻尼滑屏与 `120ms` 停顿吸附、主卷主题色接地投影、GPU `clip-path` 滑动筛选胶囊与桌面展台/平铺双视图，以及移动端（`<= 820px`）单行搜索 + 无障碍底部弹簧筛选抽屉（焦点陷阱、`Escape` 归还焦点）；
+  - 书册封面纯净无冗余大按钮；点击主卷封面（或地图明信片、首屏邮票、归档名录、`⌘K` 卷册）进入**两阶段 3D 翻书剧场**：**阶段一**以纯 GPU 零重排方式（`clip-path` + 等比 `transform`，零逐帧 `left/top/width/height` 写入，零滤镜纯矢量和纸隔页）翻开精装书册并**驻留**于对开概览扉页（`preview`，绝不自动跳转；桌面 `>= 900px` 呈现舒展的 50/50 豪华画册对开，左页双层裱框全出血全景插画板 + 联动 SVG 路线自绘与起/途/终图例，右页朱印、主副标题、主题条、完整摘要、编号停靠点、「直达行笺章节」药丸与「翻开完整行笺」主按钮，并按每卷 `theme` 亮暗自适应），落定 `+140ms` 后才静默错峰预热底层同源 `iframe`；**阶段二**由用户主动点击主按钮、章节药丸或按 `Enter` 经 `enterSubSite()` 触发 60fps 纯 GPU 3D 翻页（`samplePageTurnReveal`），带纸面扫光与底部投影无缝揭开已预热子站，并自动移交焦点与 `touch-action: auto` 保障鼠标滚轮、滚动条、触摸及 `PageDown`/`ArrowDown` 流畅滚动（卡片深链与浏览器前进/后退则直达目标章节）；浮层仅保留单一纯净的「返回地图册」胶囊，合书归架后等待 `inert` 解除精确归还焦点与滚动位置，独立直访提供 Shadow DOM 返回胶囊与 `@view-transition`；
 - **全站 60fps 交互动效与多视口工艺**：顶栏 `2px` 阅读进度丝带与物理滑动导航指示器、首屏地图视差/指针交互罗盘/悬停航线邮票预览、双分面物理滑动筛选与 FLIP 重排、动态 SVG 航线绘制与行进光点信标、可寻址进度条与自适应暗房光晕的「银幕行笺」、可点击展卷的名录预览板及页脚罗盘回顶印章；全站清空静态 `will-change` 与高成本 `backdrop-filter`，完整适配桌面（`1440×900`）、iPad 竖屏（`768×1024`）、手机竖屏（`390×844` / `360×780`）与手机横屏（`844×390`）；
 - **纯配置多仓库架构与同地重游支持**：采用防冲突的 `YYYY-MM-<place>` 版本化 `slug`、独立的 `destination.id` 与多主题 `themes` 模型，自动派生同地重游序号（`visitIndex`）与目的地/地区/主题/年份多维分面，同地多卷在地图上自动聚合（`buildAtlasClusters`）；
 - **「银幕行笺」暗房放映室**：门户 1 幕，英国、腾冲、云南各 4 幕，共 13 条已验收影像与 3 篇「光影片章」，支持键盘切换与进度寻址；首屏默认 `preload="none"` 零视频偷跑，滚近 `#films` 后按需激活播放，进入旅程剧场时自动暂停背景视频并中止后台预加载；
@@ -56,7 +56,7 @@ npm run build:ci       # 按锁定 40 位 Git SHA 从各独立仓库装配构建
 npm run assemble:trips # 仅重新装配 dist/trips/ 与 dist/_redirects
 npm run verify:dist    # 校验 Cloudflare 25 MiB 限制、黑名单、桥接注入与 _headers
 npm run qa:perf        # 生产构建性能与流量预算门禁（首屏 4s 流量、分包、CLS、翻书/展台帧时、按需视频）
-npm run qa:motion      # 动效与 CSS 卫生门禁（零反模式、rAF 零布局写入、5 视口零溢出与 reduced-motion 降级）
+npm run qa:motion      # 动效与 CSS 卫生门禁（零反模式、rAF 零布局写入、iframe 滚动回归、5 视口零溢出与 reduced-motion 降级）
 npm run trip:new       # 交互/参数生成新旅程 YYYY-MM-<place> 配置脚手架（--help 查看参数）
 npm run preview        # 本地预览统一装配后的生产构建
 ```
@@ -124,10 +124,10 @@ travel-portal/
    ```bash
    npm run trip:new -- --place=kyoto --start=2027-11-01 --end=2027-11-05 --region="日本" --theme="城市漫游"
    ```
-   补全 `content/trips/<slug>/trip.config.json` 中的 `theme.{accent,surface,ink,colorScheme}`、`atlas` 坐标、`links` 相对深链、可选 `disclosure`、`site.bridge` 手机偏移与独立仓库坐标。
-3. **准备门户衍生图**：在 `public/assets/generated/optimized/image/` 放入封面（`480w`/`768w`）与明信片（`640×336`/`1200×630`）四个版本化 `-v1.webp` 文件（画面内不含文字）。
-4. **本地零拷贝多视口联调与逐帧验收**：将 `"enabled": true` 后运行 `npm run dev`，在桌面 `1440×900`、iPad 竖屏 `768×1024`、手机竖屏 `390×844` 与手机横屏 `844×390` 验收 3D 翻书展卷/对开扉页/点击加速直入/合书归架、无白屏过渡、弹窗 `Escape` 优先、胶囊防遮挡、焦点归还与 `prefers-reduced-motion`。
-5. **通过门禁并上线**：运行 `npm test && npm run build && npm run verify:dist && npm run qa:perf && npm run qa:motion && git diff --check`，提交合并到 `main` 由 GitHub Actions 自动装配发布。
+   补全 `content/trips/<slug>/trip.config.json` 中的 `catalog.{summary,subtitle,themes}`、`atlas.{coordinates,stops}`、`theme.{accent,accentSoft,surface,ink,colorScheme}`、`links` 相对深链（`links[1..]` 自动生成概览右页「直达行笺章节」药丸）、可选 `disclosure`、`site.bridge` 手机偏移与独立仓库坐标。
+3. **准备全出血门户衍生图**：在 `public/assets/generated/optimized/image/` 放入封面（`480w`/`768w`）与**全出血、四象限均衡**的路线明信片（`640×336`/`1200×630`，严禁左侧留白底图裁切与画面内烘焙文字）四个版本化 `-v1.webp`（升级用 `-v2.webp` 且不删除旧文件）。
+4. **本地零拷贝多视口联调与逐帧验收**：将 `"enabled": true` 后运行 `npm run dev`，在桌面 `1440×900`、iPad 竖屏 `768×1024`、手机竖屏 `390×844` / `360×780` 与手机横屏 `844×390` 验收两阶段 3D 翻书（展卷驻留 50/50 舒展对开概览扉页、主动点击/章节药丸/`Enter` 60fps 3D 翻页直入子站与自然合书归架）、子站 `iframe` 滚轮/滚动条/触摸/`PageDown` 流畅滚动、无白屏过渡、弹窗 `Escape` 优先、单一返回胶囊防遮挡、焦点归还与 `prefers-reduced-motion`。
+5. **通过门禁并上线**：运行 `npm test && npm run build && npm run verify:dist && npm run qa:perf && npm run qa:motion && git diff --check`（及 `oil-motion-effect` `motion_check.mjs --audit` 双端 `0 ✗`），提交合并到 `main` 由 GitHub Actions 自动装配发布。
 
 ### 新增电影媒体
 

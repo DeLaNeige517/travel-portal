@@ -1,7 +1,21 @@
-import { Fragment, useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import type { PortalTrip } from '../data/registry';
 import { isPlainPrimaryClick, prefetchTripDocument } from '../lib/tripNavigation';
 import { prefersReducedMotion } from '../motion/motionKit';
+import {
+  REST_CARD_HOVER_POSE,
+  sampleCardHoverPose,
+  stepCardHoverPose,
+  type CardHoverPose,
+} from '../motion/shelfPhysics';
 import { Icon, type IconName } from './Icons';
 
 type JourneyFolioCardProps = {
@@ -28,6 +42,21 @@ function mapLinkIcon(icon: PortalTrip['links'][number]['icon']): IconName {
   return icon as IconName;
 }
 
+function writeHoverPoseVars(card: HTMLElement, pose: CardHoverPose) {
+  card.style.setProperty('--tilt-x', `${pose.tiltX.toFixed(2)}deg`);
+  card.style.setProperty('--tilt-y', `${pose.tiltY.toFixed(2)}deg`);
+  card.style.setProperty('--hover-y', `${pose.liftY.toFixed(2)}px`);
+  card.style.setProperty('--hover-z', `${pose.liftZ.toFixed(2)}px`);
+  card.style.setProperty('--glint-x', `${pose.glintX.toFixed(1)}%`);
+  card.style.setProperty('--glint-y', `${pose.glintY.toFixed(1)}%`);
+  card.style.setProperty('--foil-x', `${pose.foilX.toFixed(2)}%`);
+  card.style.setProperty('--foil-tilt', `${pose.foilTiltDeg.toFixed(2)}deg`);
+  card.style.setProperty('--parallax-x', `${pose.parallaxX.toFixed(2)}px`);
+  card.style.setProperty('--parallax-y', `${pose.parallaxY.toFixed(2)}px`);
+  card.style.setProperty('--shadow-x', `${pose.shadowX.toFixed(2)}px`);
+  card.style.setProperty('--shadow-y', `${pose.shadowY.toFixed(2)}px`);
+}
+
 export function JourneyFolioCard({
   trip,
   index,
@@ -44,29 +73,64 @@ export function JourneyFolioCard({
 }: JourneyFolioCardProps) {
   const slotRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLElement>(null);
-  const cardRectRef = useRef<DOMRect | null>(null);
+  const slotRectRef = useRef<DOMRect | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
   const tiltRafRef = useRef<number>(0);
-  const tiltStateRef = useRef({ tx: 0, ty: 0, cx: 0, cy: 0, gx: 50, gy: 35 });
+  const lastTiltTimeRef = useRef<number>(0);
+  const isHoveringRef = useRef<boolean>(false);
+  const currentPoseRef = useRef<CardHoverPose>({ ...REST_CARD_HOVER_POSE });
+  const targetPoseRef = useRef<CardHoverPose>({ ...REST_CARD_HOVER_POSE });
 
   const [primaryLink, ...deepLinks] = trip.links;
   const isInteractiveCenter = displayMode === 'grid' || isStageActive;
+
+  const stopHoverLoopAndReset = useCallback(() => {
+    if (tiltRafRef.current) {
+      window.cancelAnimationFrame(tiltRafRef.current);
+      tiltRafRef.current = 0;
+    }
+    isHoveringRef.current = false;
+    slotRectRef.current = null;
+    currentPoseRef.current = { ...REST_CARD_HOVER_POSE };
+    targetPoseRef.current = { ...REST_CARD_HOVER_POSE };
+    if (cardRef.current) {
+      writeHoverPoseVars(cardRef.current, REST_CARD_HOVER_POSE);
+    }
+  }, []);
 
   useEffect(() => {
     registerSlotRef?.(trip.slug, slotRef.current);
     return () => registerSlotRef?.(trip.slug, null);
   }, [registerSlotRef, trip.slug]);
 
+  // Reset hover pose immediately whenever card leaves center focus or enters theater morph
   useEffect(() => {
-    if (!isInteractiveCenter && cardRef.current) {
-      cardRectRef.current = null;
-      tiltStateRef.current.tx = 0;
-      tiltStateRef.current.ty = 0;
-      tiltStateRef.current.cx = 0;
-      tiltStateRef.current.cy = 0;
-      cardRef.current.style.setProperty('--tilt-x', '0deg');
-      cardRef.current.style.setProperty('--tilt-y', '0deg');
+    if (!isInteractiveCenter || isMorphSource) {
+      stopHoverLoopAndReset();
     }
+  }, [isInteractiveCenter, isMorphSource, stopHoverLoopAndReset]);
+
+  // Invalidate cached bounding rect cleanly on resize or scroll (zero layout reads in rAF!)
+  useEffect(() => {
+    if (!isInteractiveCenter) return;
+    const slotEl = slotRef.current;
+    const invalidateRect = () => {
+      slotRectRef.current = null;
+    };
+
+    let ro: ResizeObserver | null = null;
+    if (slotEl && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(invalidateRect);
+      ro.observe(slotEl);
+    }
+    window.addEventListener('scroll', invalidateRect, { passive: true });
+    window.addEventListener('resize', invalidateRect, { passive: true });
+
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('scroll', invalidateRect);
+      window.removeEventListener('resize', invalidateRect);
+    };
   }, [isInteractiveCenter]);
 
   useEffect(() => {
@@ -93,63 +157,85 @@ export function JourneyFolioCard({
     }
   };
 
-  const runTiltLoop = () => {
+  const runTiltLoop = useCallback((now: number) => {
     const card = cardRef.current;
     if (!card) {
       tiltRafRef.current = 0;
       return;
     }
-    const state = tiltStateRef.current;
-    state.cx += (state.tx - state.cx) * 0.16;
-    state.cy += (state.ty - state.cy) * 0.16;
 
-    card.style.setProperty('--tilt-x', `${state.cx.toFixed(2)}deg`);
-    card.style.setProperty('--tilt-y', `${state.cy.toFixed(2)}deg`);
-    card.style.setProperty('--glint-x', `${state.gx.toFixed(1)}%`);
-    card.style.setProperty('--glint-y', `${state.gy.toFixed(1)}%`);
+    const dtSec = lastTiltTimeRef.current > 0 ? (now - lastTiltTimeRef.current) / 1000 : 0.016;
+    lastTiltTimeRef.current = now;
 
-    if (Math.abs(state.tx - state.cx) > 0.04 || Math.abs(state.ty - state.cy) > 0.04) {
+    const { pose, settled } = stepCardHoverPose(
+      currentPoseRef.current,
+      targetPoseRef.current,
+      dtSec,
+      !isHoveringRef.current
+    );
+    currentPoseRef.current = pose;
+    writeHoverPoseVars(card, pose);
+
+    if (!settled) {
       tiltRafRef.current = window.requestAnimationFrame(runTiltLoop);
     } else {
       tiltRafRef.current = 0;
+      lastTiltTimeRef.current = 0;
     }
-  };
+  }, []);
 
-  const handlePointerEnter = (event: React.PointerEvent<HTMLElement>) => {
+  const ensureTiltLoop = useCallback(() => {
+    if (!tiltRafRef.current) {
+      lastTiltTimeRef.current = performance.now();
+      tiltRafRef.current = window.requestAnimationFrame(runTiltLoop);
+    }
+  }, [runTiltLoop]);
+
+  const updatePointerTarget = useCallback(
+    (clientX: number, clientY: number) => {
+      const rect =
+        slotRectRef.current ??
+        slotRef.current?.getBoundingClientRect() ??
+        cardRef.current?.getBoundingClientRect() ??
+        null;
+      slotRectRef.current = rect;
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+
+      const nx = (clientX - rect.left) / rect.width - 0.5;
+      const ny = (clientY - rect.top) / rect.height - 0.5;
+      targetPoseRef.current = sampleCardHoverPose(nx, ny);
+      ensureTiltLoop();
+    },
+    [ensureTiltLoop]
+  );
+
+  const handleCoverPointerEnter = (event: ReactPointerEvent<HTMLDivElement>) => {
     schedulePrefetch(primaryLink.href);
     if (!isInteractiveCenter || event.pointerType !== 'mouse' || prefersReducedMotion()) return;
-    if (cardRef.current) {
-      cardRectRef.current = cardRef.current.getBoundingClientRect();
-    }
+    isHoveringRef.current = true;
+    // Measure flat slot rect ONCE on pointerenter — zero layout reads inside rAF!
+    slotRectRef.current =
+      slotRef.current?.getBoundingClientRect() ??
+      cardRef.current?.getBoundingClientRect() ??
+      null;
+    updatePointerTarget(event.clientX, event.clientY);
   };
 
-  const handlePointerMove = (event: React.PointerEvent<HTMLElement>) => {
+  const handleCoverPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!isInteractiveCenter || event.pointerType !== 'mouse' || prefersReducedMotion()) return;
-    const card = cardRef.current;
-    if (!card) return;
-    const rect = cardRectRef.current ?? card.getBoundingClientRect();
-    cardRectRef.current = rect;
-    if (rect.width <= 0 || rect.height <= 0) return;
-
-    const nx = (event.clientX - rect.left) / rect.width - 0.5;
-    const ny = (event.clientY - rect.top) / rect.height - 0.5;
-    tiltStateRef.current.tx = -ny * 7.2;
-    tiltStateRef.current.ty = nx * 8.6;
-    tiltStateRef.current.gx = (nx + 0.5) * 100;
-    tiltStateRef.current.gy = (ny + 0.5) * 100;
-
-    if (!tiltRafRef.current) {
-      tiltRafRef.current = window.requestAnimationFrame(runTiltLoop);
+    if (!isHoveringRef.current) {
+      isHoveringRef.current = true;
     }
+    updatePointerTarget(event.clientX, event.clientY);
   };
 
-  const handlePointerLeave = () => {
+  const handleCoverPointerLeave = () => {
     cancelPrefetch();
-    cardRectRef.current = null;
-    tiltStateRef.current.tx = 0;
-    tiltStateRef.current.ty = 0;
-    if (!tiltRafRef.current && cardRef.current) {
-      tiltRafRef.current = window.requestAnimationFrame(runTiltLoop);
+    isHoveringRef.current = false;
+    slotRectRef.current = null;
+    targetPoseRef.current = { ...REST_CARD_HOVER_POSE };
+    if (cardRef.current && !prefersReducedMotion()) {
+      ensureTiltLoop();
     }
   };
 
@@ -201,6 +287,7 @@ export function JourneyFolioCard({
         isStageActive ? 'isStageActive' : 'isStageFlank',
       ].join(' ')}
       data-index={index}
+      data-interactive={displayMode === 'stage' ? 'true' : undefined}
       data-slug={trip.slug}
       ref={slotRef}
     >
@@ -218,9 +305,6 @@ export function JourneyFolioCard({
         data-scheme={trip.theme.colorScheme}
         data-slug={trip.slug}
         id={`journey-${trip.id}`}
-        onPointerEnter={handlePointerEnter}
-        onPointerLeave={handlePointerLeave}
-        onPointerMove={handlePointerMove}
         ref={cardRef}
         style={
           {
@@ -230,11 +314,22 @@ export function JourneyFolioCard({
           } as CSSProperties
         }
       >
+        {/* Pure GPU directional elevation shadow responding dynamically to pointer tilt */}
+        <span aria-hidden="true" className="folioGroundShadow" />
+
         {/* 3D Cream Layered Page-Edge Stack along the right rim */}
         <span aria-hidden="true" className="folioPageEdges" />
 
-        {/* Front Hardcover Board (subtly swings ajar on center hover!) */}
-        <div className="folioBookCover">
+        {/* Archival inner frontispiece leaf sliver revealed as the hardcover swings ajar */}
+        <span aria-hidden="true" className="folioInnerPeek" />
+
+        {/* Front Hardcover Board (only hit-testable layer so preserve-3d parents never intercept!) */}
+        <div
+          className="folioBookCover"
+          onPointerEnter={handleCoverPointerEnter}
+          onPointerLeave={handleCoverPointerLeave}
+          onPointerMove={handleCoverPointerMove}
+        >
           <img
             alt={trip.media.cover.alt}
             className="folioCoverImage"
@@ -256,7 +351,7 @@ export function JourneyFolioCard({
           <a
             aria-label={
               isInteractiveCenter
-                ? `翻开《${trip.catalog.localTitle}》完整旅程`
+                ? `翻开《${trip.catalog.localTitle}》扉页总览`
                 : `切换至第 ${index + 1} 卷《${trip.catalog.localTitle}》`
             }
             className="folioCoverTrigger"

@@ -18,9 +18,54 @@ export type ShelfCardPose = {
   visible: boolean;
 };
 
+export type CardHoverPhysicsOptions = {
+  maxTiltX?: number;
+  maxTiltY?: number;
+  maxParallaxX?: number;
+  maxParallaxY?: number;
+  maxShadowX?: number;
+  maxShadowY?: number;
+  hoverLiftY?: number;
+  hoverLiftZ?: number;
+};
+
+export type CardHoverPose = {
+  tiltX: number;
+  tiltY: number;
+  liftY: number;
+  liftZ: number;
+  glintX: number;
+  glintY: number;
+  foilX: number;
+  foilTiltDeg: number;
+  parallaxX: number;
+  parallaxY: number;
+  shadowX: number;
+  shadowY: number;
+};
+
+export type StageDragAxis = 'undecided' | 'horizontal' | 'vertical';
+
 export const STAGE_COMPACT_MAX_VISIBLE = 1.75;
 export const STAGE_DESKTOP_MAX_VISIBLE = 2.85;
 export const STAGE_FLICK_VELOCITY_THRESHOLD = 0.55;
+export const STAGE_MOUSE_DRAG_THRESHOLD_PX = 12;
+export const STAGE_TOUCH_DRAG_THRESHOLD_PX = 8;
+
+export const REST_CARD_HOVER_POSE: Readonly<CardHoverPose> = Object.freeze({
+  tiltX: 0,
+  tiltY: 0,
+  liftY: 0,
+  liftZ: 0,
+  glintX: 50,
+  glintY: 32,
+  foilX: 0,
+  foilTiltDeg: 0,
+  parallaxX: 0,
+  parallaxY: 0,
+  shadowX: 0,
+  shadowY: 0,
+});
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
@@ -173,5 +218,139 @@ export function sampleShelfCardPose(
     dim,
     zIndex,
     visible,
+  };
+}
+
+/**
+ * Classifies pointer movement on the 3D collector's stage so tiny mouse click
+ * jitter never steals clicks via horizontal drag capture, while deliberate
+ * horizontal drags and touch swipes stay crisp and vertical page scroll yields.
+ */
+export function shouldStartStageDrag(
+  dx: number,
+  dy: number,
+  pointerType: string
+): StageDragAxis {
+  const safeDx = Number.isFinite(dx) ? dx : 0;
+  const safeDy = Number.isFinite(dy) ? dy : 0;
+  const isMouse = pointerType === 'mouse';
+  const threshold = isMouse ? STAGE_MOUSE_DRAG_THRESHOLD_PX : STAGE_TOUCH_DRAG_THRESHOLD_PX;
+
+  if (Math.hypot(safeDx, safeDy) < threshold) {
+    return 'undecided';
+  }
+
+  const absX = Math.abs(safeDx);
+  const absY = Math.abs(safeDy);
+  if (isMouse) {
+    return absX > absY * 1.25 ? 'horizontal' : 'vertical';
+  }
+
+  return absY > absX * 1.15 ? 'vertical' : 'horizontal';
+}
+
+/**
+ * Computes tactile 3D perspective tilt, counter-parallax artwork offset,
+ * directional specular foil glint, and grounded elevation shadow response
+ * from normalized card pointer coordinates `nx, ny` in `[-0.5, 0.5]`.
+ */
+export function sampleCardHoverPose(
+  nx: number,
+  ny: number,
+  options: CardHoverPhysicsOptions = {}
+): CardHoverPose {
+  const clampedX = Number.isFinite(nx) ? clampRange(nx, -0.5, 0.5) : 0;
+  const clampedY = Number.isFinite(ny) ? clampRange(ny, -0.5, 0.5) : 0;
+
+  const maxTiltX = options.maxTiltX ?? 5.4;
+  const maxTiltY = options.maxTiltY ?? 6.4;
+  const maxParallaxX = options.maxParallaxX ?? 6.5;
+  const maxParallaxY = options.maxParallaxY ?? 4.5;
+  const maxShadowX = options.maxShadowX ?? 11;
+  const maxShadowY = options.maxShadowY ?? 8;
+  const hoverLiftY = options.hoverLiftY ?? -3;
+  const hoverLiftZ = options.hoverLiftZ ?? 14;
+
+  const tiltX = normalizeZero(-clampedY * 2 * maxTiltX);
+  const tiltY = normalizeZero(clampedX * 2 * maxTiltY);
+  const glintX = clampRange((clampedX + 0.5) * 100, 0, 100);
+  const glintY = clampRange((clampedY + 0.5) * 100, 0, 100);
+  const foilX = normalizeZero(clampedX * 72);
+  const foilTiltDeg = normalizeZero(clampedX * 8 - clampedY * 4);
+  const parallaxX = normalizeZero(-clampedX * 2 * maxParallaxX);
+  const parallaxY = normalizeZero(-clampedY * 2 * maxParallaxY);
+  const shadowX = normalizeZero(-clampedX * 2 * maxShadowX);
+  const shadowY = normalizeZero(-clampedY * 2 * maxShadowY);
+
+  return {
+    tiltX,
+    tiltY,
+    liftY: normalizeZero(hoverLiftY),
+    liftZ: normalizeZero(hoverLiftZ),
+    glintX,
+    glintY,
+    foilX,
+    foilTiltDeg,
+    parallaxX,
+    parallaxY,
+    shadowX,
+    shadowY,
+  };
+}
+
+/**
+ * Advances a folio card hover pose with frame-rate-independent exponential
+ * damping so 60Hz, 120Hz ProMotion, and 144Hz displays share identical feel.
+ */
+export function stepCardHoverPose(
+  current: CardHoverPose,
+  target: CardHoverPose,
+  dtSec: number,
+  isSettling: boolean
+): { pose: CardHoverPose; settled: boolean } {
+  const safeDt = Number.isFinite(dtSec) ? clampRange(dtSec, 0.002, 0.05) : 0.016;
+  const speed = isSettling ? 10.5 : 16.5;
+  const alpha = 1 - Math.exp(-speed * safeDt);
+
+  const lerp = (a: number, b: number) => a + (b - a) * alpha;
+
+  const next: CardHoverPose = {
+    tiltX: normalizeZero(lerp(current.tiltX, target.tiltX)),
+    tiltY: normalizeZero(lerp(current.tiltY, target.tiltY)),
+    liftY: normalizeZero(lerp(current.liftY, target.liftY)),
+    liftZ: normalizeZero(lerp(current.liftZ, target.liftZ)),
+    glintX: lerp(current.glintX, target.glintX),
+    glintY: lerp(current.glintY, target.glintY),
+    foilX: normalizeZero(lerp(current.foilX, target.foilX)),
+    foilTiltDeg: normalizeZero(lerp(current.foilTiltDeg, target.foilTiltDeg)),
+    parallaxX: normalizeZero(lerp(current.parallaxX, target.parallaxX)),
+    parallaxY: normalizeZero(lerp(current.parallaxY, target.parallaxY)),
+    shadowX: normalizeZero(lerp(current.shadowX, target.shadowX)),
+    shadowY: normalizeZero(lerp(current.shadowY, target.shadowY)),
+  };
+
+  const settled =
+    Math.abs(target.tiltX - next.tiltX) < 0.03 &&
+    Math.abs(target.tiltY - next.tiltY) < 0.03 &&
+    Math.abs(target.liftY - next.liftY) < 0.04 &&
+    Math.abs(target.liftZ - next.liftZ) < 0.08 &&
+    Math.abs(target.glintX - next.glintX) < 0.12 &&
+    Math.abs(target.glintY - next.glintY) < 0.12 &&
+    Math.abs(target.foilX - next.foilX) < 0.1 &&
+    Math.abs(target.parallaxX - next.parallaxX) < 0.05 &&
+    Math.abs(target.parallaxY - next.parallaxY) < 0.05 &&
+    Math.abs(target.shadowX - next.shadowX) < 0.08 &&
+    Math.abs(target.shadowY - next.shadowY) < 0.08;
+
+  if (settled) {
+    return {
+      pose: { ...target },
+      settled: true,
+    };
+  }
+
+  return {
+    pose: next,
+    settled: false,
   };
 }

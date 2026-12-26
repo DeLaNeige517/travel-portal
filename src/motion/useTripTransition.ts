@@ -17,18 +17,34 @@ import {
   runRafTimeline,
   sampleOrganicBookClose,
   sampleOrganicBookOpen,
+  samplePageTurnReveal,
   type BookMotionSample,
   type BookStageGeometry,
   type BoxRect,
+  type PageTurnSample,
 } from './motionKit';
 
-export type TripTransitionPhase = 'idle' | 'opening' | 'open' | 'closing';
+export type TripTransitionPhase =
+  | 'idle'
+  | 'opening'
+  | 'preview'
+  | 'turning'
+  | 'open'
+  | 'closing';
+
+export type OpenTripMode = 'overview' | 'direct';
 
 export type OpenTripOptions = {
   href: string;
   sourceEl?: HTMLElement | null;
   triggerEl?: HTMLElement | null;
   fromPopState?: boolean;
+  mode?: OpenTripMode;
+};
+
+export type EnterSubSiteTarget = {
+  href?: string;
+  label?: string;
 };
 
 export type InitialBookLayout = {
@@ -51,6 +67,7 @@ export type TripTheaterState = {
   frameVisible: boolean;
   frameReady: boolean;
   isSlowLoading: boolean;
+  pendingChapterLabel: string | null;
   returnedSlug: string | null;
   initialBookLayout: InitialBookLayout | null;
 };
@@ -68,11 +85,19 @@ type CachedBookNodes = {
   vellumSheenEl: HTMLElement | null;
 };
 
+type CachedTurnNodes = {
+  underShadowEl: HTMLElement | null;
+  sheenEl: HTMLElement | null;
+  foldShadeEl: HTMLElement | null;
+  spineShadowEl: HTMLElement | null;
+};
+
 const INITIAL_TITLE = `${portalConfig.brand.name} · ${portalConfig.brand.englishTitle}`;
 const DEFAULT_THEME_COLOR = '#f5efe4';
-const ORGANIC_OPEN_MS = 1080;
-const ORGANIC_CLOSE_MS = 840;
-const VEIL_DISSOLVE_MS = 340;
+const ORGANIC_OPEN_MS = 820;
+const PAGE_TURN_MS = 640;
+const ORGANIC_CLOSE_MS = 740;
+const PREWARM_SETTLE_DELAY_MS = 140;
 
 function setThemeColor(color: string) {
   if (typeof document === 'undefined') return;
@@ -80,6 +105,12 @@ function setThemeColor(color: string) {
   if (meta) {
     meta.content = color;
   }
+}
+
+function splitUrlPathAndHash(href: string): { base: string; hash: string } {
+  const idx = href.indexOf('#');
+  if (idx === -1) return { base: href, hash: '' };
+  return { base: href.slice(0, idx), hash: href.slice(idx) };
 }
 
 function getBorderRadiusPx(el: HTMLElement | null): number {
@@ -115,7 +146,6 @@ function buildInitialBookLayout(
 /**
  * Caches sub-element refs ONCE before the rAF timeline starts so the frame
  * loop performs ZERO layout reads and ZERO layout-inducing style writes.
- * Optionally updates leaf base dimensions when `updateBaseDimensions` is true (close path).
  */
 function primeBookLayers(
   bookEl: HTMLElement,
@@ -154,10 +184,47 @@ function primeBookLayers(
   };
 }
 
+function primeTurnNodes(
+  bookEl: HTMLElement,
+  spreadLeafEl: HTMLElement
+): CachedTurnNodes {
+  return {
+    underShadowEl: bookEl.querySelector<HTMLElement>('.bookTurnUnderShadow'),
+    sheenEl: spreadLeafEl.querySelector<HTMLElement>('.bookTurnSheen'),
+    foldShadeEl: spreadLeafEl.querySelector<HTMLElement>('.bookTurnFoldShade'),
+    spineShadowEl: spreadLeafEl.querySelector<HTMLElement>('.bookInnerSpineShadow'),
+  };
+}
+
+function resetTurnLayers(
+  bookEl: HTMLElement | null,
+  spreadLeafEl: HTMLElement | null
+) {
+  if (spreadLeafEl) {
+    spreadLeafEl.style.transform = '';
+    spreadLeafEl.style.opacity = '1';
+    spreadLeafEl.style.visibility = 'visible';
+  }
+  if (!bookEl) return;
+  const underShadow = bookEl.querySelector<HTMLElement>('.bookTurnUnderShadow');
+  const sheen = bookEl.querySelector<HTMLElement>('.bookTurnSheen');
+  const foldShade = bookEl.querySelector<HTMLElement>('.bookTurnFoldShade');
+  if (underShadow) {
+    underShadow.style.opacity = '0';
+    underShadow.style.transform = '';
+  }
+  if (sheen) {
+    sheen.style.opacity = '0';
+    sheen.style.transform = '';
+  }
+  if (foldShade) {
+    foldShade.style.opacity = '0';
+  }
+}
+
 /**
- * Pure GPU compositor frame writer: mutates ONLY `transform`, `opacity`,
- * `clip-path`, and `visibility` — strictly ZERO writes to `left`, `top`,
- * `width`, `height`, `borderRadius`, or `boxShadow`.
+ * Pure GPU compositor frame writer for Stage 1 (Open) & Close: mutates ONLY
+ * `transform`, `opacity`, `clip-path`, and `visibility` — strictly ZERO layout writes.
  */
 function applyOrganicBookFrame(
   bookEl: HTMLElement,
@@ -166,9 +233,12 @@ function applyOrganicBookFrame(
   innerEl: HTMLElement | null,
   nodes: CachedBookNodes,
   sample: BookMotionSample,
-  options: { hideCoverWhenOpen?: boolean } = {}
+  options: { hideCoverWhenOpen?: boolean; keepCenterGutter?: boolean } = {}
 ) {
-  bookEl.style.transform = `rotateX(${sample.bookPitchDeg.toFixed(2)}deg)`;
+  bookEl.style.transform =
+    Math.abs(sample.bookPitchDeg) < 0.01
+      ? 'none'
+      : `rotateX(${sample.bookPitchDeg.toFixed(2)}deg)`;
 
   if (innerEl) {
     const isFullBleed =
@@ -183,8 +253,11 @@ function applyOrganicBookFrame(
   }
 
   if (nodes.innerBodyEl) {
-    nodes.innerBodyEl.style.transform = `scale(${sample.innerBodyScale.toFixed(4)})`;
-    nodes.innerBodyEl.style.opacity = (0.22 + sample.frontispieceReveal * 0.78).toFixed(3);
+    nodes.innerBodyEl.style.transform =
+      Math.abs(1 - sample.innerBodyScale) < 0.0005
+        ? 'none'
+        : `scale(${sample.innerBodyScale.toFixed(4)})`;
+    nodes.innerBodyEl.style.opacity = (0.24 + sample.frontispieceReveal * 0.76).toFixed(3);
   }
 
   if (nodes.spineShadowEl) {
@@ -193,7 +266,11 @@ function applyOrganicBookFrame(
   }
 
   if (nodes.spreadGutterEl) {
-    nodes.spreadGutterEl.style.opacity = (sample.spineShadowOpacity * 0.85).toFixed(3);
+    // Keep the subtle center book-fold crease gracefully visible on the resting Two-Page Spread!
+    const gutterOpacity = options.keepCenterGutter
+      ? sample.frontispieceReveal
+      : sample.frontispieceReveal * 0.85;
+    nodes.spreadGutterEl.style.opacity = gutterOpacity.toFixed(3);
   }
 
   if (nodes.castShadowEl) {
@@ -243,6 +320,45 @@ function applyOrganicBookFrame(
   }
 }
 
+/**
+ * Pure GPU compositor frame writer for Stage 2 (Overview Spread -> Live Sub-site)
+ * 3D Editorial Folio Page-Turn: strictly mutates ONLY `transform` & `opacity`.
+ */
+function applyPageTurnFrame(
+  bookEl: HTMLElement,
+  spreadLeafEl: HTMLElement,
+  nodes: CachedTurnNodes,
+  sample: PageTurnSample
+) {
+  bookEl.style.transform =
+    Math.abs(sample.bookPitchDeg) < 0.01
+      ? 'none'
+      : `rotateX(${sample.bookPitchDeg.toFixed(2)}deg)`;
+
+  spreadLeafEl.style.opacity = sample.leafOpacity.toFixed(3);
+  spreadLeafEl.style.visibility = sample.leafOpacity <= 0.001 ? 'hidden' : 'visible';
+  spreadLeafEl.style.transform = `rotateY(${sample.leafAngleDeg.toFixed(2)}deg) scale3d(${sample.leafScale.toFixed(4)}, 1, ${sample.leafScale.toFixed(4)})`;
+
+  if (nodes.sheenEl) {
+    nodes.sheenEl.style.transform = `translate3d(${sample.sheenXPercent.toFixed(2)}%, 0, 0)`;
+    nodes.sheenEl.style.opacity = sample.sheenOpacity.toFixed(3);
+  }
+
+  if (nodes.foldShadeEl) {
+    nodes.foldShadeEl.style.opacity = sample.foldShadeOpacity.toFixed(3);
+  }
+
+  if (nodes.underShadowEl) {
+    nodes.underShadowEl.style.transform = `translate3d(${sample.underShadowTxPercent.toFixed(2)}%, 0, 0)`;
+    nodes.underShadowEl.style.opacity = sample.underShadowOpacity.toFixed(3);
+  }
+
+  if (nodes.spineShadowEl) {
+    nodes.spineShadowEl.style.transform = 'translate3d(0, 0, 0)';
+    nodes.spineShadowEl.style.opacity = sample.spineShadowOpacity.toFixed(3);
+  }
+}
+
 export function useTripTransition() {
   const [state, setState] = useState<TripTheaterState>({
     phase: 'idle',
@@ -256,6 +372,7 @@ export function useTripTransition() {
     frameVisible: false,
     frameReady: false,
     isSlowLoading: false,
+    pendingChapterLabel: null,
     returnedSlug: null,
     initialBookLayout: null,
   });
@@ -263,6 +380,7 @@ export function useTripTransition() {
   const guardRef = useRef(createGenerationGuard());
   const stageRef = useRef<HTMLDivElement>(null);
   const bookRef = useRef<HTMLDivElement>(null);
+  const spreadLeafRef = useRef<HTMLDivElement>(null);
   const coverLeafRef = useRef<HTMLDivElement>(null);
   const vellumLeafRef = useRef<HTMLDivElement>(null);
   const innerPageRef = useRef<HTMLDivElement>(null);
@@ -278,7 +396,8 @@ export function useTripTransition() {
   const frameReadyFlagRef = useRef<boolean>(false);
   const iframeMountedRef = useRef<boolean>(false);
   const pendingIframeHrefRef = useRef<string>('');
-  const openSkipControllerRef = useRef<AbortController | null>(null);
+  const latestFrameTitleRef = useRef<string | null>(null);
+  const prewarmTimerRef = useRef<number | null>(null);
   const hideStageTimerRef = useRef<number | null>(null);
   const activeTripRef = useRef<PortalTrip | null>(null);
   const phaseRef = useRef<TripTransitionPhase>('idle');
@@ -290,23 +409,34 @@ export function useTripTransition() {
   phaseRef.current = state.phase;
   activeTripRef.current = state.trip;
 
-  const clearHideStageTimer = useCallback(() => {
+  const clearTimers = useCallback(() => {
     if (hideStageTimerRef.current !== null) {
       window.clearTimeout(hideStageTimerRef.current);
       hideStageTimerRef.current = null;
     }
+    if (prewarmTimerRef.current !== null) {
+      window.clearTimeout(prewarmTimerRef.current);
+      prewarmTimerRef.current = null;
+    }
   }, []);
 
-  const mountPendingIframe = useCallback(() => {
-    if (iframeMountedRef.current) return;
-    const targetHref = pendingIframeHrefRef.current;
+  const mountPendingIframe = useCallback((overrideHref?: string) => {
+    const targetHref = overrideHref ?? pendingIframeHrefRef.current;
     if (!targetHref) return;
+    if (iframeMountedRef.current && pendingIframeHrefRef.current === targetHref) return;
+    pendingIframeHrefRef.current = targetHref;
     iframeMountedRef.current = true;
-    setState((prev) =>
-      prev.phase === 'opening' && prev.iframeSrc !== targetHref
-        ? { ...prev, iframeSrc: targetHref }
-        : prev
-    );
+    setState((prev) => {
+      if (
+        prev.phase !== 'opening' &&
+        prev.phase !== 'preview' &&
+        prev.phase !== 'turning'
+      ) {
+        return prev;
+      }
+      if (prev.iframeSrc === targetHref) return prev;
+      return { ...prev, iframeSrc: targetHref };
+    });
   }, []);
 
   const markFrameReady = useCallback(() => {
@@ -319,15 +449,28 @@ export function useTripTransition() {
     resolve?.();
   }, []);
 
-  /**
-   * Clicking/tapping the frontispiece during the book-opening sequence immediately
-   * mounts iframeSrc and fast-forwards straight into the live trip site without blocking.
-   */
-  const accelerateEnter = useCallback(() => {
-    if (phaseRef.current !== 'opening') return;
-    mountPendingIframe();
-    openSkipControllerRef.current?.abort();
-  }, [mountPendingIframe]);
+  const waitForFrameReady = useCallback((signal: AbortSignal, timeoutMs = 3200): Promise<void> => {
+    return new Promise((resolve) => {
+      if (frameReadyFlagRef.current || signal.aborted) {
+        resolve();
+        return;
+      }
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(safetyTimer);
+        signal.removeEventListener('abort', done);
+        if (frameReadyResolverRef.current === done) {
+          frameReadyResolverRef.current = null;
+        }
+        resolve();
+      };
+      frameReadyResolverRef.current = done;
+      const safetyTimer = window.setTimeout(done, timeoutMs);
+      signal.addEventListener('abort', done, { once: true });
+    });
+  }, []);
 
   const waitForBookRefs = useCallback(
     (signal: AbortSignal, maxFrames = 30): Promise<boolean> =>
@@ -338,7 +481,12 @@ export function useTripTransition() {
             resolve(false);
             return;
           }
-          if (stageRef.current && bookRef.current && coverLeafRef.current) {
+          if (
+            stageRef.current &&
+            bookRef.current &&
+            spreadLeafRef.current &&
+            coverLeafRef.current
+          ) {
             resolve(true);
             return;
           }
@@ -361,6 +509,195 @@ export function useTripTransition() {
     setThemeColor(DEFAULT_THEME_COLOR);
   }, []);
 
+  /**
+   * Executes Stage 2: 60fps pure-GPU 3D Editorial Folio Page-Turn sweeping the
+   * Overview Spread cleanly across the left spine to unveil the pre-warmed sub-site.
+   */
+  const runPageTurnSequence = useCallback(
+    async (
+      token: number,
+      signal: AbortSignal,
+      reduced: boolean,
+      chapterLabel: string | null = null
+    ) => {
+      const guard = guardRef.current;
+
+      const slowTimer = window.setTimeout(() => {
+        if (guard.isCurrent(token) && !frameReadyFlagRef.current) {
+          setState((prev) =>
+            prev.phase === 'turning' || prev.phase === 'opening'
+              ? { ...prev, isSlowLoading: true }
+              : prev
+          );
+        }
+      }, 1200);
+
+      // Ensure iframe has loaded before peeling the Overview page away (zero white flash)
+      await waitForFrameReady(signal, 3200);
+      window.clearTimeout(slowTimer);
+      if (!guard.isCurrent(token)) return;
+
+      // Ensure live sub-site frame is visible at z-index: 2 right behind the opaque turning page
+      setState((prev) =>
+        prev.phase === 'turning' &&
+        prev.frameVisible &&
+        prev.veilVisible &&
+        !prev.stageHidden &&
+        !prev.isSlowLoading &&
+        prev.pendingChapterLabel === chapterLabel
+          ? prev
+          : {
+              ...prev,
+              phase: 'turning',
+              frameVisible: true,
+              veilVisible: true,
+              stageHidden: false,
+              isSlowLoading: false,
+              pendingChapterLabel: chapterLabel,
+            }
+      );
+
+      // Let Chrome composite the painted iframe layer behind the opaque folio before frame 0 moves
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      if (!guard.isCurrent(token)) return;
+
+      const stageEl = stageRef.current;
+      const bookEl = bookRef.current;
+      const spreadLeafEl = spreadLeafRef.current;
+      const leafEl = coverLeafRef.current;
+      const vellumEl = vellumLeafRef.current;
+
+      if (reduced || !stageEl || !bookEl || !spreadLeafEl) {
+        if (stageEl) {
+          stageEl.getAnimations().forEach((anim) => anim.cancel());
+          await play(stageEl, [{ opacity: 1 }, { opacity: 0 }], {
+            feel: 'out',
+            duration: 140,
+            fill: 'none',
+          });
+        }
+        if (!guard.isCurrent(token)) return;
+      } else {
+        // Hide Stage 1 hardcover/vellum/edges cleanly without layout writes
+        if (leafEl) leafEl.style.visibility = 'hidden';
+        if (vellumEl) vellumEl.style.visibility = 'hidden';
+        const dropShadow = bookEl.querySelector<HTMLElement>('.bookDropShadow');
+        const rightEdge = bookEl.querySelector<HTMLElement>('.bookRightPageThickness');
+        const bottomEdge = bookEl.querySelector<HTMLElement>('.bookBottomPageThickness');
+        if (dropShadow) dropShadow.style.opacity = '0';
+        if (rightEdge) rightEdge.style.opacity = '0';
+        if (bottomEdge) bottomEdge.style.opacity = '0';
+
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+        const turnNodes = primeTurnNodes(bookEl, spreadLeafEl);
+
+        await runRafTimeline(PAGE_TURN_MS, signal, (progress) => {
+          const sample = samplePageTurnReveal(progress, vw);
+          applyPageTurnFrame(bookEl, spreadLeafEl, turnNodes, sample);
+        });
+        if (!guard.isCurrent(token)) return;
+      }
+
+      if (typeof document !== 'undefined') {
+        document.documentElement.classList.add('is-overlay-locked');
+        if (latestFrameTitleRef.current) {
+          document.title = latestFrameTitleRef.current;
+        }
+      }
+
+      setState((prev) => ({
+        ...prev,
+        phase: 'open',
+        frameVisible: true,
+        veilVisible: false,
+        stageHidden: true,
+        isSlowLoading: false,
+        pendingChapterLabel: null,
+      }));
+    },
+    [waitForFrameReady]
+  );
+
+  /**
+   * Triggered by active user intent on the resting Overview Spread (clicking
+   * "翻开完整行笺", a chapter jump pill, or pressing Enter).
+   */
+  const enterSubSite = useCallback(
+    async (target: EnterSubSiteTarget = {}) => {
+      if (phaseRef.current !== 'preview') return;
+      const currentTrip = activeTripRef.current;
+      if (!currentTrip) return;
+
+      clearTimers();
+      const { token, signal } = guardRef.current.next();
+      const reduced = prefersReducedMotion();
+
+      const nextHref = target.href || initialHrefRef.current;
+      const chapterLabel = target.label ?? null;
+      const prevParts = splitUrlPathAndHash(pendingIframeHrefRef.current || initialHrefRef.current);
+      const nextParts = splitUrlPathAndHash(nextHref);
+      const isDifferentDocument = !iframeMountedRef.current || prevParts.base !== nextParts.base;
+      const isDifferentHashOnly =
+        !isDifferentDocument && prevParts.hash !== nextParts.hash;
+
+      if (typeof window !== 'undefined' && nextHref !== initialHrefRef.current) {
+        window.history.replaceState(
+          buildTripHistoryState(currentTrip.slug, nextHref, savedScrollYRef.current),
+          '',
+          nextHref
+        );
+      }
+
+      if (isDifferentDocument) {
+        frameReadyFlagRef.current = false;
+        pendingIframeHrefRef.current = nextHref;
+        iframeMountedRef.current = true;
+        setState((prev) => ({
+          ...prev,
+          phase: 'turning',
+          iframeSrc: nextHref,
+          currentHref: nextHref,
+          frameReady: false,
+          pendingChapterLabel: chapterLabel,
+        }));
+      } else {
+        if (isDifferentHashOnly) {
+          pendingIframeHrefRef.current = nextHref;
+          setState((prev) => ({
+            ...prev,
+            phase: 'turning',
+            frameVisible: true,
+            veilVisible: true,
+            stageHidden: false,
+            currentHref: nextHref,
+            pendingChapterLabel: chapterLabel,
+          }));
+          try {
+            const win = iframeRef.current?.contentWindow;
+            if (win) {
+              win.location.hash = nextParts.hash || '';
+            }
+          } catch {
+            // Fallback to updating iframeSrc attribute if direct hash write is unavailable
+            setState((prev) => ({ ...prev, iframeSrc: nextHref }));
+          }
+        } else {
+          setState((prev) => ({
+            ...prev,
+            phase: 'turning',
+            frameVisible: true,
+            veilVisible: true,
+            stageHidden: false,
+            pendingChapterLabel: chapterLabel,
+          }));
+        }
+      }
+
+      await runPageTurnSequence(token, signal, reduced, chapterLabel);
+    },
+    [clearTimers, runPageTurnSequence]
+  );
+
   const closeTrip = useCallback(
     async (options: { fromPopState?: boolean } = {}) => {
       const currentTrip = activeTripRef.current;
@@ -368,9 +705,8 @@ export function useTripTransition() {
         return;
       }
 
-      clearHideStageTimer();
-      openSkipControllerRef.current?.abort();
-      openSkipControllerRef.current = null;
+      const fromPhase = phaseRef.current;
+      clearTimers();
 
       const { token, signal } = guardRef.current.next();
       const guard = guardRef.current;
@@ -386,8 +722,9 @@ export function useTripTransition() {
         phase: 'closing',
         veilVisible: true,
         stageHidden: false,
-        frameVisible: false,
+        frameVisible: fromPhase === 'open',
         isSlowLoading: false,
+        pendingChapterLabel: null,
       }));
 
       if (typeof window !== 'undefined' && !options.fromPopState) {
@@ -406,6 +743,7 @@ export function useTripTransition() {
 
       const stageEl = stageRef.current;
       const bookEl = bookRef.current;
+      const spreadLeafEl = spreadLeafRef.current;
       const leafEl = coverLeafRef.current;
       const vellumEl = vellumLeafRef.current;
       const innerEl = innerPageRef.current;
@@ -414,6 +752,9 @@ export function useTripTransition() {
         stageEl.getAnimations().forEach((anim) => anim.cancel());
         stageEl.style.removeProperty('opacity');
       }
+
+      // Reset Stage 2 page-turn transforms cleanly before folding book shut
+      resetTurnLayers(bookEl, spreadLeafEl);
 
       const liveRect = sourceEl ? sourceEl.getBoundingClientRect() : null;
       const canReshelf =
@@ -445,12 +786,22 @@ export function useTripTransition() {
         );
         bookEl.style.visibility = 'visible';
 
-        await play(stageEl, [{ opacity: 0 }, { opacity: 1 }], {
-          feel: 'out',
-          duration: 140,
-          fill: 'none',
-        });
-        if (!guard.isCurrent(token)) return;
+        // When closing directly from resting Overview (`preview`), the spread is already visible ->
+        // fold shut IMMEDIATELY on frame 0 with zero opacity blink!
+        if (fromPhase !== 'preview') {
+          await play(stageEl, [{ opacity: 0 }, { opacity: 1 }], {
+            feel: 'out',
+            duration: 120,
+            fill: 'none',
+          });
+          if (!guard.isCurrent(token)) return;
+          setState((prev) => (prev.frameVisible ? { ...prev, frameVisible: false } : prev));
+        }
+
+        const scrollContainer = innerEl?.querySelector<HTMLElement>('.bookInnerScroll');
+        if (scrollContainer) {
+          scrollContainer.scrollTop = 0;
+        }
 
         await runRafTimeline(ORGANIC_CLOSE_MS, signal, (progress) => {
           const sample = sampleOrganicBookClose(geo, targetRadius, progress);
@@ -468,7 +819,7 @@ export function useTripTransition() {
                 { opacity: 1, transform: 'scale(1)' },
                 { opacity: 0, transform: 'scale(0.96)' },
               ],
-          { feel: 'exit', duration: reduced ? 140 : 240, fill: 'none' }
+          { feel: 'exit', duration: reduced ? 140 : 220, fill: 'none' }
         );
       }
 
@@ -479,6 +830,7 @@ export function useTripTransition() {
       frameReadyResolverRef.current = null;
       iframeMountedRef.current = false;
       pendingIframeHrefRef.current = '';
+      latestFrameTitleRef.current = null;
       internalNavCountRef.current = 0;
 
       pendingFocusRestoreRef.current = {
@@ -498,6 +850,7 @@ export function useTripTransition() {
         frameVisible: false,
         frameReady: false,
         isSlowLoading: false,
+        pendingChapterLabel: null,
         returnedSlug: currentTrip.slug,
         initialBookLayout: null,
       });
@@ -516,7 +869,7 @@ export function useTripTransition() {
         returnPulseTimerRef.current = null;
       }, 720);
     },
-    [clearHideStageTimer, unlockDocument, waitForBookRefs]
+    [clearTimers, unlockDocument, waitForBookRefs]
   );
 
   const openTrip = useCallback(
@@ -526,7 +879,7 @@ export function useTripTransition() {
         return;
       }
 
-      // Immediately warm document cache before deferring iframe mount until after the 3D flip settles
+      // Immediately warm document cache while deferring iframe mount until after Stage 1 settles
       prefetchTripDocument(options.href);
 
       pendingFocusRestoreRef.current = null;
@@ -535,14 +888,12 @@ export function useTripTransition() {
         focusRestoreRafRef.current = 0;
       }
 
-      clearHideStageTimer();
-      openSkipControllerRef.current?.abort();
-      const skipController = new AbortController();
-      openSkipControllerRef.current = skipController;
+      clearTimers();
 
       const { token, signal } = guardRef.current.next();
       const guard = guardRef.current;
       const reduced = prefersReducedMotion();
+      const mode: OpenTripMode = options.mode ?? (options.fromPopState ? 'direct' : 'overview');
 
       const scrollY = typeof window !== 'undefined' ? window.scrollY : 0;
       const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
@@ -555,6 +906,7 @@ export function useTripTransition() {
       internalNavCountRef.current = 0;
       initialHrefRef.current = options.href;
       pendingIframeHrefRef.current = options.href;
+      latestFrameTitleRef.current = null;
       iframeMountedRef.current = reduced;
       frameReadyFlagRef.current = false;
 
@@ -581,44 +933,16 @@ export function useTripTransition() {
         frameVisible: false,
         frameReady: false,
         isSlowLoading: false,
+        pendingChapterLabel: null,
         returnedSlug: null,
         initialBookLayout,
       });
 
-      const slowTimer = window.setTimeout(() => {
-        if (guard.isCurrent(token) && !frameReadyFlagRef.current) {
-          setState((prev) =>
-            prev.phase === 'opening' ? { ...prev, isSlowLoading: true } : prev
-          );
-        }
-      }, 1800);
-
-      const frameReadyPromise = new Promise<void>((resolve) => {
-        if (frameReadyFlagRef.current) {
-          resolve();
-          return;
-        }
-        frameReadyResolverRef.current = resolve;
-        const safetyTimeout = window.setTimeout(resolve, 3200);
-        signal.addEventListener(
-          'abort',
-          () => {
-            window.clearTimeout(safetyTimeout);
-            resolve();
-          },
-          { once: true }
-        );
-      });
-
-      // Wait until TripTheaterOverlay commits `.theaterBook3d` and leaf refs
+      // Wait until TripTheaterOverlay commits `.theaterBook3d` & leaf refs
       await waitForBookRefs(signal, 30);
-      if (!guard.isCurrent(token)) {
-        window.clearTimeout(slowTimer);
-        return;
-      }
+      if (!guard.isCurrent(token)) return;
 
-      // Update document metadata immediately; defer `is-overlay-locked` (html/body overflow recalc)
-      // until the 3D flip settles so frame 0/1 stays completely free of full-document reflow.
+      // Update document metadata immediately; defer `is-overlay-locked` until Stage 1 settles
       if (typeof document !== 'undefined') {
         document.title = `${trip.catalog.localTitle} · ${portalConfig.brand.name}`;
         setThemeColor(trip.theme.surface);
@@ -626,33 +950,20 @@ export function useTripTransition() {
 
       const stageEl = stageRef.current;
       const bookEl = bookRef.current;
+      const spreadLeafEl = spreadLeafRef.current;
       const leafEl = coverLeafRef.current;
       const vellumEl = vellumLeafRef.current;
       const innerEl = innerPageRef.current;
 
-      // Never write inline `stageEl.style.opacity = '1'` because it overrides CSS veil dissolve
       if (stageEl) {
         stageEl.getAnimations().forEach((anim) => anim.cancel());
         stageEl.style.removeProperty('opacity');
       }
+      resetTurnLayers(bookEl, spreadLeafEl);
 
-      const timelineController = new AbortController();
-      const abortTimeline = () => timelineController.abort();
-      if (signal.aborted || skipController.signal.aborted) {
-        timelineController.abort();
-      } else {
-        signal.addEventListener('abort', abortTimeline, { once: true });
-        skipController.signal.addEventListener('abort', abortTimeline, { once: true });
-      }
-
-      const bookSequencePromise = (async () => {
-        if (!stageEl || !bookEl || !leafEl) {
-          mountPendingIframe();
-          return;
-        }
-
+      // Stage 1: Hardcover lifts & swings smoothly into the Two-Page Editorial Overview Spread
+      if (stageEl && bookEl && leafEl) {
         const startRadius = sourceRadiusRef.current;
-        // Base dimensions are already baked into initialBookLayout on mount -> ZERO layout #2!
         const cachedNodes = primeBookLayers(bookEl, leafEl, vellumEl, geo, startRadius, false);
 
         if (reduced) {
@@ -666,101 +977,83 @@ export function useTripTransition() {
             innerEl,
             cachedNodes,
             sampleOrganicBookOpen(geo, 0, 1),
-            { hideCoverWhenOpen: true }
+            { hideCoverWhenOpen: true, keepCenterGutter: true }
           );
           bookEl.style.visibility = 'visible';
           await play(stageEl, [{ opacity: 0 }, { opacity: 1 }], {
             feel: 'out',
-            duration: 150,
+            duration: 140,
             fill: 'none',
           });
-          return;
-        }
-
-        leafEl.style.display = '';
-        if (vellumEl) vellumEl.style.display = '';
-        applyOrganicBookFrame(
-          bookEl,
-          leafEl,
-          vellumEl,
-          innerEl,
-          cachedNodes,
-          sampleOrganicBookOpen(geo, startRadius, 0)
-        );
-        bookEl.style.visibility = 'visible';
-
-        const completed = await runRafTimeline(
-          ORGANIC_OPEN_MS,
-          timelineController.signal,
-          (progress) => {
-            const sample = sampleOrganicBookOpen(geo, startRadius, progress);
-            applyOrganicBookFrame(bookEl, leafEl, vellumEl, innerEl, cachedNodes, sample, {
-              hideCoverWhenOpen: progress >= 0.995,
-            });
-          }
-        );
-
-        if (!completed && guard.isCurrent(token) && skipController.signal.aborted) {
+        } else {
+          leafEl.style.display = '';
+          if (vellumEl) vellumEl.style.display = '';
           applyOrganicBookFrame(
             bookEl,
             leafEl,
             vellumEl,
             innerEl,
             cachedNodes,
-            sampleOrganicBookOpen(geo, startRadius, 1),
-            { hideCoverWhenOpen: true }
+            sampleOrganicBookOpen(geo, startRadius, 0),
+            { keepCenterGutter: true }
           );
-        }
+          bookEl.style.visibility = 'visible';
 
-        // Mount same-origin iframe only after the 3D flip settles (p >= 1) so child parsing
-        // never contends with the parent main thread during the 3D hardcover rotation.
-        if (guard.isCurrent(token)) {
-          if (!skipController.signal.aborted) {
-            await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
-          }
+          await runRafTimeline(ORGANIC_OPEN_MS, signal, (progress) => {
+            const sample = sampleOrganicBookOpen(geo, startRadius, progress);
+            applyOrganicBookFrame(bookEl, leafEl, vellumEl, innerEl, cachedNodes, sample, {
+              hideCoverWhenOpen: progress >= 0.995,
+              keepCenterGutter: true,
+            });
+          });
+
           if (guard.isCurrent(token)) {
-            mountPendingIframe();
+            applyOrganicBookFrame(
+              bookEl,
+              leafEl,
+              vellumEl,
+              innerEl,
+              cachedNodes,
+              sampleOrganicBookOpen(geo, startRadius, 1),
+              { hideCoverWhenOpen: true, keepCenterGutter: true }
+            );
           }
         }
-      })();
-
-      await Promise.all([bookSequencePromise, frameReadyPromise]);
-      window.clearTimeout(slowTimer);
-      signal.removeEventListener('abort', abortTimeline);
-      skipController.signal.removeEventListener('abort', abortTimeline);
-      if (openSkipControllerRef.current === skipController) {
-        openSkipControllerRef.current = null;
-      }
-      if (!guard.isCurrent(token)) return;
-
-      if (stageRef.current) {
-        stageRef.current.getAnimations().forEach((anim) => anim.cancel());
-        stageRef.current.style.removeProperty('opacity');
       }
 
-      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
       if (!guard.isCurrent(token)) return;
 
+      // Apply scroll-lock cleanly AFTER Stage 1 finishes (zero frame-0 reflow!)
       if (typeof document !== 'undefined') {
         document.documentElement.classList.add('is-overlay-locked');
       }
 
-      // Seamless frontispiece dissolve directly into the already-painted live trip site.
-      setState((prev) => ({
-        ...prev,
-        phase: 'open',
-        frameVisible: true,
-        veilVisible: false,
-        isSlowLoading: false,
-      }));
+      if (mode === 'overview') {
+        // Stage 1 complete -> REST in Editorial Overview Spread (NEVER auto-jump!)
+        setState((prev) => ({
+          ...prev,
+          phase: 'preview',
+          veilVisible: true,
+          stageHidden: false,
+          isSlowLoading: false,
+        }));
 
-      hideStageTimerRef.current = window.setTimeout(() => {
-        if (!guard.isCurrent(token)) return;
-        setState((prev) => (prev.phase === 'open' ? { ...prev, stageHidden: true } : prev));
-        hideStageTimerRef.current = null;
-      }, reduced ? 180 : VEIL_DISSOLVE_MS);
+        // Silently pre-warm same-origin iframe underneath AFTER Stage 1 has fully settled
+        if (!reduced) {
+          prewarmTimerRef.current = window.setTimeout(() => {
+            prewarmTimerRef.current = null;
+            if (!guard.isCurrent(token) || phaseRef.current !== 'preview') return;
+            mountPendingIframe();
+          }, PREWARM_SETTLE_DELAY_MS);
+        }
+        return;
+      }
+
+      // Direct mode (explicit chapter deep-link or browser popstate): mount & immediately turn into live sub-site
+      mountPendingIframe();
+      await runPageTurnSequence(token, signal, reduced, null);
     },
-    [clearHideStageTimer, mountPendingIframe, waitForBookRefs]
+    [clearTimers, mountPendingIframe, runPageTurnSequence, waitForBookRefs]
   );
 
   // Strict same-origin bridge listener (`portal:ready`, `portal:location`, `portal:close`)
@@ -773,6 +1066,9 @@ export function useTripTransition() {
 
       const msg = event.data;
       if (msg.type === 'portal:ready') {
+        if (msg.title) {
+          latestFrameTitleRef.current = msg.title;
+        }
         markFrameReady();
         return;
       }
@@ -780,18 +1076,24 @@ export function useTripTransition() {
       if (msg.type === 'portal:location') {
         const currentTrip = activeTripRef.current;
         if (!currentTrip) return;
-        if (msg.href !== initialHrefRef.current) {
-          internalNavCountRef.current += 1;
-        }
-        window.history.replaceState(
-          buildTripHistoryState(currentTrip.slug, msg.href, savedScrollYRef.current),
-          '',
-          msg.href
-        );
         if (msg.title) {
-          document.title = msg.title;
+          latestFrameTitleRef.current = msg.title;
         }
-        setState((prev) => ({ ...prev, currentHref: msg.href }));
+        // Only overwrite history / document title once the user is actively inside the sub-site
+        if (phaseRef.current === 'open' || phaseRef.current === 'turning') {
+          if (msg.href !== initialHrefRef.current) {
+            internalNavCountRef.current += 1;
+          }
+          window.history.replaceState(
+            buildTripHistoryState(currentTrip.slug, msg.href, savedScrollYRef.current),
+            '',
+            msg.href
+          );
+          if (msg.title) {
+            document.title = msg.title;
+          }
+          setState((prev) => ({ ...prev, currentHref: msg.href }));
+        }
         return;
       }
 
@@ -824,7 +1126,11 @@ export function useTripTransition() {
         const matchedTrip = getTripBySlug(parsed.slug);
         if (matchedTrip) {
           const fullHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-          void openTrip(matchedTrip, { href: fullHref, fromPopState: true });
+          void openTrip(matchedTrip, {
+            href: fullHref,
+            fromPopState: true,
+            mode: 'direct',
+          });
         }
       }
     };
@@ -833,7 +1139,7 @@ export function useTripTransition() {
     return () => window.removeEventListener('popstate', onPopState);
   }, [closeTrip, openTrip]);
 
-  // Host-level Escape & Enter-to-enter handler
+  // Host-level Escape & Enter handler (Enter flips into sub-site from resting Overview Spread)
   useEffect(() => {
     if (state.phase === 'idle') return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -841,18 +1147,18 @@ export function useTripTransition() {
         event.preventDefault();
         void closeTrip();
       } else if (
-        state.phase === 'opening' &&
-        (event.key === 'Enter' || event.key === ' ') &&
+        state.phase === 'preview' &&
+        event.key === 'Enter' &&
         !(event.target instanceof HTMLButtonElement) &&
         !(event.target instanceof HTMLAnchorElement)
       ) {
         event.preventDefault();
-        accelerateEnter();
+        void enterSubSite();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [accelerateEnter, closeTrip, state.phase]);
+  }, [closeTrip, enterSubSite, state.phase]);
 
   // Deterministic post-close focus restoration after App.tsx clears `portalContent.inert`
   useEffect(() => {
@@ -903,8 +1209,7 @@ export function useTripTransition() {
   useEffect(() => {
     return () => {
       guardRef.current.cancel();
-      openSkipControllerRef.current?.abort();
-      clearHideStageTimer();
+      clearTimers();
       if (focusRestoreRafRef.current) {
         window.cancelAnimationFrame(focusRestoreRafRef.current);
       }
@@ -913,19 +1218,20 @@ export function useTripTransition() {
       }
       unlockDocument();
     };
-  }, [clearHideStageTimer, unlockDocument]);
+  }, [clearTimers, unlockDocument]);
 
   return {
     state,
     stageRef,
     bookRef,
+    spreadLeafRef,
     coverLeafRef,
     vellumLeafRef,
     innerPageRef,
     iframeRef,
     openTrip,
     closeTrip,
-    accelerateEnter,
+    enterSubSite,
     markFrameReady,
   };
 }

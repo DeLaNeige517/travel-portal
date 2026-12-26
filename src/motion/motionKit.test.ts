@@ -11,6 +11,7 @@ import {
   opacityOnlyKeyframes,
   sampleOrganicBookClose,
   sampleOrganicBookOpen,
+  samplePageTurnReveal,
   sampleQuadraticBezier,
   sampleShelfCardPose,
   spring,
@@ -262,5 +263,48 @@ describe('motionKit physics & geometry helpers', () => {
     expect(c100.clipTop).toBeCloseTo(260, 1);
     expect(c100.coverScaleX).toBeCloseTo(1, 3);
     expect(c100.coverScaleY).toBeCloseTo(1, 3);
+  });
+
+  it('samples Stage 2 pure-GPU 3D folio page-turn physics monotonically with zero spine gap', () => {
+    const t0 = samplePageTurnReveal(0, 1440);
+    const t20 = samplePageTurnReveal(0.2, 1440);
+    const t50 = samplePageTurnReveal(0.5, 1440);
+    const t80 = samplePageTurnReveal(0.8, 1440);
+    const t100 = samplePageTurnReveal(1, 1440);
+
+    // Frame 0 is pixel-identical to resting Overview Spread
+    expect(t0.leafAngleDeg).toBeCloseTo(0, 3);
+    expect(t0.leafScale).toBeCloseTo(1, 3);
+    expect(t0.leafOpacity).toBe(1);
+    expect(t0.edgeScreenRatio).toBeCloseTo(1, 3);
+    expect(t0.underShadowOpacity).toBe(0);
+
+    // Monotonic sweep across the spine while keeping leaf strictly opaque during visible arc
+    expect(t20.leafAngleDeg).toBeLessThan(-10);
+    expect(t50.leafAngleDeg).toBeLessThan(-45);
+    expect(t80.leafAngleDeg).toBeLessThan(-80);
+    expect(t100.leafAngleDeg).toBeCloseTo(-96, 1);
+    expect(t20.leafOpacity).toBe(1);
+    expect(t50.leafOpacity).toBe(1);
+    expect(t80.leafOpacity).toBe(1);
+    expect(t100.leafOpacity).toBe(0);
+
+    // Projected leading edge moves monotonically from right (1) to left (0) and tracks shadow
+    expect(t50.edgeScreenRatio).toBeLessThan(0.8);
+    expect(t50.edgeScreenRatio).toBeGreaterThan(0.25);
+    expect(t80.edgeScreenRatio).toBeLessThan(0.15);
+    expect(t100.edgeScreenRatio).toBe(0);
+    expect(t50.underShadowOpacity).toBeGreaterThan(0.4);
+    expect(t100.underShadowOpacity).toBe(0);
+    expect(t50.sheenOpacity).toBeGreaterThan(0.2);
+    expect(t100.sheenOpacity).toBe(0);
+
+    // Works cleanly on compact mobile width too
+    const m50 = samplePageTurnReveal(0.5, 390);
+    const m100 = samplePageTurnReveal(1, 390);
+    expect(m50.edgeScreenRatio).toBeGreaterThan(0.2);
+    expect(m50.edgeScreenRatio).toBeLessThan(0.8);
+    expect(m100.edgeScreenRatio).toBe(0);
+    expect(m100.leafOpacity).toBe(0);
   });
 });

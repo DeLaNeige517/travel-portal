@@ -84,6 +84,20 @@ export type BookMotionSample = {
   bottomEdgeScaleX: number;
 };
 
+export type PageTurnSample = {
+  leafAngleDeg: number;
+  leafScale: number;
+  bookPitchDeg: number;
+  leafOpacity: number;
+  sheenXPercent: number;
+  sheenOpacity: number;
+  foldShadeOpacity: number;
+  edgeScreenRatio: number;
+  underShadowTxPercent: number;
+  underShadowOpacity: number;
+  spineShadowOpacity: number;
+};
+
 export type ShelfCardPose = {
   tx: number;
   ty: number;
@@ -602,6 +616,82 @@ export function sampleOrganicBookClose(
     vellumSheenX,
     vellumGlintOpacity,
     ...compositor,
+  };
+}
+
+/**
+ * Samples Stage 2 (Resting Overview Spread -> Live Sub-site) pure-GPU 3D folio
+ * page-turn physics hinged along the left spine (`transform-origin: 0% 50%`).
+ * Keeps the spine firmly pinned at `x = 0` (zero left-edge gap) while analytically
+ * tracking the projected leading edge of the turning sheet so the under-page cast
+ * shadow sweeps across the already-painted live sub-site with zero stutter.
+ */
+export function samplePageTurnReveal(
+  progress: number,
+  viewportWidth = 1440
+): PageTurnSample {
+  const p = clamp01(progress);
+
+  // Harmonic weighted paper-turn curve: tactile initial lift, fluid sweep, clean carry-through
+  const sineEase = 0.5 - 0.5 * Math.cos(p * Math.PI);
+  const crispOut = 1 - Math.pow(1 - p, 2.2);
+  const uTurn = 0.45 * easeInOutCubic(p) + 0.35 * sineEase + 0.2 * crispOut;
+
+  const leafAngleDeg = -96 * uTurn;
+  const rad = (Math.abs(leafAngleDeg) * Math.PI) / 180;
+  const sinA = Math.sin(Math.min(rad, Math.PI / 2));
+  const cosA = Math.cos(Math.min(rad, Math.PI));
+
+  // Gentle mid-arch paper breath keeps right edge moving monotonically inward from frame 1
+  const leafScale = 1 - 0.045 * sinA;
+  const bookPitchDeg = Math.sin(Math.PI * p) * 1.15;
+
+  // Match CSS `perspective: clamp(1850px, 240vw, 3600px)` for exact leading-edge projection
+  const vw = Math.max(320, viewportWidth);
+  const perspectivePx = clampRange(vw * 2.4, 1850, 3600);
+  const dRatio = perspectivePx / vw;
+  const xLocal = leafScale * cosA;
+  const zLocal = leafScale * sinA;
+  const projFactor = dRatio / Math.max(0.5, dRatio - zLocal);
+  const rawScreenRatio = 0.5 + (xLocal - 0.5) * projFactor;
+  const edgeScreenRatio = clamp01(rawScreenRatio);
+
+  // Keep leaf strictly opaque across visible sweep (`p < 0.84`), dissolving only after clearing left edge
+  const leafFadeOut = clamp01((p - 0.84) / 0.16);
+  const leafOpacity = p >= 1 ? 0 : 1 - easeInOutCubic(leafFadeOut);
+
+  // Grazing warm paper highlight gliding right-to-left as the sheet catches overhead light
+  const sheenXPercent = 42 - uTurn * 96;
+  const sheenEnvelope = Math.sin(Math.min(1, p / 0.82) * Math.PI);
+  const sheenOpacity = p >= 0.84 ? 0 : Math.pow(Math.max(0, sheenEnvelope), 1.15) * 0.48;
+
+  // Curved paper-fold ambient shading deepens organically with turn angle
+  const foldShadeOpacity = Math.pow(sinA, 1.25) * 0.34 * leafOpacity;
+
+  // Cast shadow tracks right behind the projected fore-edge across the unveiled sub-site
+  const underShadowTxPercent = (edgeScreenRatio - 1) * 100;
+  const underShadowIn = clamp01(p / 0.14);
+  const underShadowOut = 1 - easeInOutCubic(clamp01((p - 0.76) / 0.24));
+  const underShadowOpacityRaw = underShadowIn * underShadowOut * (0.28 + 0.38 * sinA);
+  const underShadowOpacity = underShadowOpacityRaw < 1e-4 ? 0 : underShadowOpacityRaw;
+
+  // Left spine fold shadow grounds the hinge and dissolves cleanly at completion
+  const spineShadowOpacityRaw =
+    clamp01(p / 0.16) * (1 - easeInOutCubic(clamp01((p - 0.78) / 0.22))) * 0.82;
+  const spineShadowOpacity = spineShadowOpacityRaw < 1e-4 ? 0 : spineShadowOpacityRaw;
+
+  return {
+    leafAngleDeg,
+    leafScale,
+    bookPitchDeg,
+    leafOpacity,
+    sheenXPercent,
+    sheenOpacity,
+    foldShadeOpacity,
+    edgeScreenRatio,
+    underShadowTxPercent,
+    underShadowOpacity,
+    spineShadowOpacity,
   };
 }
 

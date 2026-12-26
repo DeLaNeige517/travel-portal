@@ -73,11 +73,11 @@
       "alt": "英伦南行手绘旅行志封面"
     },
     "routePreview": {
-      "src": "/assets/generated/optimized/image/journey-uk-landscape-large-v1.webp",
-      "srcSet": "/assets/generated/optimized/image/journey-uk-landscape-small-v1.webp 640w, /assets/generated/optimized/image/journey-uk-landscape-large-v1.webp 1200w",
+      "src": "/assets/generated/optimized/image/journey-uk-landscape-large-v2.webp",
+      "srcSet": "/assets/generated/optimized/image/journey-uk-landscape-small-v2.webp 640w, /assets/generated/optimized/image/journey-uk-landscape-large-v2.webp 1200w",
       "width": 1200,
       "height": 630,
-      "alt": "雨窗外沿英国海岸延伸的铁路、村镇与白崖生成式氛围画面"
+      "alt": "清晨薄雾中的英国科茨沃尔德蜂蜜色石桥、溪流与草坡生成式氛围画面"
     }
   },
   "atlas": {

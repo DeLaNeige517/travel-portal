@@ -9,9 +9,12 @@
   /* Daylight Archival Paper Surfaces (Surfaces over Borders) */
   --paper-canvas: #f5efe4;
   --paper-elevated: #fcf8f0;
+  --paper-vellum: #fffdf8;
   --paper-recessed: #eae0cf;
   --paper-tint: rgba(252, 248, 240, 0.88);
   --paper-glass: rgba(252, 248, 240, 0.84);
+  --paper-deckle-edge: rgba(255, 252, 245, 0.78);
+  --paper-rule-fine: rgba(58, 45, 31, 0.09);
 
   /* Editorial Ink Hierarchy (WCAG AAA/AA Verified on #f5efe4 & #fcf8f0) */
   --ink-primary: #1a1815;
@@ -24,11 +27,13 @@
   --seal-vermilion: #a82b1d;
   --seal-vermilion-deep: #872014;
   --seal-soft: rgba(168, 43, 29, 0.1);
+  --ink-hairline-glow: rgba(168, 43, 29, 0.16);
   --atlas-pine: #163b2d;
   --atlas-pine-deep: #0f2a20;
   --atlas-blue: #1c4b66;
   --atlas-rust: #a24927;
   --atlas-brass: #b66e38;
+  --brass-soft: rgba(182, 110, 56, 0.16);
 
   /* Nocturnal Darkroom Cinema Surfaces */
   --cinema-obsidian: #0d1617;
@@ -38,16 +43,20 @@
   --cinema-surface-hover: rgba(251, 244, 230, 0.11);
   --cinema-rule: rgba(251, 244, 230, 0.15);
   --cinema-ivory: #fbf4e6;
-  --cinema-ivory-muted: rgba(251, 244, 230, 0.74);
-  --cinema-ivory-quiet: rgba(251, 244, 230, 0.56);
+  --cinema-ivory-muted: rgba(251, 244, 230, 0.78);
+  --cinema-ivory-quiet: rgba(251, 244, 230, 0.62);
   --cinema-ember: #e08265;
 
-  /* Warm-Tinted Dual-Layer Elevation Shadows */
+  /* Warm-Tinted Dual-Layer Elevation Shadows & Tactile Bevels */
   --shadow-subtle: 0 1px 3px rgba(38, 27, 16, 0.06), 0 6px 18px rgba(38, 27, 16, 0.06);
+  --shadow-floating: 0 2px 5px rgba(38, 27, 16, 0.06), 0 10px 26px rgba(38, 27, 16, 0.1);
   --shadow-card: 0 2px 6px rgba(38, 27, 16, 0.06), 0 16px 38px rgba(38, 27, 16, 0.11);
   --shadow-card-hover: 0 4px 10px rgba(38, 27, 16, 0.08), 0 24px 52px rgba(38, 27, 16, 0.16);
   --shadow-stage: 0 18px 54px rgba(10, 14, 14, 0.36);
   --shadow-overlay: 0 12px 32px rgba(16, 12, 10, 0.24), 0 32px 84px rgba(16, 12, 10, 0.38);
+  --shadow-inset-paper: inset 0 1px 0 rgba(255, 252, 245, 0.78), inset 0 -1px 0 rgba(58, 45, 31, 0.06);
+  --shadow-inset-dark: inset 0 1px 0 rgba(251, 244, 230, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.34);
+  --focus-ring-offset: 3px;
 
   /* Typography */
   --serif: "Songti SC", "Noto Serif SC", "STSong", "Source Han Serif SC", Georgia, serif;
@@ -73,9 +82,20 @@
   --spring-flow-duration: 592ms;
   --spring-pop: linear(0, 0.0424, 0.1461, 0.2814, 0.4268, 0.5671, 0.6931, 0.7997, 0.8852, 0.9501, 0.9965, 1.027, 1.0449, 1.0529, 1.054, 1.0504, 1.0441, 1.0365, 1.0286, 1.0212, 1.0147, 1.0092, 1);
   --spring-pop-duration: 351ms;
+  --ease-snap: var(--spring-snap);
+  --ease-glide: var(--spring-glide);
+  --ease-flow: var(--spring-flow);
+  --ease-pop: var(--spring-pop);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
+  --dur-press: 85ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-exit: 160ms;
+  --dur-snap: var(--spring-snap-duration);
+  --dur-glide: var(--spring-glide-duration);
+  --dur-flow: var(--spring-flow-duration);
 }
 
 @media (max-width: 640px) {

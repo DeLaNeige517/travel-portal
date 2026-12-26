@@ -30,10 +30,20 @@ export function TopicsArchive({
   const [previousPreviewSlug, setPreviousPreviewSlug] = useState<string | null>(null);
   const ledgerListRef = useRef<HTMLDivElement>(null);
   const ledgerRowRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
-  const [rowIndicator, setRowIndicator] = useState<{ y: number; height: number; ready: boolean }>({
+  const hasIndicatorMeasuredRef = useRef(false);
+  const tileRectRef = useRef<WeakMap<HTMLElement, { left: number; top: number; width: number; height: number }>>(
+    new WeakMap()
+  );
+  const [rowIndicator, setRowIndicator] = useState<{
+    y: number;
+    height: number;
+    ready: boolean;
+    animated: boolean;
+  }>({
     y: 0,
-    height: 0,
+    height: 24,
     ready: false,
+    animated: false,
   });
 
   const previewTrip = trips.find((trip) => trip.slug === previewSlug) ?? trips[0];
@@ -48,39 +58,70 @@ export function TopicsArchive({
     setPreviewSlug(nextSlug);
   };
 
-  // Smooth gliding vertical indicator bar along Swiss Master Ledger rows
+  // Pure-GPU gliding vertical indicator bar (snaps cleanly on mount/resize, glides on row change)
   useEffect(() => {
     if (compactView !== 'list' || !previewTrip) return;
-    const syncBar = () => {
+    const syncBar = (allowAnimate: boolean) => {
       const row = ledgerRowRefs.current[previewTrip.slug];
       if (!row) return;
+      const shouldAnimate = allowAnimate && hasIndicatorMeasuredRef.current;
+      hasIndicatorMeasuredRef.current = true;
       setRowIndicator({
         y: row.offsetTop + 10,
         height: Math.max(24, row.offsetHeight - 20),
         ready: true,
+        animated: shouldAnimate,
       });
     };
 
-    syncBar();
-    window.addEventListener('resize', syncBar);
-    return () => window.removeEventListener('resize', syncBar);
+    syncBar(true);
+    const onResize = () => syncBar(false);
+    window.addEventListener('resize', onResize);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && ledgerListRef.current) {
+      ro = new ResizeObserver(onResize);
+      ro.observe(ledgerListRef.current);
+    }
+    return () => {
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
+    };
   }, [compactView, previewTrip, trips.length]);
+
+  const handleTopicPointerEnter = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType !== 'mouse' || prefersReducedMotion()) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      tileRectRef.current.set(event.currentTarget, {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      });
+    }
+  };
 
   const handleTopicPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.pointerType !== 'mouse' || prefersReducedMotion()) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = (event.clientX - rect.left) / rect.width - 0.5;
-    const ny = (event.clientY - rect.top) / rect.height - 0.5;
+    let rect = tileRectRef.current.get(event.currentTarget);
+    if (!rect) {
+      const r = event.currentTarget.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      rect = { left: r.left, top: r.top, width: r.width, height: r.height };
+      tileRectRef.current.set(event.currentTarget, rect);
+    }
+    const nx = Math.max(-0.5, Math.min(0.5, (event.clientX - rect.left) / rect.width - 0.5));
+    const ny = Math.max(-0.5, Math.min(0.5, (event.clientY - rect.top) / rect.height - 0.5));
     const mx = (nx + 0.5) * 100;
     const my = (ny + 0.5) * 100;
     event.currentTarget.style.setProperty('--mx', `${mx.toFixed(1)}%`);
     event.currentTarget.style.setProperty('--my', `${my.toFixed(1)}%`);
-    event.currentTarget.style.setProperty('--tile-tx', `${(-ny * 8.5).toFixed(2)}deg`);
-    event.currentTarget.style.setProperty('--tile-ty', `${(nx * 9.5).toFixed(2)}deg`);
+    event.currentTarget.style.setProperty('--tile-tx', `${(-ny * 6.8).toFixed(2)}deg`);
+    event.currentTarget.style.setProperty('--tile-ty', `${(nx * 6.8).toFixed(2)}deg`);
   };
 
   const handleTopicPointerLeave = (event: React.PointerEvent<HTMLButtonElement>) => {
+    tileRectRef.current.delete(event.currentTarget);
     event.currentTarget.style.setProperty('--tile-tx', '0deg');
     event.currentTarget.style.setProperty('--tile-ty', '0deg');
   };
@@ -115,6 +156,7 @@ export function TopicsArchive({
               className="topicTile"
               key={topic.label}
               onClick={() => onSelectTopic(topic)}
+              onPointerEnter={handleTopicPointerEnter}
               onPointerLeave={handleTopicPointerLeave}
               onPointerMove={handleTopicPointerMove}
               type="button"
@@ -147,7 +189,13 @@ export function TopicsArchive({
             <h2>全部行笺名录</h2>
           </div>
 
-          <div aria-label="切换名录视图" className="viewToggleGroup" role="group">
+          <div
+            aria-label="切换名录视图"
+            className="viewToggleGroup"
+            data-view={compactView}
+            role="group"
+          >
+            <span aria-hidden="true" className="viewToggleSlider" />
             <button
               aria-label="名录列表视图"
               aria-pressed={compactView === 'list'}
@@ -177,10 +225,9 @@ export function TopicsArchive({
               {rowIndicator.ready && (
                 <span
                   aria-hidden="true"
-                  className="ledgerActiveIndicator"
+                  className={`ledgerActiveIndicator${rowIndicator.animated ? ' isAnimated' : ''}`}
                   style={{
-                    height: `${rowIndicator.height}px`,
-                    transform: `translate3d(0, ${rowIndicator.y}px, 0)`,
+                    transform: `translate3d(0, ${rowIndicator.y}px, 0) scaleY(${rowIndicator.height})`,
                   }}
                 />
               )}
@@ -191,6 +238,7 @@ export function TopicsArchive({
                 return (
                   <a
                     className={`ledgerRow${isPreviewed ? ' isPreviewed' : ''}`}
+                    draggable={false}
                     href={primaryHref}
                     key={trip.slug}
                     onClick={(event) => handleTripClick(event, trip, primaryHref)}

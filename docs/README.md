@@ -9,14 +9,14 @@
 | 项目 | 当前状态 | 事实来源 |
 | --- | --- | --- |
 | 旅程注册表 | 英国、腾冲、云南、广州四卷，按 `YYYY-MM-<place>` 版本化挂载于 `/trips/<slug>/`（含 `legacySlugAliases` 301 重定向） | `content/portal.config.json`、`content/trips/*/trip.config.json`、`src/data/registry.ts` |
-| 交互与转场 | 3D 弧面景深书架展台（`ResizeObserver` 零布局读取 rAF、触控板横向 `wheel` 连续阻尼滑屏与 `120ms` 吸附、桌面展台/平铺双视图、移动端 `<= 820px` 单行搜索 + 底部弹簧筛选抽屉）、零重排纯 GPU 3D 翻书与对开扉页（`clip-path` + `transform`、纯矢量和纸隔页、桌面 `>= 860px` SVG 路线自绘与朱印、点击加速直入、错峰 `iframe` 挂载、合书 `inert` 解除后焦点归还）、同地重游地图聚合、`⌘K` 快速索引与 Shadow DOM 桥接 | `src/motion/`、`src/components/`、`src/lib/tripNavigation.ts`、`public/__portal-bridge/` |
+| 交互与转场 | 3D 弧面景深书架展台（`ResizeObserver` 零布局读取 rAF、全封面无 3D 平面遮挡点击、帧率无关阻尼悬停微倾/双层扫光/微启精装翻角与内扉边线/侧卷迎合微转、触控板横向 `wheel` 连续阻尼滑屏与 `120ms` 吸附、GPU `clip-path` 滑动筛选胶囊与桌面展台/平铺双视图、移动端 `<= 820px` 单行搜索 + 底部弹簧筛选抽屉）、两阶段零重排纯 GPU 3D 翻书剧场（阶段一翻开驻留桌面 `>= 900px` 50/50 舒展对开概览扉页：全出血双层裱框全景板/联动 SVG 路线自绘与起途终图例/朱印/主题条/完整摘要/章节直达药丸，落定后静默预热 `iframe`；阶段二经 `enterSubSite()` 主动点击/`Enter` 触发 60fps 3D 翻页无缝揭开子站并移交焦点保障滚轮/滚动条/键盘顺滑滚动；单一「返回地图册」胶囊与合书/`QuickAtlasModal` 解除 `inert` 后精确归还焦点）、同地重游地图聚合、`⌘K` 快速索引与 Shadow DOM 桥接 | `src/motion/`、`src/components/`、`src/lib/tripNavigation.ts`、`public/__portal-bridge/` |
 | 主题 | 地图、美食、山水、城市、清单、复盘六类 | `content/portal.config.json`、`src/data/topics.ts` |
 | 电影视频 | `P01 + UK01–UK04 + TC01–TC04 + YN01–YN04`，共 13 条 `accepted` | `content/portal.config.json`、`content/trips/*/trip.config.json`、`src/data/cinematicMedia.ts` |
 | 光影片章 | 英国旅后影像、腾冲氛围意象、云南旅前概念 | `content/trips/*/trip.config.json`、`src/data/cinematicMedia.ts` |
 | 图片母版 | 14 张中 12 张已有页面用途；门户 Hero 桌面/手机母版保留为候选；广州封面与路线图由独立站点媒体衍生 | `media/cinematic-atlas/image-masters/`、`public/assets/generated/optimized/image/` |
-| 页面媒体 | 响应式旅程封面与明信片、章节 WebP、桌面/移动 H.264 MP4、Poster | `public/assets/generated/` |
+| 页面媒体 | 响应式旅程封面与全出血路线明信片（英/腾冲/云南已升级为四象限均衡 `-v2.webp`，保留既有 `-v1.webp`）、章节 WebP、桌面/移动 H.264 MP4、Poster | `public/assets/generated/` |
 | 加载与分包策略 | 三层按需媒体加载 + `React.lazy` 4 懒块分包（`CLS = 0`）：首屏 0 视频偷跑；桌面空闲 / 移动临近 `#atlas` 预热 `next-screen` 图片；`#films` 进入 `IntersectionObserver`（`rootMargin: '100% 0px'`）后切当前视频 `preload="auto"` 并预热 `below-fold` 图片，切换时按网络仅对同组相邻 1–2 条视频做 `preload="metadata"` 预热；剧场开启时 `AbortController` 立即中止后台预加载；旅程悬停轻量预热 | `src/App.tsx`、`src/lib/mediaPreloader.ts`、`src/components/CinematicSection.tsx`、`src/lib/tripNavigation.ts` |
-| 性能与动效门禁 | `npm run qa:perf`（首屏 4s 流量桌面 `<= 2 MB` / 4× CPU 手机 `<= 1 MB`、`0` 首屏 `.mp4`、4 懒块、`CLS <= 0.01`、翻书/展台帧时 `<= 50 ms`、`flipLT = 0`、按需视频激活）与 `npm run qa:motion`（零反模式 CSS、rAF 零布局写入、5 视口 `0px` 溢出与 `>= 12px` 字号、`prefers-reduced-motion` 即时降级） | `scripts/qa-perf.mjs`、`scripts/qa-motion.mjs` |
+| 性能与动效门禁 | `npm run qa:perf`（首屏 4s 流量桌面 `<= 2 MB` / 4× CPU 手机 `<= 1 MB`、`0` 首屏 `.mp4`、4 懒块、`CLS <= 0.01`、阶段一翻书与阶段二 3D 翻页/展台帧时 `<= 50 ms`、`LT = 0`、按需视频激活）与 `npm run qa:motion`（零反模式 CSS、rAF 零布局写入、两阶段驻留与单一返回胶囊、同源 `iframe` 滚轮/CDP/键盘滚动回归、5 视口 `0px` 溢出与 `>= 12px` 字号、`prefers-reduced-motion` 即时降级），配合 `oil-motion-effect` `motion_check.mjs --audit` 双端 `0 ✗` | `scripts/qa-perf.mjs`、`scripts/qa-motion.mjs` |
 | 统一生产站点 | `https://travel.lsyzyz.fun`（单一同源 Cloudflare Pages，GitHub Actions + Wrangler 发布） | `.github/workflows/deploy.yml`、`scripts/assemble-trips.mjs`、`scripts/verify-dist.mjs` |
 
 ## 文档导航

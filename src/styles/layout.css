@@ -16,11 +16,15 @@
   top: 0;
   z-index: 80;
   height: var(--masthead-h);
-  border-bottom: 1px solid var(--rule-hairline);
-  background: rgba(252, 248, 240, 0.94);
-  backdrop-filter: blur(16px) saturate(1.12);
-  -webkit-backdrop-filter: blur(16px) saturate(1.12);
-  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  border-bottom: 1px solid var(--paper-rule-fine);
+  background: rgba(252, 248, 240, 0.92);
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  box-shadow: 0 0 0 rgba(38, 27, 16, 0);
+  transition:
+    border-color 200ms var(--ease-out),
+    background-color 200ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
 }
 
 .masthead.isScrolled {
@@ -28,6 +32,7 @@
   background: var(--paper-elevated);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  box-shadow: 0 6px 20px rgba(38, 27, 16, 0.06);
 }
 
 .mastheadInner {
@@ -70,11 +75,14 @@
   letter-spacing: 0.02em;
   white-space: nowrap;
   color: var(--ink-primary);
-  transition: opacity 150ms var(--ease-out), transform 100ms var(--ease-out);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
 }
 
+.brandMark:hover:active,
 .brandMark:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .brandSeal {
@@ -89,14 +97,20 @@
   font-size: 17px;
   font-weight: 900;
   line-height: 1;
-  background: rgba(168, 43, 29, 0.03);
-  transition: transform var(--spring-snap-duration) var(--spring-snap), background-color 160ms var(--ease-out);
+  background: rgba(168, 43, 29, 0.035);
+  box-shadow: inset 0 0 0 1px rgba(168, 43, 29, 0.16);
+  transition:
+    transform var(--dur-snap) var(--ease-snap),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 @media (hover: hover) {
   .brandMark:hover .brandSeal {
     background: var(--seal-vermilion);
     color: var(--cinema-ivory);
+    box-shadow: 0 3px 10px rgba(168, 43, 29, 0.24);
     transform: rotate(-3deg);
   }
 }
@@ -125,7 +139,9 @@
   font-size: 16px;
   font-weight: 700;
   white-space: nowrap;
-  transition: color 160ms var(--ease-out);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
 }
 
 .mastheadNav a[aria-current="true"],
@@ -133,7 +149,12 @@
   color: var(--ink-primary);
 }
 
-/* True GPU-accelerated sliding indicator (translate3d + scaleX from 1px unit bar) */
+.mastheadNav a:hover:active,
+.mastheadNav a:active {
+  transform: scale(0.97);
+}
+
+/* True GPU-accelerated sliding indicator (translate3d + scaleX from 1px unit bar; snaps cleanly on mount) */
 .mastheadIndicator {
   position: absolute;
   left: 0;
@@ -144,9 +165,10 @@
   background: var(--seal-vermilion);
   pointer-events: none;
   transform-origin: left center;
-  transition:
-    transform var(--spring-snap-duration) var(--spring-snap),
-    opacity 160ms var(--ease-out);
+}
+
+.mastheadIndicator.isAnimated {
+  transition: transform var(--dur-snap) var(--ease-snap);
 }
 
 .mastheadTrigger {
@@ -162,20 +184,24 @@
   font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
+  box-shadow: var(--shadow-inset-paper);
   transition:
-    transform 90ms var(--ease-out),
-    border-color 160ms var(--ease-out),
-    background-color 160ms var(--ease-out);
+    transform var(--dur-press) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .mastheadTrigger .icon {
   width: 15px;
   height: 15px;
   color: var(--ink-muted);
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .mastheadTrigger kbd {
   padding: 2px 6px;
+  border: 1px solid rgba(58, 45, 31, 0.14);
   border-radius: 4px;
   background: var(--paper-recessed);
   color: var(--ink-secondary);
@@ -183,25 +209,33 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
+  box-shadow: inset 0 -1px 0 rgba(58, 45, 31, 0.14);
 }
 
 @media (hover: hover) {
   .mastheadTrigger:hover {
     border-color: var(--seal-vermilion);
-    background: #fffcf6;
+    background: var(--paper-vellum);
+    box-shadow: var(--shadow-subtle);
+  }
+
+  .mastheadTrigger:hover .icon {
+    color: var(--seal-vermilion);
   }
 }
 
+.mastheadTrigger:hover:active,
 .mastheadTrigger:active {
   transform: scale(0.97);
+  background: var(--paper-recessed);
 }
 
-/* ---------- Shared Editorial Typography, Scroll-Drawn Hairlines & Buttons ---------- */
+/* ---------- Shared Editorial Typography, Archival Rules & Tactile Buttons ---------- */
 
 .sectionKicker {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   margin-bottom: 10px;
   color: var(--seal-vermilion);
   font-family: var(--editorial-latin);
@@ -209,6 +243,14 @@
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+
+.sectionKicker::before {
+  content: "";
+  width: 16px;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.72;
 }
 
 .sectionHeader {
@@ -221,7 +263,7 @@
   padding-bottom: 22px;
 }
 
-/* Decorative hairline that draws cleanly left-to-right on scroll entry (content NEVER hidden!) */
+/* Crisp archival printed hairline rule (always visible, zero scroll-reveal spam) */
 .sectionHeader::after {
   content: "";
   position: absolute;
@@ -229,23 +271,20 @@
   bottom: 0;
   left: 0;
   height: 1px;
-  background: var(--rule-strong);
-  transform-origin: left center;
-  transform: scaleX(0.18);
-  opacity: 0.45;
-  transition: transform 680ms var(--ease-out), opacity 420ms var(--ease-out);
-}
-
-.sectionHeader.isEntered::after {
-  transform: scaleX(1);
-  opacity: 1;
+  background: linear-gradient(
+    90deg,
+    var(--seal-vermilion) 0%,
+    var(--seal-vermilion) 44px,
+    var(--rule-strong) 44px,
+    var(--rule-hairline) 100%
+  );
 }
 
 .sectionHeader h2 {
   margin: 0;
   font-family: var(--serif);
   font-size: clamp(32px, 3.4vw, 48px);
-  line-height: 1.12;
+  line-height: 1.14;
   font-weight: 900;
   color: var(--ink-primary);
 }
@@ -272,44 +311,72 @@
   font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.03em;
+  user-select: none;
   transition:
-    transform 120ms var(--ease-out),
-    background-color 180ms var(--ease-out),
-    border-color 180ms var(--ease-out),
-    box-shadow 180ms var(--ease-out);
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.btnPrimary .icon,
+.btnSecondary .icon {
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .btnPrimary {
   border: 1px solid var(--seal-vermilion);
-  background: var(--seal-vermilion);
+  background: linear-gradient(180deg, #b53223 0%, var(--seal-vermilion) 100%);
   color: var(--cinema-ivory);
-  box-shadow: 0 10px 26px rgba(168, 43, 29, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 232, 0.24),
+    0 8px 22px rgba(168, 43, 29, 0.22);
 }
 
 .btnSecondary {
-  border: 1px solid rgba(22, 59, 45, 0.44);
-  background: rgba(252, 248, 240, 0.94);
+  border: 1px solid rgba(22, 59, 45, 0.42);
+  background: rgba(252, 248, 240, 0.96);
   color: var(--atlas-pine);
-  box-shadow: 0 2px 10px rgba(22, 59, 45, 0.08);
+  box-shadow:
+    var(--shadow-inset-paper),
+    0 2px 10px rgba(22, 59, 45, 0.07);
 }
 
 @media (hover: hover) {
   .btnPrimary:hover {
-    background: var(--seal-vermilion-deep);
+    background: linear-gradient(180deg, var(--seal-vermilion) 0%, var(--seal-vermilion-deep) 100%);
     transform: translateY(-2px);
-    box-shadow: 0 14px 32px rgba(168, 43, 29, 0.26);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 245, 232, 0.28),
+      0 14px 30px rgba(168, 43, 29, 0.28);
+  }
+
+  .btnPrimary:hover .icon {
+    transform: translateX(3px);
   }
 
   .btnSecondary:hover {
     border-color: var(--atlas-pine);
-    background: #fffcf7;
+    background: var(--paper-vellum);
     transform: translateY(-2px);
+    box-shadow:
+      var(--shadow-inset-paper),
+      0 8px 20px rgba(22, 59, 45, 0.12);
   }
 }
 
-.btnPrimary:active,
+.btnPrimary:hover:active,
+.btnPrimary:active {
+  transform: translateY(0) scale(0.965);
+  background: var(--seal-vermilion-deep);
+  box-shadow: 0 2px 8px rgba(168, 43, 29, 0.26);
+}
+
+.btnSecondary:hover:active,
 .btnSecondary:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(0.965);
+  background: var(--paper-recessed);
+  box-shadow: none;
 }
 
 /* ---------- Hero Cover Stage (Multi-Layer Parallax + Live Rhumb Arc) ---------- */
@@ -345,10 +412,10 @@
   background-size: cover;
   transform: translate3d(
       calc(var(--px) * -10px),
-      calc(var(--py) * -8px + var(--hero-scroll) * 44px),
+      calc(var(--py) * -8px + var(--hero-scroll) * 32px),
       0
     )
-    scale(calc(1.02 + var(--hero-scroll) * 0.03));
+    scale(calc(1.02 + var(--hero-scroll) * 0.025));
 }
 
 .heroVignette {
@@ -360,12 +427,42 @@
       90deg,
       rgba(248, 243, 234, 0.98) 0%,
       rgba(248, 243, 234, 0.94) 30%,
-      rgba(248, 243, 234, 0.56) 46%,
-      rgba(248, 243, 234, 0.06) 66%,
-      transparent 78%
+      rgba(248, 243, 234, 0.52) 47%,
+      rgba(248, 243, 234, 0.05) 67%,
+      transparent 79%
     ),
-    linear-gradient(180deg, rgba(252, 248, 240, 0.16) 0%, transparent 18%, transparent 80%, rgba(245, 239, 228, 0.72) 100%);
+    linear-gradient(180deg, rgba(252, 248, 240, 0.14) 0%, transparent 16%, transparent 82%, rgba(245, 239, 228, 0.72) 100%);
   pointer-events: none;
+}
+
+/* Engraved cartographic plate corner registration marks */
+.heroPlateFrame {
+  position: absolute;
+  z-index: 2;
+  inset: 16px 20px 68px;
+  pointer-events: none;
+}
+
+.heroPlateFrame::before,
+.heroPlateFrame::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: rgba(58, 45, 31, 0.2);
+  border-style: solid;
+}
+
+.heroPlateFrame::before {
+  top: 0;
+  left: 0;
+  border-width: 1px 0 0 1px;
+}
+
+.heroPlateFrame::after {
+  right: 0;
+  bottom: 0;
+  border-width: 0 1px 1px 0;
 }
 
 /* Live Pointer-Tracking Brass Compass Rose Watermark */
@@ -418,7 +515,7 @@
   stroke-linecap: round;
   stroke-dasharray: var(--rhumb-len, 600);
   stroke-dashoffset: var(--rhumb-len, 600);
-  animation: heroRhumbDraw 520ms var(--ease-out) forwards;
+  animation: heroRhumbDraw 480ms var(--ease-out) forwards;
 }
 
 @keyframes heroRhumbDraw {
@@ -438,13 +535,14 @@
   display: flex;
   align-items: center;
   padding: 40px var(--gutter) 20px;
-  transform: translate3d(0, calc(var(--hero-scroll) * -18px), 0);
+  transform: translate3d(0, calc(var(--hero-scroll) * -14px), 0);
 }
 
 .heroCopy {
   width: min(560px, 46vw);
 }
 
+/* Protagonist-First 3-Beat Hero Choreography (total <= 580ms, <= 4 animated elements) */
 .heroTitleMask {
   margin: 0;
   overflow: hidden;
@@ -454,21 +552,30 @@
   font-weight: 900;
   letter-spacing: -0.01em;
   color: var(--ink-primary);
+  margin-left: -2px;
 }
 
 .heroTitleReveal {
   display: inline-block;
-  animation: heroMaskRise 640ms var(--ease-out) 40ms both;
+  animation: heroMaskRise 480ms var(--ease-out) 0ms both;
 }
 
-.heroRevealLine {
-  animation: heroSoftRise 540ms var(--ease-out) var(--stagger, 0ms) both;
+.heroSubCopy {
+  animation: heroSoftRise 420ms var(--ease-out) 70ms both;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 32px;
+  animation: heroSoftRise 400ms var(--ease-out) 140ms both;
 }
 
 @keyframes heroMaskRise {
   from {
-    opacity: 0.01;
-    transform: translate3d(0, 36%, 0);
+    opacity: 0.08;
+    transform: translate3d(0, 14px, 0);
   }
   to {
     opacity: 1;
@@ -478,8 +585,8 @@
 
 @keyframes heroSoftRise {
   from {
-    opacity: 0.01;
-    transform: translate3d(0, 14px, 0);
+    opacity: 0.08;
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
@@ -505,20 +612,23 @@
   line-height: 1.75;
 }
 
-.heroActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 32px;
-}
-
-/* Config-driven interactive hero pins at distinct parallax depth */
+/* Config-driven interactive hero pins at distinct parallax depth (1 unified layer entrance) */
 .heroPinsLayer {
   position: absolute;
   z-index: 6;
   inset: 0;
   pointer-events: none;
-  transform: translate3d(calc(var(--px) * -15px), calc(var(--py) * -11px + var(--hero-scroll) * 26px), 0);
+  transform: translate3d(calc(var(--px) * -15px), calc(var(--py) * -11px + var(--hero-scroll) * 20px), 0);
+  animation: heroPinsFadeIn 380ms var(--ease-out) 180ms both;
+}
+
+@keyframes heroPinsFadeIn {
+  from {
+    opacity: 0.05;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .heroPinAnchor {
@@ -526,7 +636,6 @@
   z-index: 6;
   pointer-events: auto;
   transform: translate(-50%, -50%);
-  animation: heroPinDrop 380ms var(--ease-out) var(--pin-delay, 140ms) both;
 }
 
 .heroPinAnchor.isHovered,
@@ -541,31 +650,22 @@
   align-items: center;
   gap: 8px;
   min-height: 36px;
-  padding: 6px 12px 6px 9px;
+  padding: 6px 13px 6px 10px;
   border: 1px solid rgba(58, 45, 31, 0.24);
   border-radius: var(--radius-xs);
-  background: rgba(252, 248, 240, 0.97);
+  background: rgba(252, 248, 240, 0.96);
   color: var(--ink-primary);
   font-family: var(--serif);
   font-size: 14.5px;
   font-weight: 800;
-  box-shadow: var(--shadow-subtle);
+  box-shadow:
+    var(--shadow-inset-paper),
+    var(--shadow-subtle);
   transition:
-    transform 180ms var(--ease-out),
-    border-color 160ms var(--ease-out),
-    background-color 160ms var(--ease-out),
-    box-shadow 180ms var(--ease-out);
-}
-
-@keyframes heroPinDrop {
-  from {
-    opacity: 0.01;
-    transform: translate(-50%, calc(-50% - 10px)) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
+    transform var(--dur-press) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .heroPinDot {
@@ -573,8 +673,12 @@
   height: 10px;
   border-radius: 50%;
   background: var(--pin-accent, var(--seal-vermilion));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pin-accent, var(--seal-vermilion)) 22%, transparent);
-  transition: transform var(--spring-pop-duration) var(--spring-pop);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 252, 245, 0.45),
+    0 0 0 3px color-mix(in srgb, var(--pin-accent, var(--seal-vermilion)) 22%, transparent);
+  transition:
+    transform var(--dur-snap) var(--ease-snap),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 /* Interactive Clickable Postage-Stamp Polaroid Card hovering above Hero Pin */
@@ -582,25 +686,28 @@
   position: absolute;
   left: 50%;
   bottom: calc(100% + 12px);
-  width: 232px;
+  width: 236px;
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   padding: 8px;
-  border: 1px solid rgba(58, 45, 31, 0.24);
+  border: 1px solid rgba(58, 45, 31, 0.26);
   border-radius: var(--radius-sm);
-  background: rgba(252, 248, 240, 0.98);
+  background: var(--paper-vellum);
   color: var(--ink-primary);
   text-align: left;
-  box-shadow: var(--shadow-card-hover);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 252, 245, 0.8),
+    var(--shadow-card-hover);
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, 8px) scale(0.96);
+  transform-origin: center bottom;
+  transform: translate(-50%, 6px) scale(0.96);
   transition:
-    opacity 180ms var(--ease-out),
-    transform var(--spring-snap-duration) var(--spring-snap),
-    border-color 160ms var(--ease-out);
+    opacity var(--dur-exit) var(--ease-exit),
+    transform var(--dur-exit) var(--ease-exit),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 /* Invisible hover bridge so moving cursor from pin up to clickable stamp never collapses it */
@@ -657,14 +764,17 @@
   .heroPinAnchor:hover .heroPinBtn,
   .heroPinAnchor.isHovered .heroPinBtn {
     border-color: var(--pin-accent, var(--seal-vermilion));
-    background: #fffdf8;
+    background: var(--paper-vellum);
     transform: translateY(-2px);
     box-shadow: var(--shadow-card);
   }
 
   .heroPinAnchor:hover .heroPinDot,
   .heroPinAnchor.isHovered .heroPinDot {
-    transform: scale(1.25);
+    transform: scale(1.04);
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 252, 245, 0.55),
+      0 0 0 5px color-mix(in srgb, var(--pin-accent, var(--seal-vermilion)) 28%, transparent);
   }
 
   .heroPinAnchor:hover .heroPinStampCard,
@@ -673,6 +783,10 @@
     opacity: 1;
     pointer-events: auto;
     transform: translate(-50%, 0) scale(1);
+    transition:
+      opacity 180ms var(--ease-out),
+      transform var(--dur-snap) var(--ease-snap),
+      border-color var(--dur-fast) var(--ease-out);
   }
 
   .heroPinStampCard:hover {
@@ -680,12 +794,20 @@
   }
 
   .heroPinStampCard:hover img {
-    transform: scale(1.04);
+    transform: scale(1.03);
   }
 }
 
+.heroPinAnchor:hover .heroPinBtn:active,
+.heroPinAnchor.isHovered .heroPinBtn:active,
 .heroPinBtn:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(0.96);
+  background: var(--paper-recessed);
+}
+
+.heroPinAnchor:hover .heroPinStampCard:active,
+.heroPinStampCard:active {
+  transform: translate(-50%, 0) scale(0.975);
 }
 
 /* Bottom Telemetry Strip */
@@ -729,10 +851,10 @@
 }
 
 .heroTelemetryDivider {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--rule-strong);
+  width: 4px;
+  height: 4px;
+  transform: rotate(45deg);
+  background: rgba(168, 43, 29, 0.36);
 }
 
 .heroDownCue {
@@ -744,7 +866,14 @@
   font-family: var(--serif);
   font-size: 13.5px;
   font-weight: 700;
-  transition: color 160ms var(--ease-out), transform 160ms var(--ease-out);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.heroDownCue .icon {
+  transform: rotate(90deg);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 @media (hover: hover) {
@@ -752,38 +881,115 @@
     color: var(--seal-vermilion);
     transform: translateY(2px);
   }
+
+  .heroDownCue:hover .icon {
+    transform: rotate(90deg) translateX(2px);
+  }
 }
 
-/* ---------- Colophon Footer ---------- */
+.heroDownCue:hover:active,
+.heroDownCue:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Collector's Colophon Footer ---------- */
 
 .colophonFooter {
-  border-top: 1px solid rgba(251, 244, 230, 0.12);
-  background: var(--atlas-pine-deep);
+  position: relative;
+  border-top: 1px solid rgba(251, 244, 230, 0.14);
+  background: linear-gradient(180deg, #123126 0%, var(--atlas-pine-deep) 100%);
   color: var(--cinema-ivory);
 }
 
+.colophonFooter::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: var(--gutter);
+  left: var(--gutter);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(224, 130, 101, 0.45) 18%,
+    rgba(224, 130, 101, 0.45) 82%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
 .colophonInner {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 18px 28px;
-  padding: 32px var(--gutter);
+  gap: 20px 28px;
+  padding: 36px var(--gutter) 40px;
 }
 
 .colophonBrand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
+  min-width: 0;
+}
+
+.colophonBrandText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.colophonBrandText strong {
   font-family: var(--serif);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+
+.colophonBrandText small {
+  color: var(--cinema-ivory-muted);
+  font-family: var(--editorial-latin);
+  font-size: 12.5px;
+  font-style: italic;
+  line-height: 1.3;
 }
 
 .colophonBrand .brandSeal {
   border-color: var(--cinema-ember);
   color: var(--cinema-ember);
-  background: rgba(224, 130, 101, 0.08);
+  background: rgba(224, 130, 101, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(224, 130, 101, 0.24);
+}
+
+.colophonCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.colophonOrnament {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(224, 130, 101, 0.78);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.colophonOrnament::before,
+.colophonOrnament::after {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(251, 244, 230, 0.3));
+}
+
+.colophonOrnament::after {
+  background: linear-gradient(90deg, rgba(251, 244, 230, 0.3), transparent);
 }
 
 .colophonMeta {
@@ -794,25 +1000,31 @@
   font-style: italic;
 }
 
+.colophonActionWrap {
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* Tactile Brass Compass Seal Back-to-Top Control */
 .colophonBackTopBtn {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 5px 14px 5px 7px;
+  padding: 5px 15px 5px 7px;
   border: 1px solid rgba(251, 244, 230, 0.24);
   border-radius: var(--radius-pill);
-  background: rgba(251, 244, 230, 0.06);
+  background: rgba(251, 244, 230, 0.07);
   color: var(--cinema-ivory);
   font-family: var(--serif);
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
+  box-shadow: var(--shadow-inset-dark);
   transition:
-    transform 120ms var(--ease-out),
-    border-color 180ms var(--ease-out),
-    background-color 180ms var(--ease-out);
+    transform var(--dur-press) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .colophonCompassDial {
@@ -823,10 +1035,10 @@
   color: var(--cinema-ivory-muted);
 }
 
+/* Direct scroll-driven rotation (no scroll transition lag or scroll-reveal noise) */
 .colophonCompassNeedle {
   transform-origin: 16px 16px;
   transform: rotate(var(--colophon-deg, 0deg));
-  transition: transform 240ms var(--ease-out);
 }
 
 @media (hover: hover) {
@@ -838,11 +1050,13 @@
 
   .colophonBackTopBtn:hover .colophonCompassNeedle {
     transform: rotate(0deg);
+    transition: transform var(--dur-snap) var(--ease-snap);
   }
 }
 
+.colophonBackTopBtn:hover:active,
 .colophonBackTopBtn:active {
-  transform: scale(0.96);
+  transform: translateY(0) scale(0.96);
 }
 
 /* ---------- Responsive ---------- */
@@ -878,7 +1092,24 @@
 
   .heroPinsLayer,
   .heroRhumbSvg,
-  .heroCompassRose {
+  .heroCompassRose,
+  .heroPlateFrame {
+    display: none;
+  }
+
+  .colophonInner {
+    grid-template-columns: 1fr auto;
+    gap: 16px 24px;
+  }
+
+  .colophonCenter {
+    grid-column: 1 / -1;
+    order: 3;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .colophonOrnament::before {
     display: none;
   }
 }
@@ -1041,7 +1272,13 @@
   }
 
   .colophonInner {
-    padding: 26px 18px;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 28px 18px 32px;
+  }
+
+  .colophonActionWrap {
+    justify-content: flex-start;
   }
 }
 
@@ -1216,7 +1453,8 @@
 
   .heroPinsLayer,
   .heroRhumbSvg,
-  .heroCompassRose {
+  .heroCompassRose,
+  .heroPlateFrame {
     display: none;
   }
 
@@ -1236,8 +1474,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .heroTitleReveal,
-  .heroRevealLine,
-  .heroPinAnchor,
+  .heroSubCopy,
+  .heroActions,
+  .heroPinsLayer,
   .heroRhumbStroke {
     animation: none;
     stroke-dashoffset: 0;
@@ -1253,16 +1492,12 @@
     transform: none !important;
   }
 
-  .sectionHeader::after {
-    transform: scaleX(1);
-    opacity: 1;
-    transition: none;
-  }
-
   .mastheadIndicator,
+  .mastheadIndicator.isAnimated,
   .heroPinBtn,
+  .heroPinStampCard,
   .btnPrimary,
   .btnSecondary {
-    transition: color 120ms linear, background-color 120ms linear, border-color 120ms linear;
+    transition: color 120ms linear, background-color 120ms linear, border-color 120ms linear, opacity 120ms linear;
   }
 }

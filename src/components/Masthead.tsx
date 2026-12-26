@@ -33,30 +33,49 @@ export function Masthead({
   onOpenQuickIndex,
 }: MastheadProps) {
   const [isScrolled, setIsScrolled] = useState(false);
+  const scrolledRef = useRef(false);
+  const maxScrollRef = useRef(1);
   const progressBarRef = useRef<HTMLSpanElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const hasMeasuredRef = useRef(false);
   const linkRefs = useRef<Record<NavSectionId, HTMLAnchorElement | null>>({
     journeys: null,
     atlas: null,
     films: null,
     topics: null,
   });
-  const [indicator, setIndicator] = useState<{ x: number; width: number; visible: boolean }>({
+  const [indicator, setIndicator] = useState<{
+    x: number;
+    width: number;
+    visible: boolean;
+    animated: boolean;
+  }>({
     x: 0,
     width: 0,
     visible: false,
+    animated: false,
   });
 
-  // rAF-throttled scroll progress + compact masthead state (GPU scaleX only, zero reflow)
+  // rAF-throttled scroll progress + hysteresis scrolled state (ResizeObserver-cached maxScroll: 0 rAF layout reads)
   useEffect(() => {
     let rafId = 0;
+
+    const syncMaxScroll = () => {
+      maxScrollRef.current = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+    };
 
     const updateScroll = () => {
       rafId = 0;
       const y = window.scrollY;
-      setIsScrolled(y > 24);
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const ratio = Math.min(1, Math.max(0, y / maxScroll));
+      const nextScrolled = scrolledRef.current ? y > 18 : y > 36;
+      if (nextScrolled !== scrolledRef.current) {
+        scrolledRef.current = nextScrolled;
+        setIsScrolled(nextScrolled);
+      }
+      const ratio = Math.min(1, Math.max(0, y / maxScrollRef.current));
       if (progressBarRef.current) {
         progressBarRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
       }
@@ -68,40 +87,56 @@ export function Masthead({
       }
     };
 
+    const onResize = () => {
+      syncMaxScroll();
+      onScroll();
+    };
+
+    syncMaxScroll();
     updateScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    let docRo: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      docRo = new ResizeObserver(onResize);
+      docRo.observe(document.documentElement);
+    }
     return () => {
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
+      docRo?.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
 
-  // Physically sliding nav indicator measured from offsetLeft / offsetWidth
+  // Physically sliding nav indicator: snaps into place on initial mount & resize, glides on section change
   useEffect(() => {
-    const updateIndicator = () => {
+    const syncIndicator = (allowAnimate: boolean) => {
       const activeEl = linkRefs.current[activeSection];
       if (!activeEl) return;
+      const shouldAnimate = allowAnimate && hasMeasuredRef.current;
+      hasMeasuredRef.current = true;
       setIndicator({
         x: activeEl.offsetLeft,
         width: activeEl.offsetWidth,
         visible: true,
+        animated: shouldAnimate,
       });
     };
 
-    updateIndicator();
-    window.addEventListener('resize', updateIndicator);
+    syncIndicator(true);
+    const onSnap = () => syncIndicator(false);
+    window.addEventListener('resize', onSnap);
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined' && navRef.current) {
-      ro = new ResizeObserver(updateIndicator);
+      ro = new ResizeObserver(onSnap);
       ro.observe(navRef.current);
     }
     if (typeof document !== 'undefined' && document.fonts?.ready) {
-      void document.fonts.ready.then(updateIndicator);
+      void document.fonts.ready.then(onSnap);
     }
     return () => {
-      window.removeEventListener('resize', updateIndicator);
+      window.removeEventListener('resize', onSnap);
       ro?.disconnect();
     };
   }, [activeSection]);
@@ -117,6 +152,7 @@ export function Masthead({
         <a
           aria-label={`${brandName}首页`}
           className="brandMark"
+          draggable={false}
           href="#top"
           onClick={(event) => {
             event.preventDefault();
@@ -133,6 +169,7 @@ export function Masthead({
           {MASTHEAD_NAV_ITEMS.map((item) => (
             <a
               aria-current={activeSection === item.id ? 'true' : undefined}
+              draggable={false}
               href={item.href}
               key={item.id}
               onClick={(event) => handleNavClick(event, item.id)}
@@ -143,16 +180,17 @@ export function Masthead({
               {item.label}
             </a>
           ))}
-          <span
-            aria-hidden="true"
-            className="mastheadIndicator"
-            style={
-              {
-                opacity: indicator.visible ? 1 : 0,
-                transform: `translate3d(${indicator.x}px, 0, 0) scaleX(${Math.max(1, indicator.width)})`,
-              } as CSSProperties
-            }
-          />
+          {indicator.visible && (
+            <span
+              aria-hidden="true"
+              className={`mastheadIndicator${indicator.animated ? ' isAnimated' : ''}`}
+              style={
+                {
+                  transform: `translate3d(${indicator.x}px, 0, 0) scaleX(${Math.max(1, indicator.width)})`,
+                } as CSSProperties
+              }
+            />
+          )}
         </nav>
 
         <button

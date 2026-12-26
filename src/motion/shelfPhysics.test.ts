@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  REST_CARD_HOVER_POSE,
   STAGE_COMPACT_MAX_VISIBLE,
   STAGE_DESKTOP_MAX_VISIBLE,
   applyRubberBand,
   resolveStageSnap,
+  sampleCardHoverPose,
   sampleShelfCardPose,
+  shouldStartStageDrag,
+  stepCardHoverPose,
 } from './shelfPhysics';
 
 describe('shelfPhysics pure stage physics helpers', () => {
@@ -179,6 +183,94 @@ describe('shelfPhysics pure stage physics helpers', () => {
       expect(landscapeRight.visible).toBe(true);
       expect(landscapeRight.tx).toBeGreaterThan(120);
       expect(landscapeRight.tx).toBeLessThan(180);
+    });
+  });
+
+  describe('shouldStartStageDrag', () => {
+    it('ignores slight mouse click jitter below 12px so cover clicks stay reliable', () => {
+      expect(shouldStartStageDrag(0, 0, 'mouse')).toBe('undecided');
+      expect(shouldStartStageDrag(9, 2, 'mouse')).toBe('undecided');
+      expect(shouldStartStageDrag(-11, 3, 'mouse')).toBe('undecided');
+    });
+
+    it('locks horizontal drag on deliberate mouse drag and yields vertical moves', () => {
+      expect(shouldStartStageDrag(16, 2, 'mouse')).toBe('horizontal');
+      expect(shouldStartStageDrag(-15, 5, 'mouse')).toBe('horizontal');
+      expect(shouldStartStageDrag(10, 12, 'mouse')).toBe('vertical');
+      expect(shouldStartStageDrag(2, 18, 'mouse')).toBe('vertical');
+    });
+
+    it('keeps responsive 8px touch horizontal swipe detection while yielding vertical scroll', () => {
+      expect(shouldStartStageDrag(6, 1, 'touch')).toBe('undecided');
+      expect(shouldStartStageDrag(10, 2, 'touch')).toBe('horizontal');
+      expect(shouldStartStageDrag(-12, 4, 'touch')).toBe('horizontal');
+      expect(shouldStartStageDrag(5, 14, 'touch')).toBe('vertical');
+    });
+  });
+
+  describe('sampleCardHoverPose & stepCardHoverPose', () => {
+    it('returns neutral tilt/parallax/shadow at card center with gentle hover lift', () => {
+      const center = sampleCardHoverPose(0, 0);
+      expect(Object.is(center.tiltX, 0)).toBe(true);
+      expect(Object.is(center.tiltY, 0)).toBe(true);
+      expect(Object.is(center.parallaxX, 0)).toBe(true);
+      expect(Object.is(center.parallaxY, 0)).toBe(true);
+      expect(Object.is(center.shadowX, 0)).toBe(true);
+      expect(Object.is(center.shadowY, 0)).toBe(true);
+      expect(center.glintX).toBe(50);
+      expect(center.glintY).toBe(50);
+      expect(center.liftY).toBeLessThan(0);
+      expect(Math.abs(center.liftY)).toBeLessThanOrEqual(4);
+      expect(center.liftZ).toBeGreaterThan(0);
+    });
+
+    it('preserves exact antisymmetry and strict clamping at corners & out-of-range coordinates', () => {
+      const topLeft = sampleCardHoverPose(-0.5, -0.5);
+      const bottomRight = sampleCardHoverPose(0.5, 0.5);
+      const clampedFar = sampleCardHoverPose(4.2, -9.5);
+
+      expect(topLeft.tiltX).toBeCloseTo(-bottomRight.tiltX, 6);
+      expect(topLeft.tiltY).toBeCloseTo(-bottomRight.tiltY, 6);
+      expect(topLeft.parallaxX).toBeCloseTo(-bottomRight.parallaxX, 6);
+      expect(topLeft.parallaxY).toBeCloseTo(-bottomRight.parallaxY, 6);
+      expect(topLeft.shadowX).toBeCloseTo(-bottomRight.shadowX, 6);
+      expect(topLeft.shadowY).toBeCloseTo(-bottomRight.shadowY, 6);
+
+      // Clamped within refined editorial tilt bounds
+      expect(Math.abs(clampedFar.tiltX)).toBeLessThanOrEqual(5.4);
+      expect(Math.abs(clampedFar.tiltY)).toBeLessThanOrEqual(6.4);
+      expect(clampedFar.glintX).toBe(100);
+      expect(clampedFar.glintY).toBe(0);
+
+      // Guards non-finite input without producing NaN or -0
+      const safeNan = sampleCardHoverPose(Number.NaN, Number.POSITIVE_INFINITY);
+      expect(Object.is(safeNan.tiltX, 0)).toBe(true);
+      expect(Object.is(safeNan.tiltY, 0)).toBe(true);
+    });
+
+    it('damps frame-rate-independently and settles cleanly back to rest', () => {
+      const target = sampleCardHoverPose(0.4, -0.3);
+
+      // One 16ms step at 60Hz should match two 8ms steps at 125Hz
+      const oneStep = stepCardHoverPose(REST_CARD_HOVER_POSE, target, 0.016, false).pose;
+      const half1 = stepCardHoverPose(REST_CARD_HOVER_POSE, target, 0.008, false).pose;
+      const twoSteps = stepCardHoverPose(half1, target, 0.008, false).pose;
+
+      expect(twoSteps.tiltX).toBeCloseTo(oneStep.tiltX, 5);
+      expect(twoSteps.tiltY).toBeCloseTo(oneStep.tiltY, 5);
+      expect(twoSteps.parallaxX).toBeCloseTo(oneStep.parallaxX, 5);
+
+      // Settling back to REST converges within ~0.9s
+      let current = target;
+      let settled = false;
+      for (let i = 0; i < 60; i += 1) {
+        const res = stepCardHoverPose(current, REST_CARD_HOVER_POSE, 0.016, true);
+        current = res.pose;
+        settled = res.settled;
+        if (settled) break;
+      }
+      expect(settled).toBe(true);
+      expect(current).toEqual(REST_CARD_HOVER_POSE);
     });
   });
 });

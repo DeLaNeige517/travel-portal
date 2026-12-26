@@ -17,7 +17,7 @@
 - `src/lib/atlasPanel.ts`：地图面板状态、SVG 二次贝塞尔航线、防重叠标注与同地重游聚合计算。
 - `src/lib/tripNavigation.ts`：同源路由拼接、桥接消息协议校验、悬停预热与历史状态管理。
 - `src/lib/mediaPreloader.ts`：三层按需媒体预加载队列（`next-screen` / `below-fold` 分层空闲图片预热、同组相邻 1–2 条视频 `preload="metadata"` 轻量预热、`saveData`/`2g`/`3g` 网络守卫与 `AbortController` 剧场中止逻辑）。
-- `src/motion/motionKit.ts`、`src/motion/shelfPhysics.ts`、`src/motion/useTripTransition.ts`：物理弹簧工具、3D 弧面景深书架物理算法（橡胶阻尼/速度吸附/景深采样）与零重排纯 GPU 3D 翻书剧场转场状态机（含扉页 `accelerateEnter()`、错峰 `iframe` 挂载与合书 `inert` 解除后焦点归还）。
+- `src/motion/motionKit.ts`、`src/motion/shelfPhysics.ts`、`src/motion/useTripTransition.ts`：物理弹簧工具、3D 弧面景深书架物理算法（橡胶阻尼/速度吸附/景深与悬停微倾采样）与两阶段零重排纯 GPU 3D 翻书剧场状态机（阶段一展卷驻留对开概览扉页并静默错峰预热 `iframe`，阶段二经 `enterSubSite()` / `samplePageTurnReveal` 主动触发 60fps 3D 翻页直入子站，合书等待 `inert` 解除后精确归还焦点）。
 - `src/App.tsx` 与 `src/components/*`：模块化页面组件（`App.tsx` 通过 `React.lazy` + 预加载缓存对 `CinematicSection`、`TopicsArchive`、`QuickAtlasModal`、`TripTheaterOverlay` 按需分包并保持 `CLS = 0`；含 `Masthead`、`HeroStage`、`JourneyShelf`、`JourneyFolioCard`、`AtlasSection`、`Footer`、`Icons`）。
 - `src/styles/*` 与 `src/styles.css`：分域样式系统、多视口适配与动效降级。
 - `public/__portal-bridge/trip-bridge.js` & `trip-bridge.css`：注入各独立旅行站点的同源桥接脚本与 Shadow DOM 返回胶囊样式。
@@ -44,8 +44,8 @@ Vite 8 要求 Node.js `^20.19.0` 或 `>=22.12.0`。
 - `npm run build:ci`：同上，但强制 `--source=git` 按锁定的 40 位 SHA 从远端仓库浅克隆装配。
 - `npm run assemble:trips`：重新装配 `dist/trips/` 与 `dist/_redirects`。
 - `npm run verify:dist`：执行 Cloudflare Pages 限额、安全黑名单、桥接注入与引用完整性校验。
-- `npm run qa:perf`：基于生产构建 `dist/` 运行性能与流量预算门禁（`scripts/qa-perf.mjs`），在桌面与 4× CPU 降速手机校验首屏 4s 流量（桌面 `<= 2 MB`、手机 `<= 1 MB`、`0` 首屏 `.mp4`）、4 懒块分包、`CLS <= 0.01`、翻书/展台帧时间（`<= 50 ms`、`flipLT = 0`）、错峰 `iframe` 挂载、按需视频激活与零报错。
-- `npm run qa:motion`：运行动效与 CSS 卫生门禁（`scripts/qa-motion.mjs`），校验 `0` 处 `transition: all` / 裸 `ease` / 静态 `will-change` / 禁用 `backdrop-filter` / `opacity: 0` 滚屏陷阱、rAF 零布局写入、全视口（`1440×900`、`768×1024`、`390×844`、`360×780`、`844×390`）`0px` 溢出与 `>= 12px` 字号及 `prefers-reduced-motion: reduce` 即时降级。
+- `npm run qa:perf`：基于生产构建 `dist/` 运行性能与流量预算门禁（`scripts/qa-perf.mjs`），在桌面与 4× CPU 降速手机校验首屏 4s 流量（桌面 `<= 2 MB`、手机 `<= 1 MB`、`0` 首屏 `.mp4`）、4 懒块分包、`CLS <= 0.01`、阶段一翻书驻留概览与阶段二 3D 翻页/展台帧时间（`<= 50 ms`、`LT = 0`）、错峰 `iframe` 预热挂载、按需视频激活与零报错。
+- `npm run qa:motion`：运行动效与 CSS 卫生门禁（`scripts/qa-motion.mjs`），校验 `0` 处 `transition: all` / 裸 `ease` / 静态 `will-change` / 禁用 `backdrop-filter` / `opacity: 0` 滚屏陷阱、rAF 零布局写入、两阶段概览驻留与单一返回胶囊、同源 `iframe` 滚轮/CDP/键盘滚动与焦点内 `Escape` 回归、全视口（`1440×900`、`768×1024`、`390×844`、`360×780`、`844×390`）`0px` 溢出与 `>= 12px` 字号及 `prefers-reduced-motion: reduce` 即时降级。
 - `npm run trip:new -- --help`：创建符合 `YYYY-MM-<place>` 规范的新旅程配置脚手架。
 - `npm run preview`：本地预览统一装配后的生产构建。
 
@@ -71,19 +71,19 @@ Vite 8 要求 Node.js `^20.19.0` 或 `>=22.12.0`。
 接入任何新的独立旅行网站（或升级现有旅行站与门户交互）时，代理必须严格按以下 6 步执行，禁止自造命名规则、敷衍静态页面或跳过门禁（完整规范与逐屏交互矩阵见 `docs/onboarding-new-trip.md`）：
 
 1. **命名与同地重访对齐**：确定 `YYYY-MM-<place>`（同地不同主题用 `YYYY-MM-<place>-<theme>`）作为目录名与 `slug`；若为同地重游，复用既有 `destination.id`，通过 `themes[]` 与 `editionLabel` 区分卷册（无需手动错开坐标，地图由 `buildAtlasClusters()` 自动聚合）。
-2. **核查独立旅行仓库与产品工艺标准**：确认子站独立保留在自己的 Git 仓库中、使用相对路径（或明确配置 `site.build` + `rewriteBasePaths`）、`localStorage` 键名不冲突、私密覆盖文件（`trip-local.js`、`.env*`、`exports/` 等）在 `.gitignore` 中、所有部署文件 `< 25 MiB`、已满足 `docs/onboarding-new-trip.md` 的 UI/UX 与动效高标准（字号 `>= 12px`、对比度 `>= 4.5:1`、双端 `0px` 溢出、逐屏克制高质感交互、零廉价动效反模式），并记录 `git rev-parse HEAD` **完整 40 位 commit SHA**（严禁 7–39 位短 SHA）。
-3. **运行脚手架并补全配置**：执行 `npm run trip:new -- ...` 生成 `content/trips/<slug>/trip.config.json`，补全 ISO `startDate`/`endDate`、`theme.{accent,accentSoft,surface,ink,colorScheme}`（`surface` 匹配子站首屏底色防白屏）、`atlas` 坐标、`links` 相对深链、可选 `disclosure`（留空则不渲染）及防遮挡 `site.bridge.{returnPillPosition,mobileOffsetBottom}`。
-4. **准备版本化响应式 WebP**：在 `public/assets/generated/optimized/image/` 新增 4 张 `-v1.webp`（封面 `480w`/`768w`、路线明信片 `640×336`/`1200×630`），画面内严禁烘焙文字或免责声明，严禁删除或修改既有 `public/` 资产。
+2. **核查独立旅行仓库与产品工艺标准**：确认子站独立保留在自己的 Git 仓库中、使用相对路径（或明确配置 `site.build` + `rewriteBasePaths`）、`localStorage` 键名不冲突、私密覆盖文件（`trip-local.js`、`.env*`、`exports/` 等）在 `.gitignore` 中、所有部署文件 `< 25 MiB`、在同源 `iframe` 中允许平滑滚轮/滚动条/触摸/键盘滚动（根节点不长期锁定 `overflow: hidden`）、已满足 `docs/onboarding-new-trip.md` 的 UI/UX 与动效高标准（字号 `>= 12px`、对比度 `>= 4.5:1`、双端 `0px` 溢出、逐屏克制高质感交互、零廉价动效反模式），并记录 `git rev-parse HEAD` **完整 40 位 commit SHA**（严禁 7–39 位短 SHA）。
+3. **运行脚手架并补全配置**：执行 `npm run trip:new -- ...` 生成 `content/trips/<slug>/trip.config.json`，补全 ISO `startDate`/`endDate`、让对开概览扉页出彩的 `catalog.{summary(25-55字),subtitle,themes}` 与 `atlas.stops`(3–6 站)、`theme.{accent,accentSoft,surface,ink,colorScheme}`（`surface` 匹配子站首屏底色防白屏，亮/暗对比度 `>= 4.5:1`）、`atlas` 坐标、`links` 相对深链（`links[1..]` 自动生成概览右页「直达行笺章节」药丸）、可选 `disclosure`（留空则不渲染）及防遮挡 `site.bridge.{returnPillPosition,mobileOffsetBottom,mobileOffsetTop}`（单一「返回地图册」胶囊，严禁新增未标注外链图标）。
+4. **准备版本化全出血响应式 WebP**：在 `public/assets/generated/optimized/image/` 新增 4 张 `-v1.webp`（升级用 `-v2.webp` 且严禁删除或修改既有 `public/` 资产）：封面 `480w`/`768w` 与路线明信片 `640×336`/`1200×630`；`media.routePreview` 同时承载对开概览左页画板与地图明信片，**必须全出血、四象限视觉均衡，严禁左侧留白/淡出文字底图裁切**，画面内严禁烘焙文字或免责声明。
 5. **同步测试与文档**：若既有测试对旅程列表/数量有断言，同步更新 `src/data/*.test.ts` 与 `src/lib/journeyFilters.test.ts`，并更新 `README.md` 与 `docs/README.md`（保留 `docs/README.md` 中的个人行前规划条目）。
-6. **强制构建与多视口逐帧浏览器验收**：运行 `npm test && npm run build && npm run verify:dist && npm run qa:perf && npm run qa:motion && git diff --check`，并在桌面 `1440×900`、iPad 竖屏 `768×1024`、手机竖屏 `390×844` 与手机横屏 `844×390`（若含双主题则亮暗全测）实测零重排 3D 翻书展卷/扉页加速直入与自然合书归架（含中段帧截图复核）、地址栏同步、独立直访 Shadow DOM 胶囊、子站弹窗 `Escape` 优先（若有新弹窗类名同步更新 `public/__portal-bridge/trip-bridge.js`）、胶囊防遮挡、键盘焦点恢复及 `prefers-reduced-motion: reduce`。
+6. **强制构建与多视口逐帧浏览器验收**：运行 `npm test && npm run build && npm run verify:dist && npm run qa:perf && npm run qa:motion && git diff --check`（视觉/动效大改并跑 `oil-motion-effect` `motion_check.mjs --audit` 双端 `0 ✗`），并在桌面 `1440×900`、iPad 竖屏 `768×1024`、手机竖屏 `390×844` / `360×780` 与手机横屏 `844×390`（若含双主题则亮暗全测）实测两阶段零重排 3D 翻书（展卷驻留 50/50 舒展对开概览扉页、主动点击/章节药丸/`Enter` 60fps 3D 翻页直入子站与自然合书归架，含中段帧截图复核）、进入子站后滚轮/滚动条/触摸/`PageDown` 流畅滚动、地址栏同步、独立直访 Shadow DOM 胶囊、子站弹窗 `Escape` 优先（若有新弹窗类名同步更新 `public/__portal-bridge/trip-bridge.js`）、单一胶囊防遮挡、键盘焦点恢复及 `prefers-reduced-motion: reduce`。
 
 ## UI/UX 与动效交互红线
 
 所有门户迭代与新接入独立旅行站均须遵守（细则见 `docs/onboarding-new-trip.md`）：
 
-- **优先复用 Oil 设计技能工作流**：新建或升级旅行站与门户 UI/动效时，按需依次调用 **`oil-ux`**（梳理任务路径与异常兜底）、**`oil-ui-pro`**（探索方向、沉淀 `DESIGN.md`、打磨多视口排版与截图盲审）、**`oil-motion-effect`**（连续物理曲线、消除廉价默认动效、逐帧验收手感），需要高艺术感首屏视觉稿与前景遮挡方案时可配合 **`oil-art-landing`**。
-- **字号与画幅纯净**：全站可见文字严格 `>= 12px`，对比度 `>= 4.5:1`，全视口（含 `1440×900`、`768×1024`、`390×844`、`360×780`、`844×390`）`0px` 横向溢出；严禁在精装书册或主视觉插画上堆砌遮挡主体的巨型按钮或冗余标签。
-- **连续自然、60fps 与可中断**：共享元素转场与微交互须遵循连续一体化物理曲线（零重排纯 GPU 翻书：`clip-path` + 等比 `transform`，零逐帧 `left/top/width/height` 写入，零滤镜纯矢量和纸隔页，支持扉页点击 `accelerateEnter()` 直入正文，同源 `iframe` 错峰挂载，合书等待 `inert` 解除后精确归还焦点），rAF 循环内严禁同步读取布局几何（改用 `ResizeObserver` 缓存），仅操作 `transform`/`opacity`/`clip-path`/SVG `stroke-dashoffset`，支持中段取消与快速切换不锁死。
+- **优先复用 Oil 设计技能工作流**：新建或升级旅行站与门户 UI/动效时，按需依次调用 **`oil-ux`**（梳理任务路径与异常兜底）、**`oil-ui-pro`**（探索方向、沉淀 `DESIGN.md`、打磨多视口排版与截图盲审）、**`oil-motion-effect`**（连续物理曲线、消除廉价默认动效、跑 `motion_check.mjs --audit` 双端 `0 ✗` 并逐帧验收手感），需要高艺术感首屏视觉稿与前景遮挡方案时可配合 **`oil-art-landing`**。
+- **字号、画幅纯净与全出血配图**：全站可见文字严格 `>= 12px`，对比度 `>= 4.5:1`，全视口（含 `1440×900`、`768×1024`、`390×844`、`360×780`、`844×390`）`0px` 横向溢出；严禁在精装书册或主视觉插画上堆砌遮挡主体的巨型按钮或冗余标签；`media.routePreview` 全景图必须全出血、四象限视觉均衡，严禁单侧留白/淡出文字底图裁切。
+- **连续自然、60fps、可中断与子站滚动兼容**：共享元素转场与微交互须遵循连续一体化物理曲线（两阶段零重排纯 GPU 翻书：阶段一 `clip-path` + 等比 `transform` 展卷驻留 50/50 舒展对开概览扉页并静默预热同源 `iframe`，零逐帧 `left/top/width/height` 写入，零滤镜纯矢量和纸隔页；阶段二经 `enterSubSite()` / `samplePageTurnReveal` 主动触发 60fps 3D 翻页揭开子站并移交焦点与 `touch-action: auto` 保障滚轮/滚动条/触摸/键盘流畅滚动；合书与弹层关闭等待 `inert` 解除后精确归还焦点），rAF 循环内严禁同步读取布局几何（改用 `ResizeObserver` 缓存），仅操作 `transform`/`opacity`/`clip-path`/SVG `stroke-dashoffset`，`preserve-3d` 外层槽位保持 `pointer-events: none` 防止 Z 平面拦截点击，支持中段取消与快速切换不锁死。
 - **零廉价反模式**：严禁整块 `opacity: 0` 滚屏隐藏陷阱、`transition: all`、原生 bare `ease`、静态 `will-change`（仅允许活跃动画态挂载）、高成本 `backdrop-filter`（内容区与移动端顶栏禁用）、悬停触发布局回流、`background-attachment: fixed` 暗区伪影及无状态意义的永久呼吸/跳动循环。
 - **逐屏打磨惊艳交互**：Hero、导航进度、地图航线、3D 弧面书架展台/移动端无障碍底部筛选抽屉、图集灯箱/视频、美食清单与页脚均需主动设计贴合题材的细腻互动，并完整支持键盘导航、焦点恢复与 `prefers-reduced-motion: reduce` 即时降级。
 

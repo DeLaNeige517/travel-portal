@@ -86,6 +86,7 @@ function App() {
   const [isQuickIndexOpen, setIsQuickIndexOpen] = useState(false);
 
   const quickIndexTriggerRef = useRef<HTMLElement | null>(null);
+  const pendingQuickIndexFocusRef = useRef<HTMLElement | null>(null);
   const portalContentRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
 
@@ -93,13 +94,14 @@ function App() {
     state: theaterState,
     stageRef,
     bookRef,
+    spreadLeafRef,
     coverLeafRef,
     vellumLeafRef,
     innerPageRef,
     iframeRef,
     openTrip,
     closeTrip,
-    accelerateEnter,
+    enterSubSite,
     markFrameReady,
   } = useTripTransition();
 
@@ -117,11 +119,28 @@ function App() {
     }, 1800);
   }, []);
 
-  // Apply `inert` to background portal whenever Theater or Quick Atlas Modal is open.
+  // Apply `inert` to background portal whenever Theater or Quick Atlas Modal is open,
+  // and deterministically restore QuickAtlasModal trigger focus right after `inert` clears.
   useEffect(() => {
     const el = portalContentRef.current as (HTMLDivElement & { inert: boolean }) | null;
     if (!el) return;
     el.inert = isAnyOverlayOpen;
+
+    if (isAnyOverlayOpen) return;
+    const pendingTrigger = pendingQuickIndexFocusRef.current;
+    if (!pendingTrigger) return;
+    pendingQuickIndexFocusRef.current = null;
+
+    if (!pendingTrigger.isConnected || typeof pendingTrigger.focus !== 'function') return;
+    pendingTrigger.focus({ preventScroll: true });
+    if (document.activeElement === pendingTrigger) return;
+
+    const raf = window.requestAnimationFrame(() => {
+      if (!el.inert && pendingTrigger.isConnected) {
+        pendingTrigger.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
   }, [isAnyOverlayOpen]);
 
   // Keep body scroll locked while Quick Atlas Modal is open (Theater manages its own lock).
@@ -296,9 +315,14 @@ function App() {
 
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
+        if (isQuickIndexOpen) {
+          pendingQuickIndexFocusRef.current = quickIndexTriggerRef.current;
+          setIsQuickIndexOpen(false);
+          return;
+        }
         quickIndexTriggerRef.current = document.activeElement as HTMLElement | null;
         void preloadQuickAtlas();
-        setIsQuickIndexOpen((prev) => !prev);
+        setIsQuickIndexOpen(true);
         return;
       }
 
@@ -318,7 +342,7 @@ function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isTheaterOpen]);
+  }, [isQuickIndexOpen, isTheaterOpen]);
 
   const scrollToSection = useCallback((id: string) => {
     document.getElementById(id)?.scrollIntoView({
@@ -335,35 +359,38 @@ function App() {
       triggerEl: HTMLElement | null
     ) => {
       setActiveTripSlug(trip.slug);
+      const primaryHref = trip.links[0]?.href ?? trip.mountPath;
+      const mode = href !== primaryHref ? 'direct' : 'overview';
       if (LoadedTripTheater) {
-        void openTrip(trip, { href, sourceEl, triggerEl });
+        void openTrip(trip, { href, sourceEl, triggerEl, mode });
         return;
       }
       void preloadTripTheater().then(() => {
-        void openTrip(trip, { href, sourceEl, triggerEl });
+        void openTrip(trip, { href, sourceEl, triggerEl, mode });
       });
     },
     [openTrip]
   );
 
   const handleCloseQuickIndex = useCallback(() => {
+    pendingQuickIndexFocusRef.current = quickIndexTriggerRef.current;
     setIsQuickIndexOpen(false);
-    const trigger = quickIndexTriggerRef.current;
-    if (trigger && typeof trigger.focus === 'function') {
-      window.requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
-    }
   }, []);
 
   const handleQuickIndexSelect = useCallback(
     (trip: PortalTrip, href: string) => {
+      pendingQuickIndexFocusRef.current = null;
       setIsQuickIndexOpen(false);
       setActiveTripSlug(trip.slug);
       const cardEl = document.querySelector<HTMLElement>(`.folioCard[data-slug="${trip.slug}"]`);
+      const primaryHref = trip.links[0]?.href ?? trip.mountPath;
+      const mode = href !== primaryHref ? 'direct' : 'overview';
       const launch = () => {
         void openTrip(trip, {
           href,
           sourceEl: cardEl,
           triggerEl: quickIndexTriggerRef.current,
+          mode,
         });
       };
       if (LoadedTripTheater) {
@@ -566,9 +593,10 @@ function App() {
             coverLeafRef={coverLeafRef}
             iframeRef={iframeRef}
             innerPageRef={innerPageRef}
-            onAccelerateEnter={accelerateEnter}
             onClose={() => void closeTrip()}
+            onEnterSubSite={(target) => void enterSubSite(target)}
             onFrameLoad={markFrameReady}
+            spreadLeafRef={spreadLeafRef}
             stageRef={stageRef}
             state={theaterState}
             vellumLeafRef={vellumLeafRef}
@@ -580,9 +608,10 @@ function App() {
               coverLeafRef={coverLeafRef}
               iframeRef={iframeRef}
               innerPageRef={innerPageRef}
-              onAccelerateEnter={accelerateEnter}
               onClose={() => void closeTrip()}
+              onEnterSubSite={(target) => void enterSubSite(target)}
               onFrameLoad={markFrameReady}
+              spreadLeafRef={spreadLeafRef}
               stageRef={stageRef}
               state={theaterState}
               vellumLeafRef={vellumLeafRef}

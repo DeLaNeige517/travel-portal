@@ -20,6 +20,7 @@ import {
   applyRubberBand,
   resolveStageSnap,
   sampleShelfCardPose,
+  shouldStartStageDrag,
 } from '../motion/shelfPhysics';
 import { Icon } from './Icons';
 import { JourneyFolioCard } from './JourneyFolioCard';
@@ -71,24 +72,41 @@ function FilterSlidersIcon() {
 
 function SlidingFilterRail({ ariaLabel, items, activeValue, onSelect }: SlidingFilterRailProps) {
   const railRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [slider, setSlider] = useState<{ x: number; width: number; ready: boolean }>({
-    x: 0,
-    width: 0,
+  const prevValueRef = useRef<string>(activeValue);
+  const [slider, setSlider] = useState<{
+    left: number;
+    right: number;
+    ready: boolean;
+    animate: boolean;
+  }>({
+    left: 0,
+    right: 0,
     ready: false,
+    animate: false,
   });
 
   useEffect(() => {
     const rail = railRef.current;
-    if (!rail) return;
+    const track = trackRef.current;
+    if (!rail || !track) return;
 
-    const syncSlider = (scrollIntoView = false) => {
+    const didValueChange = prevValueRef.current !== activeValue;
+    prevValueRef.current = activeValue;
+
+    const syncSlider = (scrollIntoView = false, animate = false) => {
       const activeBtn = btnRefs.current[activeValue];
       if (!activeBtn) return;
+      const trackWidth = track.scrollWidth || track.clientWidth;
+      const left = activeBtn.offsetLeft;
+      const right = Math.max(0, trackWidth - (left + activeBtn.offsetWidth));
+
       setSlider({
-        x: activeBtn.offsetLeft,
-        width: activeBtn.offsetWidth,
+        left,
+        right,
         ready: true,
+        animate,
       });
 
       if (scrollIntoView && rail.scrollWidth > rail.clientWidth + 4) {
@@ -100,14 +118,15 @@ function SlidingFilterRail({ ariaLabel, items, activeValue, onSelect }: SlidingF
       }
     };
 
-    syncSlider(true);
+    syncSlider(didValueChange, didValueChange);
 
-    const onResize = () => syncSlider(false);
+    const onResize = () => syncSlider(false, false);
     window.addEventListener('resize', onResize);
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => syncSlider(false));
+      ro = new ResizeObserver(() => syncSlider(false, false));
       ro.observe(rail);
+      ro.observe(track);
     }
 
     return () => {
@@ -118,34 +137,35 @@ function SlidingFilterRail({ ariaLabel, items, activeValue, onSelect }: SlidingF
 
   return (
     <div aria-label={ariaLabel} className="filterRailWrap" ref={railRef} role="group">
-      {slider.ready && (
-        <span
-          aria-hidden="true"
-          className="filterPillSlider"
-          style={{
-            width: `${slider.width}px`,
-            transform: `translate3d(${slider.x}px, 0, 0)`,
-          }}
-        />
-      )}
-      {items.map((item) => {
-        const isActive = item.value === activeValue;
-        return (
-          <button
-            aria-pressed={isActive}
-            className={`filterChip${isActive ? ' isActive' : ''}`}
-            key={item.value}
-            onClick={() => onSelect(item.value)}
-            ref={(el) => {
-              btnRefs.current[item.value] = el;
+      <div className="filterRailTrack" ref={trackRef}>
+        {slider.ready && (
+          <span
+            aria-hidden="true"
+            className={`filterPillSlider${slider.animate ? '' : ' isInstant'}`}
+            style={{
+              clipPath: `inset(0px ${slider.right.toFixed(1)}px 0px ${slider.left.toFixed(1)}px round 999px)`,
             }}
-            type="button"
-          >
-            {item.label}
-            {item.count !== undefined && item.count > 1 ? ` (${item.count})` : ''}
-          </button>
-        );
-      })}
+          />
+        )}
+        {items.map((item) => {
+          const isActive = item.value === activeValue;
+          return (
+            <button
+              aria-pressed={isActive}
+              className={`filterChip${isActive ? ' isActive' : ''}`}
+              key={item.value}
+              onClick={() => onSelect(item.value)}
+              ref={(el) => {
+                btnRefs.current[item.value] = el;
+              }}
+              type="button"
+            >
+              {item.label}
+              {item.count !== undefined && item.count > 1 ? ` (${item.count})` : ''}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -376,7 +396,7 @@ export function JourneyShelf({
           if (!hiddenSlugsRef.current.has(trip.slug)) {
             slotEl.style.visibility = 'hidden';
             slotEl.style.opacity = '0';
-            slotEl.style.pointerEvents = 'none';
+            slotEl.dataset.interactive = 'false';
             hiddenSlugsRef.current.add(trip.slug);
             interactiveSlugsRef.current.set(trip.slug, false);
           }
@@ -406,9 +426,11 @@ export function JourneyShelf({
         slotEl.style.setProperty('--d', reduced ? '0' : delta.toFixed(4));
         slotEl.style.setProperty('--abs-d', absD.toFixed(4));
 
+        // Gate interactivity via data-interactive so `.folioCardSlot` stays pointer-events: none
+        // permanently and never intercepts 3D-tilted child hits at z < 0.
         const canInteract = pose.opacity > 0.14;
         if (interactiveSlugsRef.current.get(trip.slug) !== canInteract) {
-          slotEl.style.pointerEvents = canInteract ? 'auto' : 'none';
+          slotEl.dataset.interactive = canInteract ? 'true' : 'false';
           interactiveSlugsRef.current.set(trip.slug, canInteract);
         }
       });
@@ -437,6 +459,7 @@ export function JourneyShelf({
       slotEl.style.removeProperty('z-index');
       slotEl.style.removeProperty('visibility');
       slotEl.style.removeProperty('pointer-events');
+      delete slotEl.dataset.interactive;
       slotEl.style.removeProperty('--d');
       slotEl.style.removeProperty('--abs-d');
     });
@@ -561,7 +584,7 @@ export function JourneyShelf({
         window.clearTimeout(drawerCloseTimerRef.current);
         drawerCloseTimerRef.current = null;
       }
-      document.documentElement.classList.remove('is-filter-drawer-locked');
+      document.documentElement.classList.remove('is-filter-scroll-locked');
     };
   }, [cancelPendingWheel]);
 
@@ -685,12 +708,11 @@ export function JourneyShelf({
     const dy = event.clientY - drag.startY;
 
     if (drag.axis === 'undecided') {
-      if (Math.hypot(dx, dy) < 8) return;
-      if (Math.abs(dy) > Math.abs(dx) * 1.15) {
-        drag.axis = 'vertical';
-        return;
-      }
-      drag.axis = 'horizontal';
+      const nextAxis = shouldStartStageDrag(dx, dy, event.pointerType);
+      if (nextAxis === 'undecided') return;
+      drag.axis = nextAxis;
+      if (nextAxis === 'vertical') return;
+
       drag.moved = true;
       setIsDragging(true);
       markStageInteracted();
@@ -739,7 +761,7 @@ export function JourneyShelf({
     setIsDragging(false);
 
     if (drag.moved) {
-      suppressClickUntilRef.current = performance.now() + 260;
+      suppressClickUntilRef.current = performance.now() + 200;
     }
 
     const snapped = resolveStageSnap(
@@ -784,6 +806,14 @@ export function JourneyShelf({
     setDrawerPhase('open');
   }, []);
 
+  const finalizeDrawerClose = useCallback(() => {
+    if (drawerCloseTimerRef.current !== null) {
+      window.clearTimeout(drawerCloseTimerRef.current);
+      drawerCloseTimerRef.current = null;
+    }
+    setDrawerPhase((prev) => (prev === 'closing' ? 'closed' : prev));
+  }, []);
+
   const closeFilterDrawer = useCallback(() => {
     if (drawerPhase !== 'open') return;
     window.requestAnimationFrame(() => {
@@ -796,19 +826,23 @@ export function JourneyShelf({
     }
 
     setDrawerPhase('closing');
+    if (drawerCloseTimerRef.current !== null) {
+      window.clearTimeout(drawerCloseTimerRef.current);
+    }
+    // Safety fallback if animationend doesn't fire (normal completion driven by onAnimationEnd)
     drawerCloseTimerRef.current = window.setTimeout(() => {
       drawerCloseTimerRef.current = null;
-      setDrawerPhase('closed');
-    }, 160);
+      setDrawerPhase((prev) => (prev === 'closing' ? 'closed' : prev));
+    }, 900);
   }, [drawerPhase]);
 
   useEffect(() => {
     if (drawerPhase !== 'open') {
-      document.documentElement.classList.remove('is-filter-drawer-locked');
+      document.documentElement.classList.remove('is-filter-scroll-locked');
       return;
     }
 
-    document.documentElement.classList.add('is-filter-drawer-locked');
+    document.documentElement.classList.add('is-filter-scroll-locked');
     const focusFrame = window.requestAnimationFrame(() => {
       drawerCloseBtnRef.current?.focus();
     });
@@ -849,7 +883,7 @@ export function JourneyShelf({
     return () => {
       window.cancelAnimationFrame(focusFrame);
       document.removeEventListener('keydown', onKeyDown);
-      document.documentElement.classList.remove('is-filter-drawer-locked');
+      document.documentElement.classList.remove('is-filter-scroll-locked');
     };
   }, [closeFilterDrawer, drawerPhase]);
 
@@ -904,7 +938,7 @@ export function JourneyShelf({
             <span className="sectionKicker">FEATURED FOLIOS</span>
             <h2>精选旅程卷册</h2>
           </div>
-          <p>每一卷都是一座独立排版的旅行站点——支持同地多主题重访，轻点书封即可展卷。</p>
+          <p>每一卷都是一座独立排版的旅行站点——支持同地多主题重访，轻点书封即可翻开扉页总览。</p>
           <span className="tabular shelfCountSummary">
             共收录 <strong>{totalTripCount}</strong> 卷
           </span>
@@ -980,7 +1014,13 @@ export function JourneyShelf({
 
               <div className="toolbarUtilities">
                 {visibleTrips.length > 1 && (
-                  <div aria-label="切换书架展示模式" className="shelfModeToggle" role="group">
+                  <div
+                    aria-label="切换书架展示模式"
+                    className="shelfModeToggle"
+                    data-mode={desktopMode}
+                    role="group"
+                  >
+                    <span aria-hidden="true" className="shelfModeSlider" />
                     <button
                       aria-pressed={desktopMode === 'stage'}
                       className={`shelfModeBtn${desktopMode === 'stage' ? ' isActive' : ''}`}
@@ -1109,6 +1149,7 @@ export function JourneyShelf({
               <div
                 aria-label="精选旅程 3D 书册展台（支持拖拽滑动、触控板横滑、点击侧卷或方向键切换）"
                 className={`folioStageViewport${isDragging ? ' isDragging' : ''}`}
+                onLostPointerCapture={finishStageDrag}
                 onPointerCancel={finishStageDrag}
                 onPointerDown={handleStagePointerDown}
                 onPointerMove={handleStagePointerMove}
@@ -1116,6 +1157,9 @@ export function JourneyShelf({
                 ref={stageViewportRef}
                 role="region"
               >
+                {/* Hairline archival reading-desk horizon grounding the floating folios */}
+                <span aria-hidden="true" className="folioStageHorizon" />
+
                 {/* Grounded theme-tinted elliptical contact shadow beneath center hardcover */}
                 <span aria-hidden="true" className="folioStageFloorShadow" />
 
@@ -1201,8 +1245,8 @@ export function JourneyShelf({
                     className={`folioStageHint${hasInteractedStage ? ' isDismissed' : ''}`}
                   >
                     {isCompact
-                      ? '左右滑动切换卷册 · 轻点主卷展卷'
-                      : '拖拽、触控板横滑、点击侧卷或按 ← → 切换 · 轻点主卷展卷'}
+                      ? '左右滑动切换卷册 · 轻点主卷翻开扉页'
+                      : '拖拽、触控板横滑、点击侧卷或按 ← → 切换 · 轻点主卷翻开扉页'}
                   </span>
                 </div>
               )}
@@ -1269,7 +1313,15 @@ export function JourneyShelf({
           }}
           role="dialog"
         >
-          <div className="filterDrawerSheet" ref={drawerSheetRef}>
+          <div
+            className="filterDrawerSheet"
+            onAnimationEnd={(event) => {
+              if (event.target === event.currentTarget && drawerPhase === 'closing') {
+                finalizeDrawerClose();
+              }
+            }}
+            ref={drawerSheetRef}
+          >
             <span aria-hidden="true" className="filterDrawerHandle" />
 
             <div className="filterDrawerHeader">

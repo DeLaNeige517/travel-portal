@@ -70,11 +70,11 @@
       "alt": "2026 国庆云南山水行笺封面"
     },
     "routePreview": {
-      "src": "/assets/generated/optimized/image/journey-yunnan-landscape-large-v1.webp",
-      "srcSet": "/assets/generated/optimized/image/journey-yunnan-landscape-small-v1.webp 640w, /assets/generated/optimized/image/journey-yunnan-landscape-large-v1.webp 1200w",
+      "src": "/assets/generated/optimized/image/journey-yunnan-landscape-large-v2.webp",
+      "srcSet": "/assets/generated/optimized/image/journey-yunnan-landscape-small-v2.webp 640w, /assets/generated/optimized/image/journey-yunnan-landscape-large-v2.webp 1200w",
       "width": 1200,
       "height": 630,
-      "alt": "云南高原湖泊、松林与远处雪山氛围画面"
+      "alt": "晨雾漫过云南高原湖面、远山黛影与垂柳摇曳的生成式氛围画面"
     }
   },
   "atlas": {

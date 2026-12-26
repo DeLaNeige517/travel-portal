@@ -4,29 +4,33 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type CSSProperties,
   type RefObject,
   type SyntheticEvent,
 } from 'react';
 import { trips, type PortalTrip } from '../data/registry';
+import { prefetchTripDocument } from '../lib/tripNavigation';
 import { getVisibleDisclosure } from '../motion/motionKit';
 import type {
+  EnterSubSiteTarget,
   InitialBookLayout,
   TripTheaterState,
   TripTransitionPhase,
 } from '../motion/useTripTransition';
-import { Icon } from './Icons';
+import { Icon, type IconName } from './Icons';
 
 type TripTheaterOverlayProps = {
   state: TripTheaterState;
   stageRef: RefObject<HTMLDivElement | null>;
   bookRef: RefObject<HTMLDivElement | null>;
+  spreadLeafRef: RefObject<HTMLDivElement | null>;
   coverLeafRef: RefObject<HTMLDivElement | null>;
   vellumLeafRef: RefObject<HTMLDivElement | null>;
   innerPageRef: RefObject<HTMLDivElement | null>;
   iframeRef: RefObject<HTMLIFrameElement | null>;
   onFrameLoad: () => void;
-  onAccelerateEnter: () => void;
+  onEnterSubSite: (target?: EnterSubSiteTarget) => void;
   onClose: () => void;
 };
 
@@ -34,16 +38,18 @@ type TheaterBookStageProps = {
   trip: PortalTrip;
   phase: TripTransitionPhase;
   stageHidden: boolean;
+  waitingForFrame: boolean;
   isSlowLoading: boolean;
-  frameReady: boolean;
+  pendingChapterLabel: string | null;
   initialHref: string;
   initialBookLayout: InitialBookLayout | null;
   stageRef: RefObject<HTMLDivElement | null>;
   bookRef: RefObject<HTMLDivElement | null>;
+  spreadLeafRef: RefObject<HTMLDivElement | null>;
   coverLeafRef: RefObject<HTMLDivElement | null>;
   vellumLeafRef: RefObject<HTMLDivElement | null>;
   innerPageRef: RefObject<HTMLDivElement | null>;
-  onAccelerateEnter: () => void;
+  onEnterSubSite: (target?: EnterSubSiteTarget) => void;
 };
 
 type RoutePoint = {
@@ -66,8 +72,8 @@ function formatGeoCoord(lat?: number, lng?: number): string | null {
 }
 
 /**
- * Generates an undulating cartographic route SVG path passing smoothly through
- * each station coordinate for the left-page frontispiece plate.
+ * Generates an undulating engraved cartographic route SVG curve passing smoothly
+ * through each station coordinate for the left-page frontispiece plate.
  */
 function buildRouteArc(stops: string[]): { points: RoutePoint[]; pathD: string } {
   const count = Math.max(2, Math.min(stops.length || 2, 6));
@@ -102,34 +108,54 @@ function buildRouteArc(stops: string[]): { points: RoutePoint[]; pathD: string }
 }
 
 /**
- * Memoized 3D book stage subtree so staggered `iframeSrc` and `currentHref`
- * updates never reconcile or touch the 3D hardcover / frontispiece DOM nodes.
+ * Memoized 3D book & resting Editorial Overview Spread subtree so background
+ * `iframeSrc` and `frameReady` pre-warm updates never disturb the active book DOM.
  */
 const TheaterBookStage = memo(function TheaterBookStage({
   trip,
   phase,
   stageHidden,
+  waitingForFrame,
   isSlowLoading,
-  frameReady,
+  pendingChapterLabel,
   initialHref,
   initialBookLayout,
   stageRef,
   bookRef,
+  spreadLeafRef,
   coverLeafRef,
   vellumLeafRef,
   innerPageRef,
-  onAccelerateEnter,
+  onEnterSubSite,
 }: TheaterBookStageProps) {
+  const [hoveredStopIdx, setHoveredStopIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    setHoveredStopIdx(null);
+  }, [trip.slug]);
+
   const stops = useMemo(() => trip.atlas.stops.slice(0, 6), [trip]);
   const routeArc = useMemo(() => buildRouteArc(stops), [stops]);
+  const chapterLinks = useMemo(() => trip.links.slice(1), [trip]);
+  const themeTags = useMemo(() => trip.catalog.themes.slice(0, 4), [trip]);
+  const primaryHref = trip.links[0]?.href ?? initialHref;
+  const firstStop = stops[0] ?? '';
+  const lastStop = stops.length > 1 ? stops[stops.length - 1] : '';
+  const midStopsSummary = stops.length > 2 ? stops.slice(1, -1).join(' · ') : '';
 
   const titleLines = trip.catalog.coverDisplayLines;
   const visibleDisclosure = getVisibleDisclosure(trip.disclosure.badgeText);
   const geoStamp = formatGeoCoord(trip.atlas.coordinates.lat, trip.atlas.coordinates.lng);
   const archiveOrder = ARCHIVE_ORDER_BY_SLUG.get(trip.slug) ?? 1;
   const archiveNoLabel = `NO.${String(archiveOrder).padStart(2, '0')}`;
+  const tripYear = trip.catalog.startDate.slice(0, 4);
   const revisitVolumeLabel =
     trip.destinationVisitCount > 1 ? `同地第 ${trip.visitIndex} 卷` : null;
+
+  const activeStopInfo =
+    hoveredStopIdx !== null && stops[hoveredStopIdx]
+      ? `${String(hoveredStopIdx + 1).padStart(2, '0')} / ${String(stops.length).padStart(2, '0')} · ${stops[hoveredStopIdx]}`
+      : null;
 
   const initialInnerStyle: CSSProperties | undefined = initialBookLayout
     ? { clipPath: initialBookLayout.initialClipPath }
@@ -152,6 +178,12 @@ const TheaterBookStage = memo(function TheaterBookStage({
       }
     : undefined;
 
+  const primaryCtaLabel = waitingForFrame
+    ? pendingChapterLabel
+      ? `正在翻至「${pendingChapterLabel}」…`
+      : '正在展卷进入…'
+    : '翻开完整行笺';
+
   return (
     <div
       aria-hidden={stageHidden ? 'true' : undefined}
@@ -163,197 +195,293 @@ const TheaterBookStage = memo(function TheaterBookStage({
         {/* Quarter-res pure GPU Elevation Shadow scaled 4x on GPU (zero box-shadow repaint) */}
         <span aria-hidden="true" className="bookDropShadow" />
 
-        {/* Illuminated Frontispiece — fixed full-viewport layout revealed via GPU clip-path */}
-        <div
-          className="bookInnerPage"
-          onClick={phase === 'opening' ? onAccelerateEnter : undefined}
-          ref={innerPageRef}
-          style={initialInnerStyle}
-        >
-          <span aria-hidden="true" className="bookInnerAmbientWash" />
-          <span aria-hidden="true" className="bookInnerFrame">
-            <i className="bookCorner bookCornerTL" />
-            <i className="bookCorner bookCornerTR" />
-            <i className="bookCorner bookCornerBL" />
-            <i className="bookCorner bookCornerBR" />
-          </span>
-          <span aria-hidden="true" className="bookSpreadGutter" />
-          <span aria-hidden="true" className="bookInnerSpineShadow" />
-          <span aria-hidden="true" className="bookPageCastShadow" />
+        {/* Stage 2 Under-Page Cast Shadow gliding cleanly over the pre-painted live sub-site */}
+        <span aria-hidden="true" className="bookTurnUnderShadow" />
 
-          <div className="bookInnerBody">
-            {/* Left Spread Page: Panoramic Illustration Plate + Self-Drawing Cartographic Route Arc */}
-            <div className="bookSpreadLeft">
-              <div className="bookInnerPlate">
-                <img
-                  alt=""
-                  className="bookInnerPlateImg"
-                  decoding="async"
-                  src={trip.media.routePreview.src}
-                  srcSet={trip.media.routePreview.srcSet}
-                />
-                <span aria-hidden="true" className="bookInnerPlateVignette" />
-                <span className="bookInnerPlateMeta">
-                  <span className="bookInnerPlateIndex">
-                    <span>{archiveNoLabel}</span>
+        {/* Stage 2 Turning Folio Wrapper — flat in Stage 1/Preview/Close, rotates Y around left spine in Stage 2 */}
+        <div className="bookSpreadLeaf" ref={spreadLeafRef}>
+          {/* Illuminated Two-Page Editorial Overview Spread */}
+          <div className="bookInnerPage" ref={innerPageRef} style={initialInnerStyle}>
+            <span aria-hidden="true" className="bookInnerAmbientWash" />
+            <span aria-hidden="true" className="bookInnerFrame">
+              <i className="bookCorner bookCornerTL" />
+              <i className="bookCorner bookCornerTR" />
+              <i className="bookCorner bookCornerBL" />
+              <i className="bookCorner bookCornerBR" />
+            </span>
+
+            {/* Archival Running Folio Header inside top framing margin */}
+            <header aria-hidden="true" className="bookFolioHeader">
+              <span className="bookFolioHeaderLeft">行笺地图册 · FOLIO OVERVIEW</span>
+              <span className="bookFolioHeaderRight">
+                {archiveNoLabel} · {trip.destination.region} · {tripYear}
+              </span>
+            </header>
+
+            <span aria-hidden="true" className="bookSpreadGutter" />
+            <span aria-hidden="true" className="bookInnerSpineShadow" />
+            <span aria-hidden="true" className="bookPageCastShadow" />
+
+            <div className="bookInnerScroll">
+              <div className="bookInnerBody">
+              {/* LEFT PAGE (Verso): Archival Mast Bar, Framed Editorial Plate & Self-Drawing Route Chart */}
+              <div className="bookSpreadLeft">
+                <div className="bookPlateMast">
+                  <div className="bookPlateMastLeft">
+                    <span className="bookArchiveNo">{archiveNoLabel}</span>
                     {revisitVolumeLabel && (
-                      <span className="bookInnerRevisitPill">{revisitVolumeLabel}</span>
+                      <span className="bookRevisitPill">{revisitVolumeLabel}</span>
                     )}
-                  </span>
-                  <span className="bookInnerPlateDates">
+                    <span className="bookThemeTag">{trip.catalog.theme}</span>
+                  </div>
+                  <div className="bookPlateDates">
                     <span>{trip.catalog.displayDate}</span>
-                    <span aria-hidden="true">·</span>
+                    <span aria-hidden="true" className="bookPlateDateSep">
+                      ·
+                    </span>
                     <span>{trip.catalog.durationLabel}</span>
-                  </span>
-                </span>
-              </div>
+                  </div>
+                </div>
 
-              {/* Engraved Self-Drawing Route Arc & Cartographic Coordinates */}
-              <div aria-hidden="true" className="bookRouteChart">
-                <svg
-                  className="bookRouteSvg"
-                  fill="none"
-                  preserveAspectRatio="xMidYMid meet"
-                  viewBox="0 0 360 56"
-                >
-                  <line
-                    className="bookRouteBaseline"
-                    x1="12"
-                    x2="348"
-                    y1="44"
-                    y2="44"
-                  />
-                  <path className="bookRouteTrack" d={routeArc.pathD} />
-                  <path
-                    className="bookRouteArcPath"
-                    d={routeArc.pathD}
-                    pathLength={100}
-                  />
-                  {routeArc.points.map((pt, idx) => {
-                    const isEndpoint = idx === 0 || idx === routeArc.points.length - 1;
-                    return (
-                      <g
-                        className="bookRouteNode"
-                        key={`${pt.x}-${pt.y}-${idx}`}
-                        style={{ '--node-idx': idx } as CSSProperties}
-                      >
-                        {isEndpoint && (
+                <figure className="bookInnerPlate">
+                  <div className="bookInnerPlateMat">
+                    <img
+                      alt={trip.media.routePreview.alt}
+                      className="bookInnerPlateImg"
+                      decoding="async"
+                      height={trip.media.routePreview.height}
+                      src={trip.media.routePreview.src}
+                      srcSet={trip.media.routePreview.srcSet}
+                      width={trip.media.routePreview.width}
+                    />
+                    <span aria-hidden="true" className="bookInnerPlateVignette" />
+                  </div>
+                </figure>
+
+                {/* Engraved Self-Drawing Cartographic Route Arc & Live Station Telemetry */}
+                <div className="bookRouteChart">
+                  <svg
+                    aria-hidden="true"
+                    className="bookRouteSvg"
+                    fill="none"
+                    preserveAspectRatio="xMidYMid meet"
+                    viewBox="0 0 360 56"
+                  >
+                    <line
+                      className="bookRouteBaseline"
+                      x1="12"
+                      x2="348"
+                      y1="44"
+                      y2="44"
+                    />
+                    <path className="bookRouteTrack" d={routeArc.pathD} />
+                    <path
+                      className="bookRouteArcPath"
+                      d={routeArc.pathD}
+                      pathLength={100}
+                    />
+                    {routeArc.points.map((pt, idx) => {
+                      const isEndpoint = idx === 0 || idx === routeArc.points.length - 1;
+                      const isHighlighted = hoveredStopIdx === idx;
+                      return (
+                        <g
+                          className={`bookRouteNode${isHighlighted ? ' isHighlighted' : ''}`}
+                          key={`${pt.x}-${pt.y}-${idx}`}
+                          onMouseEnter={() => setHoveredStopIdx(idx)}
+                          onMouseLeave={() => setHoveredStopIdx(null)}
+                          style={{ '--node-idx': idx } as CSSProperties}
+                        >
+                          <circle className="bookRouteNodeHit" cx={pt.x} cy={pt.y} r="12" />
+                          {(isEndpoint || isHighlighted) && (
+                            <circle
+                              className={`bookRouteNodeHalo${isHighlighted ? ' isHighlighted' : ''}`}
+                              cx={pt.x}
+                              cy={pt.y}
+                              r={isHighlighted ? '8.5' : '6.5'}
+                            />
+                          )}
                           <circle
-                            className="bookRouteNodeHalo"
+                            className={
+                              isEndpoint || isHighlighted
+                                ? 'bookRouteNodeDot isEndpoint'
+                                : 'bookRouteNodeDot'
+                            }
                             cx={pt.x}
                             cy={pt.y}
-                            r="6.5"
+                            r={isHighlighted ? '4.2' : isEndpoint ? '3.4' : '2.7'}
                           />
-                        )}
-                        <circle
-                          className={
-                            isEndpoint ? 'bookRouteNodeDot isEndpoint' : 'bookRouteNodeDot'
-                          }
-                          cx={pt.x}
-                          cy={pt.y}
-                          r={isEndpoint ? '3.4' : '2.7'}
-                        />
-                      </g>
-                    );
-                  })}
-                </svg>
-                <div className="bookRouteMetaBar">
-                  <span className="bookRouteGeo">
-                    {geoStamp ?? `${trip.destination.region} · ${trip.destination.name}`}
-                  </span>
-                  <span className="bookRouteTelemetry">
-                    {trip.catalog.durationLabel}
-                    {stops.length > 0 ? ` · ${stops.length} 站` : ''}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Spread Page: Vermilion Seal Stamp, Grand Title, Staggered Stops & Enter CTA */}
-            <div className="bookSpreadRight">
-              <div className="bookInnerEditorial">
-                <div className="bookInnerMetaRow">
-                  <span aria-hidden="true" className="bookInnerSeal">
-                    行
-                  </span>
-                  <span className="bookInnerKicker">
-                    <span>
-                      {trip.destination.name}
-                      {trip.catalog.editionLabel ? ` · ${trip.catalog.editionLabel}` : ''}
-                    </span>
-                  </span>
-                </div>
-
-                <h2>{trip.catalog.localTitle}</h2>
-                <p className="bookInnerSubtitle">{trip.catalog.subtitle}</p>
-
-                <div aria-hidden="true" className="bookInnerRuleRow">
-                  <span className="bookInnerInkRule" />
-                  <span className="bookInnerDiamond" />
-                  <span className="bookInnerInkRule" />
-                </div>
-
-                {stops.length > 0 ? (
-                  <div aria-label="路线停靠点" className="bookInnerStops">
-                    {stops.map((stop, idx) => (
-                      <Fragment key={`${stop}-${idx}`}>
-                        <span
-                          className="bookInnerStopChip"
-                          style={{ '--stop-idx': idx } as CSSProperties}
-                        >
-                          {stop}
-                        </span>
-                        {idx < stops.length - 1 && (
-                          <span
-                            aria-hidden="true"
-                            className="bookInnerStopArrow"
-                            style={{ '--stop-idx': idx } as CSSProperties}
-                          >
-                            →
+                        </g>
+                      );
+                    })}
+                  </svg>
+                    {stops.length >= 2 && (
+                      <div className="bookRouteLegend">
+                        <span className="bookRouteEndpoint">起 · {firstStop}</span>
+                        {midStopsSummary && (
+                          <span className="bookRouteWaypoints">
+                            {hoveredStopIdx !== null && stops[hoveredStopIdx]
+                              ? `聚焦 · ${stops[hoveredStopIdx]}`
+                              : midStopsSummary}
                           </span>
                         )}
-                      </Fragment>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="bookInnerRoute">{trip.catalog.compactRoute}</p>
-                )}
-
-                {visibleDisclosure && (
-                  <span className="bookInnerNote">{visibleDisclosure}</span>
-                )}
-
-                {phase === 'opening' && (
-                  <div className="bookInnerEnterRow">
-                    <button
-                      className="bookInnerEnterBtn"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onAccelerateEnter();
-                      }}
-                      type="button"
-                    >
-                      <Icon name="book" />
-                      <span>
-                        {isSlowLoading && !frameReady
-                          ? '正在载入完整行笺…'
-                          : '立即翻入正文'}
-                      </span>
-                      <Icon name="arrow" />
-                    </button>
-                    {isSlowLoading && !frameReady && (
-                      <a
-                        className="bookInnerDirectLink"
-                        href={initialHref}
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        独立打开原站 ↗
-                      </a>
+                        <span className="bookRouteEndpoint">终 · {lastStop}</span>
+                      </div>
                     )}
+                    <div className="bookRouteMetaBar">
+                      <span className="bookRouteGeo">
+                        {activeStopInfo ??
+                          geoStamp ??
+                          `${trip.destination.region} · ${trip.destination.name}`}
+                      </span>
+                      <span className="bookRouteTelemetry">
+                        {trip.catalog.durationLabel}
+                        {stops.length > 0 ? ` · ${stops.length} 处停靠` : ''}
+                      </span>
+                    </div>
+                </div>
+              </div>
+
+              {/* RIGHT PAGE (Recto): Seal, Title, Summary, Stops, Chapter Jump Pills & Tactile CTA */}
+              <div className="bookSpreadRight">
+                <div className="bookInnerEditorial">
+                  <div className="bookInnerMetaRow">
+                    <span aria-hidden="true" className="bookInnerSeal">
+                      行
+                    </span>
+                    <span className="bookInnerKicker">
+                      <span>
+                        {trip.destination.name}
+                        {trip.catalog.editionLabel ? ` · ${trip.catalog.editionLabel}` : ''}
+                      </span>
+                    </span>
                   </div>
-                )}
+
+                  <h2 className="bookInnerTitle">{trip.catalog.localTitle}</h2>
+                  <p className="bookInnerSubtitle">{trip.catalog.subtitle}</p>
+
+                  {themeTags.length > 1 && (
+                    <div aria-label="旅程主题关键词" className="bookInnerThemes">
+                      {themeTags.map((tag, idx) => (
+                        <Fragment key={`${trip.slug}-theme-${tag}`}>
+                          <span className="bookInnerThemeItem">{tag}</span>
+                          {idx < themeTags.length - 1 && (
+                            <span aria-hidden="true" className="bookInnerThemeDot">
+                              /
+                            </span>
+                          )}
+                        </Fragment>
+                      ))}
+                    </div>
+                  )}
+
+                  <div aria-hidden="true" className="bookInnerRuleRow">
+                    <span className="bookInnerInkRule" />
+                    <span className="bookInnerDiamond" />
+                    <span className="bookInnerInkRule" />
+                  </div>
+
+                  {/* Rich Editorial Trip Summary */}
+                  <p className="bookInnerSummary">{trip.catalog.summary}</p>
+
+                  {/* Curated Route Stops Itinerary (synced with left SVG cartographic nodes) */}
+                  {stops.length > 0 ? (
+                    <div aria-label="路线停靠点" className="bookInnerStops">
+                      {stops.map((stop, idx) => {
+                        const isHighlighted = hoveredStopIdx === idx;
+                        return (
+                          <span
+                            className={`bookInnerStopChip${isHighlighted ? ' isHighlighted' : ''}`}
+                            key={`${stop}-${idx}`}
+                            onMouseEnter={() => setHoveredStopIdx(idx)}
+                            onMouseLeave={() => setHoveredStopIdx(null)}
+                            style={{ '--stop-idx': idx } as CSSProperties}
+                          >
+                            <span aria-hidden="true" className="bookStopOrdinal">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <span>{stop}</span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="bookInnerRoute">{trip.catalog.compactRoute}</p>
+                  )}
+
+                  {/* Interactive Chapter / Section Deep-Link Jump Pills */}
+                  {chapterLinks.length > 0 && (
+                    <div className="bookChapterSection">
+                      <span className="bookChapterHeading">直达行笺章节</span>
+                      <div
+                        aria-label="行笺章节快捷入口"
+                        className="bookChapterPills"
+                        role="group"
+                      >
+                        {chapterLinks.map((link) => {
+                          const isPendingThis =
+                            waitingForFrame && pendingChapterLabel === link.label;
+                          return (
+                            <button
+                              className={`bookChapterPill${isPendingThis ? ' isLoading' : ''}`}
+                              key={`${trip.slug}-ch-${link.label}`}
+                              onClick={() =>
+                                onEnterSubSite({ href: link.href, label: link.label })
+                              }
+                              onFocus={() => prefetchTripDocument(link.href)}
+                              onMouseEnter={() => prefetchTripDocument(link.href)}
+                              type="button"
+                            >
+                              <Icon name={link.icon as IconName} />
+                              <span>{link.label}</span>
+                              <Icon className="bookChapterArrow" name="arrow" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {visibleDisclosure && (
+                    <span className="bookInnerNote">{visibleDisclosure}</span>
+                  )}
+
+                  {/* Unmistakable Tactile Primary CTA & Subtle Keyboard Cue */}
+                  <div className="bookInnerActionArea">
+                    <div className="bookInnerEnterRow">
+                      <button
+                        className="bookInnerEnterBtn"
+                        onClick={() => onEnterSubSite({ href: primaryHref })}
+                        type="button"
+                      >
+                        <Icon name="book" />
+                        <span>{primaryCtaLabel}</span>
+                        <Icon className="bookEnterArrow" name="arrow" />
+                      </button>
+                      {isSlowLoading && (
+                        <a className="bookInnerDirectLink" href={initialHref}>
+                          直接打开原站 ↗
+                        </a>
+                      )}
+                    </div>
+                    <p aria-hidden="true" className="bookKeyCue">
+                      <span>
+                        <kbd>Enter</kbd> 翻入正文
+                      </span>
+                      <span className="bookKeyCueSep">·</span>
+                      <span>
+                        <kbd>Esc</kbd> 合卷返回
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </div>
               </div>
             </div>
+
+            {/* Stage 2 Pure-GPU Paper Sheen, Fold Shading & Fore-Edge Highlight */}
+            <span aria-hidden="true" className="bookTurnSheen" />
+            <span aria-hidden="true" className="bookTurnFoldShade" />
+            <span aria-hidden="true" className="bookTurnEdgeRim" />
           </div>
         </div>
 
@@ -453,28 +581,45 @@ export function TripTheaterOverlay({
   state,
   stageRef,
   bookRef,
+  spreadLeafRef,
   coverLeafRef,
   vellumLeafRef,
   innerPageRef,
   iframeRef,
   onFrameLoad,
-  onAccelerateEnter,
+  onEnterSubSite,
   onClose,
 }: TripTheaterOverlayProps) {
-  const returnBtnRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-  // Move focus into theater cleanly after the initial click-mount paint frame so `.focus()`
-  // never forces a synchronous layout during frame 0 of the 3D flip.
+  // Move focus cleanly ONLY AFTER Stage 1 or Stage 2 settles (NEVER mid-flip!):
+  // - In `preview`: focus dialog container so Enter turns page, Tab walks controls, Esc closes.
+  // - In `open`: hand focus directly into the live same-origin iframe so keyboard scrolling
+  //   (PageDown / ArrowDown / Space) & sub-site Escape priority work immediately!
   useEffect(() => {
-    if (state.phase !== 'opening' && state.phase !== 'open') return;
-    const timer = window.setTimeout(
-      () => {
-        returnBtnRef.current?.focus({ preventScroll: true });
-      },
-      state.phase === 'opening' ? 140 : 0
-    );
-    return () => window.clearTimeout(timer);
-  }, [state.phase]);
+    if (state.phase === 'preview') {
+      const raf = window.requestAnimationFrame(() => {
+        dialogRef.current?.focus({ preventScroll: true });
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+
+    if (state.phase === 'open') {
+      const raf = window.requestAnimationFrame(() => {
+        const iframe = iframeRef.current;
+        if (!iframe) return;
+        iframe.focus({ preventScroll: true });
+        try {
+          iframe.contentWindow?.focus();
+        } catch {
+          // Ignore focus restriction if contentWindow is unavailable
+        }
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+
+    return undefined;
+  }, [iframeRef, state.phase]);
 
   const trip = state.trip;
 
@@ -484,6 +629,7 @@ export function TripTheaterOverlay({
 
   const rootStyle = {
     '--trip-accent': trip.theme.accent,
+    '--trip-accent-soft': trip.theme.accentSoft,
     '--trip-surface': trip.theme.surface,
     '--trip-ink': trip.theme.ink,
     ...(trip.bridge.mobileOffsetBottom !== undefined
@@ -505,12 +651,15 @@ export function TripTheaterOverlay({
       aria-label={`${trip.catalog.localTitle} 旅程阅读舞台`}
       aria-modal="true"
       className="tripTheaterRoot"
+      data-frame-ready={state.frameReady ? 'true' : 'false'}
       data-frame-visible={state.frameVisible ? 'true' : 'false'}
       data-phase={state.phase}
       data-scheme={trip.theme.colorScheme}
       data-veil-visible={state.veilVisible ? 'true' : 'false'}
+      ref={dialogRef}
       role="dialog"
       style={rootStyle}
+      tabIndex={-1}
     >
       <div aria-hidden="true" className="tripTheaterScrim" />
 
@@ -527,26 +676,27 @@ export function TripTheaterOverlay({
       <TheaterBookStage
         bookRef={bookRef}
         coverLeafRef={coverLeafRef}
-        frameReady={state.frameReady}
         initialBookLayout={state.initialBookLayout}
         initialHref={state.initialHref}
         innerPageRef={innerPageRef}
         isSlowLoading={state.isSlowLoading}
-        onAccelerateEnter={onAccelerateEnter}
+        onEnterSubSite={onEnterSubSite}
+        pendingChapterLabel={state.pendingChapterLabel}
         phase={state.phase}
+        spreadLeafRef={spreadLeafRef}
         stageHidden={state.stageHidden}
         stageRef={stageRef}
         trip={trip}
         vellumLeafRef={vellumLeafRef}
+        waitingForFrame={state.phase === 'turning' && !state.frameReady}
       />
 
-      {/* Single Unified Host-Owned Floating Return Pill (zero backdrop-filter overhead) */}
+      {/* Single Clean Host-Owned Floating Return Pill (zero backdrop-filter overhead) */}
       <div className="tripReturnDock" data-position={trip.bridge.returnPillPosition}>
         <button
           aria-label="返回行笺地图册（快捷键 Escape）"
           className="tripReturnBtn"
           onClick={onClose}
-          ref={returnBtnRef}
           type="button"
         >
           <span aria-hidden="true" className="tripReturnSeal">
@@ -555,18 +705,6 @@ export function TripTheaterOverlay({
           <Icon name="back" />
           <span>返回地图册</span>
         </button>
-        {state.phase === 'open' && (
-          <a
-            aria-label={`在新窗口独立打开 ${trip.catalog.localTitle}`}
-            className="tripStandaloneLink"
-            href={state.currentHref || state.initialHref}
-            rel="noreferrer"
-            target="_blank"
-            title="在新标签页独立打开"
-          >
-            <Icon name="external" />
-          </a>
-        )}
       </div>
     </div>
   );

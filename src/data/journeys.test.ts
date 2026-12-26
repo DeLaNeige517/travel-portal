@@ -34,7 +34,7 @@ describe('journey catalog & asset integrity', () => {
       }
 
       expect(journey.routePreview.image).toContain('/optimized/image/');
-      expect(journey.routePreview.image.endsWith('-large-v1.webp')).toBe(true);
+      expect(journey.routePreview.image).toMatch(/-large-v\d+\.webp$/);
       expect(journey.routePreview.srcSet).toContain('640w');
       expect(journey.routePreview.srcSet).toContain('1200w');
       expect(journey.routePreview.width).toBe(1200);

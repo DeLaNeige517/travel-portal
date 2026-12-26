@@ -3,6 +3,12 @@
    Projector Shutter Crossfade, Sliding Ember Tabs & Sprocket Chapters
    ========================================================================== */
 
+@property --cinema-ambient {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c2694c;
+}
+
 .cinemaSection {
   --cinema-ambient: #c2694c;
   position: relative;
@@ -11,13 +17,14 @@
   padding: clamp(68px, 7.5vw, 114px) var(--gutter);
   background: linear-gradient(155deg, var(--cinema-obsidian) 0%, #101e1c 56%, var(--cinema-pine) 100%);
   color: var(--cinema-ivory);
+  transition: --cinema-ambient 480ms var(--ease-out);
 }
 
 .cinemaSectionFallback {
   min-height: 920px;
 }
 
-/* Dual-layer dynamic ambient darkroom color wash driven by active clip's trip accent */
+/* Dual-layer dynamic ambient darkroom color wash smoothly interpolated via @property --cinema-ambient */
 .cinemaAmbientHalo {
   position: absolute;
   z-index: -1;
@@ -29,7 +36,6 @@
     color-mix(in srgb, var(--cinema-ambient) 38%, transparent) 0%,
     transparent 70%
   );
-  transition: background 620ms var(--ease-out);
 }
 
 .cinemaAmbientCounterGlow {
@@ -43,7 +49,6 @@
     color-mix(in srgb, var(--cinema-ambient) 22%, transparent) 0%,
     transparent 72%
   );
-  transition: background 680ms var(--ease-out);
 }
 
 .cinemaHeader {
@@ -56,6 +61,7 @@
   padding-bottom: 22px;
 }
 
+/* Sole guided darkroom hairline rule (<= 520ms, zero scroll-reveal-everywhere bloat) */
 .cinemaHeader::after {
   content: "";
   position: absolute;
@@ -63,11 +69,17 @@
   bottom: 0;
   left: 0;
   height: 1px;
-  background: var(--cinema-rule);
+  background: linear-gradient(
+    90deg,
+    var(--cinema-ember) 0%,
+    var(--cinema-ember) 48px,
+    var(--cinema-rule) 48px,
+    rgba(251, 244, 230, 0.08) 100%
+  );
   transform-origin: left center;
-  transform: scaleX(0.18);
-  opacity: 0.45;
-  transition: transform 680ms var(--ease-out), opacity 420ms var(--ease-out);
+  transform: scaleX(0.24);
+  opacity: 0.55;
+  transition: transform 520ms var(--ease-out), opacity 380ms var(--ease-out);
 }
 
 .cinemaHeader.isEntered::after {
@@ -117,13 +129,14 @@
   aspect-ratio: 16 / 9;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid rgba(251, 244, 230, 0.2);
+  border: 1px solid rgba(251, 244, 230, 0.22);
   border-radius: var(--radius-sm);
   background: #060b0b;
   box-shadow:
+    inset 0 0 0 1px rgba(251, 244, 230, 0.08),
     var(--shadow-stage),
-    0 0 80px -24px color-mix(in srgb, var(--cinema-ambient) 40%, transparent);
-  transition: box-shadow 520ms var(--ease-out);
+    0 0 80px -24px color-mix(in srgb, var(--cinema-ambient) 42%, transparent);
+  transition: box-shadow 480ms var(--ease-out);
 }
 
 .filmMediaFrame {
@@ -157,8 +170,9 @@
   object-fit: cover;
 }
 
-/* Subtle Optical Viewfinder Corner Gate */
-.filmGate {
+/* 4-Corner Precision Optical Viewfinder Gate */
+.filmGate,
+.filmGateAlt {
   position: absolute;
   z-index: 3;
   inset: 14px;
@@ -166,7 +180,9 @@
 }
 
 .filmGate::before,
-.filmGate::after {
+.filmGate::after,
+.filmGateAlt::before,
+.filmGateAlt::after {
   content: "";
   position: absolute;
   width: 14px;
@@ -185,6 +201,18 @@
   right: 0;
   bottom: 0;
   border-width: 0 1px 1px 0;
+}
+
+.filmGateAlt::before {
+  top: 0;
+  right: 0;
+  border-width: 1px 1px 0 0;
+}
+
+.filmGateAlt::after {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 1px 1px;
 }
 
 .filmStageScrim {
@@ -216,10 +244,11 @@
   padding: 6px 12px;
   border: 1px solid rgba(251, 244, 230, 0.24);
   border-radius: var(--radius-pill);
-  background: rgba(8, 16, 16, 0.84);
+  background: rgba(8, 16, 16, 0.86);
   color: var(--cinema-ivory-muted);
   font-size: 12px;
   letter-spacing: 0.04em;
+  box-shadow: var(--shadow-inset-dark);
 }
 
 .filmStatusBadge .icon {
@@ -228,10 +257,22 @@
   color: var(--cinema-ember);
 }
 
+.filmTimecode {
+  padding-left: 8px;
+  border-left: 1px solid rgba(251, 244, 230, 0.2);
+  color: var(--cinema-ivory);
+  font-family: var(--editorial-latin);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
 .filmPlayToggle {
+  min-width: 82px;
   min-height: 36px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   padding: 0 14px;
   border: 1px solid rgba(251, 244, 230, 0.3);
@@ -240,15 +281,49 @@
   color: var(--cinema-ivory);
   font-size: 13px;
   font-weight: 700;
+  box-shadow: var(--shadow-inset-dark);
   transition:
-    transform 90ms var(--ease-out),
-    background-color 160ms var(--ease-out),
-    border-color 160ms var(--ease-out);
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
-.filmPlayToggle .icon {
+/* Relay morph icon slot (Play <-> Pause in place without button jitter) */
+.filmPlayIconSlot {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+}
+
+.filmPlayIconLayer {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition:
+    transform var(--dur-snap) var(--ease-snap),
+    opacity 140ms var(--ease-out);
+}
+
+.filmPlayIconLayer .icon {
   width: 14px;
   height: 14px;
+}
+
+.filmPlayIconLayer.isPause {
+  opacity: 0;
+  transform: scale(0.8) rotate(-14deg);
+}
+
+.filmPlayToggle[data-playing="true"] .filmPlayIconLayer.isPlay {
+  opacity: 0;
+  transform: scale(0.8) rotate(14deg);
+}
+
+.filmPlayToggle[data-playing="true"] .filmPlayIconLayer.isPause {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
 }
 
 @media (hover: hover) {
@@ -258,8 +333,9 @@
   }
 }
 
+.filmPlayToggle:hover:active,
 .filmPlayToggle:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
 .filmCaption {
@@ -319,7 +395,7 @@
   line-height: 1.35;
 }
 
-/* Interactive Scrubbable 6s Video Playhead Bar */
+/* Interactive Scrubbable 6s Video Playhead Bar (Pure GPU scaleY track expansion) */
 .filmProgressScrubber {
   position: absolute;
   z-index: 6;
@@ -334,15 +410,18 @@
 .filmProgressTrack {
   position: relative;
   width: 100%;
-  height: 3.5px;
+  height: 4px;
   background: rgba(251, 244, 230, 0.16);
-  transition: height 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  transform-origin: center bottom;
+  transition:
+    transform var(--dur-snap) var(--ease-snap),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .filmProgressScrubber:hover .filmProgressTrack,
 .filmProgressScrubber:focus-visible .filmProgressTrack,
 .filmProgressScrubber.isScrubbing .filmProgressTrack {
-  height: 7px;
+  transform: scaleY(1.8);
   background: rgba(251, 244, 230, 0.24);
 }
 
@@ -355,7 +434,7 @@
 
 .filmProgressThumb {
   position: absolute;
-  top: 50%;
+  bottom: 2px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -363,16 +442,23 @@
   background: var(--cinema-ember);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
   opacity: 0;
-  transform: translate(-50%, -50%) scale(0.75);
+  transform: translate(-50%, 50%) scale(0.75);
   pointer-events: none;
-  transition: opacity 150ms var(--ease-out), transform 160ms var(--ease-out);
+  transition:
+    opacity 150ms var(--ease-out),
+    transform var(--dur-snap) var(--ease-snap);
 }
 
 .filmProgressScrubber:hover .filmProgressThumb,
 .filmProgressScrubber:focus-visible .filmProgressThumb,
 .filmProgressScrubber.isScrubbing .filmProgressThumb {
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+  transform: translate(-50%, 28%) scale(1);
+}
+
+.filmProgressScrubber.isScrubbing .filmProgressFill,
+.filmProgressScrubber.isScrubbing .filmProgressThumb {
+  transition: none;
 }
 
 .filmScrubTooltip {
@@ -423,9 +509,10 @@
   border-radius: var(--radius-xs);
   background: rgba(168, 43, 29, 0.28);
   pointer-events: none;
-  transition:
-    transform var(--spring-snap-duration) var(--spring-snap),
-    width var(--spring-snap-duration) var(--spring-snap);
+}
+
+.filmSiteSlider.isAnimated {
+  transition: transform var(--dur-snap) var(--ease-snap);
 }
 
 .filmSiteBtn {
@@ -531,8 +618,9 @@
   }
 }
 
+.filmReelBtn:hover:active,
 .filmReelBtn:active {
-  transform: scale(0.985);
+  transform: translateX(0) scale(0.985);
 }
 
 .filmReelBtn img {
@@ -546,7 +634,7 @@
 
 @media (hover: hover) {
   .filmReelBtn:hover img {
-    transform: scale(1.04);
+    transform: scale(1.03);
   }
 }
 
@@ -708,21 +796,32 @@
   font-family: var(--serif);
   font-size: 14.5px;
   font-weight: 700;
+  box-shadow: var(--shadow-inset-dark);
   transition:
-    transform 100ms var(--ease-out),
-    background-color 160ms var(--ease-out),
-    border-color 160ms var(--ease-out);
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.chapterCta .icon {
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 @media (hover: hover) {
   .chapterCta:hover {
     border-color: var(--cinema-ember);
     background: var(--seal-vermilion);
+    transform: translateY(-1px);
+  }
+
+  .chapterCta:hover .icon {
+    transform: translateX(3px);
   }
 }
 
+.chapterCta:hover:active,
 .chapterCta:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(0.965);
 }
 
 .chapterRail {
@@ -792,12 +891,13 @@
   }
 
   .chapterTabBtn:hover img {
-    transform: scale(1.04);
+    transform: scale(1.03);
   }
 }
 
+.chapterTabBtn:hover:active,
 .chapterTabBtn:active {
-  transform: scale(0.985);
+  transform: translateX(0) scale(0.985);
 }
 
 .chapterTabBtn img {
@@ -894,7 +994,8 @@
     height: auto;
   }
 
-  .filmGate {
+  .filmGate,
+  .filmGateAlt {
     display: none;
   }
 
@@ -1030,7 +1131,8 @@
     aspect-ratio: auto;
   }
 
-  .filmGate {
+  .filmGate,
+  .filmGateAlt {
     inset: 10px;
   }
 
@@ -1168,6 +1270,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cinemaSection {
+    transition: none;
+  }
+
   .filmShutterLayer,
   .filmCaption,
   .chapterStagePicture,
@@ -1181,7 +1287,11 @@
     transition: none;
   }
 
-  .filmSiteSlider {
+  .filmSiteSlider,
+  .filmSiteSlider.isAnimated,
+  .filmPlayIconLayer,
+  .filmProgressTrack,
+  .filmProgressThumb {
     transition: none;
   }
 }

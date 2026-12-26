@@ -52,9 +52,11 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
   const playbackRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const scrubberRef = useRef<HTMLDivElement>(null);
+  const scrubberRectRef = useRef<{ left: number; width: number } | null>(null);
   const chapterStageRef = useRef<HTMLElement>(null);
   const siteRailRef = useRef<HTMLDivElement>(null);
   const siteBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const hasSiteSliderMeasuredRef = useRef(false);
   const canAutoplayRef = useRef(false);
   const sectionVisibleRef = useRef(false);
   const userPausedRef = useRef(false);
@@ -77,10 +79,16 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
     ratio: 0,
   });
   const [isScrubbing, setIsScrubbing] = useState(false);
-  const [siteSlider, setSiteSlider] = useState<{ x: number; width: number; ready: boolean }>({
+  const [siteSlider, setSiteSlider] = useState<{
+    x: number;
+    width: number;
+    ready: boolean;
+    animated: boolean;
+  }>({
     x: 0,
     width: 0,
     ready: false,
+    animated: false,
   });
 
   const visibleClips = getAcceptedClipsBySite(activeSite);
@@ -99,25 +107,29 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
   }, [activeClip?.tripSlug]);
 
   useEffect(() => {
-    const syncSiteSlider = () => {
+    const syncSiteSlider = (allowAnimate: boolean) => {
       const btn = siteBtnRefs.current[activeSite];
       if (!btn) return;
+      const shouldAnimate = allowAnimate && hasSiteSliderMeasuredRef.current;
+      hasSiteSliderMeasuredRef.current = true;
       setSiteSlider({
         x: btn.offsetLeft,
         width: btn.offsetWidth,
         ready: true,
+        animated: shouldAnimate,
       });
     };
 
-    syncSiteSlider();
-    window.addEventListener('resize', syncSiteSlider);
+    syncSiteSlider(true);
+    const onResize = () => syncSiteSlider(false);
+    window.addEventListener('resize', onResize);
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined' && siteRailRef.current) {
-      ro = new ResizeObserver(syncSiteSlider);
+      ro = new ResizeObserver(onResize);
       ro.observe(siteRailRef.current);
     }
     return () => {
-      window.removeEventListener('resize', syncSiteSlider);
+      window.removeEventListener('resize', onResize);
       ro?.disconnect();
     };
   }, [activeSite]);
@@ -372,15 +384,23 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
     setProgress(clamped);
   };
 
-  const ratioFromClientX = (clientX: number): number => {
+  const cacheScrubberRect = () => {
     const el = scrubberRef.current;
-    if (!el) return 0;
+    if (!el) return null;
     const rect = el.getBoundingClientRect();
-    if (rect.width <= 0) return 0;
+    if (rect.width <= 0) return null;
+    scrubberRectRef.current = { left: rect.left, width: rect.width };
+    return scrubberRectRef.current;
+  };
+
+  const ratioFromClientX = (clientX: number): number => {
+    const rect = scrubberRectRef.current ?? cacheScrubberRect();
+    if (!rect || rect.width <= 0) return 0;
     return Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
   };
 
   const handleScrubPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    cacheScrubberRect();
     event.currentTarget.setPointerCapture(event.pointerId);
     const ratio = ratioFromClientX(event.clientX);
     setIsScrubbing(true);
@@ -512,19 +532,31 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
 
               <span aria-hidden="true" className="filmStageScrim" />
               <span aria-hidden="true" className="filmGate" />
+              <span aria-hidden="true" className="filmGateAlt" />
 
               <div className="filmTopBar">
                 <span className="filmStatusBadge">
                   <Icon name="film" />
-                  <span>六秒光影 · 静默循环</span>
+                  <span>六秒光影</span>
+                  <span className="filmTimecode">
+                    {formatSeconds(progress * durationSec)} / {formatSeconds(durationSec)}
+                  </span>
                 </span>
                 <button
                   aria-label={isPlaying ? '暂停当前影像' : '播放当前影像'}
                   className="filmPlayToggle"
+                  data-playing={isPlaying ? 'true' : 'false'}
                   onClick={togglePlayback}
                   type="button"
                 >
-                  <Icon name={isPlaying ? 'pause' : 'play'} />
+                  <span aria-hidden="true" className="filmPlayIconSlot">
+                    <span className="filmPlayIconLayer isPlay">
+                      <Icon name="play" />
+                    </span>
+                    <span className="filmPlayIconLayer isPause">
+                      <Icon name="pause" />
+                    </span>
+                  </span>
                   <span>{isPlaying ? '暂停' : '播放'}</span>
                 </button>
               </div>
@@ -539,7 +571,9 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
                 className={`filmProgressScrubber${isScrubbing ? ' isScrubbing' : ''}`}
                 onKeyDown={handleScrubKeyDown}
                 onPointerDown={handleScrubPointerDown}
+                onPointerEnter={cacheScrubberRect}
                 onPointerLeave={() => {
+                  scrubberRectRef.current = null;
                   if (!isScrubbing) setScrubHover((prev) => ({ ...prev, active: false }));
                 }}
                 onPointerMove={handleScrubPointerMove}
@@ -591,7 +625,7 @@ export function CinematicSection({ isTheaterOpen, onOpenTrip }: CinematicSection
               {siteSlider.ready && (
                 <span
                   aria-hidden="true"
-                  className="filmSiteSlider"
+                  className={`filmSiteSlider${siteSlider.animated ? ' isAnimated' : ''}`}
                   style={{
                     width: `${siteSlider.width}px`,
                     transform: `translate3d(${siteSlider.x}px, 0, 0)`,

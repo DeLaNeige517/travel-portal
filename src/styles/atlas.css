@@ -10,12 +10,14 @@
 }
 
 .atlasStamp {
-  width: 64px;
-  height: 64px;
+  width: 66px;
+  height: 66px;
   display: grid;
   place-items: center;
-  border: 1.5px solid rgba(168, 43, 29, 0.6);
+  border: 1.5px solid rgba(168, 43, 29, 0.64);
   border-radius: 2px;
+  background: rgba(168, 43, 29, 0.03);
+  box-shadow: inset 0 0 0 2px var(--paper-canvas), inset 0 0 0 3px rgba(168, 43, 29, 0.24);
   color: var(--seal-vermilion);
   font-family: var(--serif);
   font-size: 14px;
@@ -43,8 +45,21 @@
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   background: var(--paper-recessed);
-  box-shadow: var(--shadow-card);
+  box-shadow:
+    var(--shadow-inset-paper),
+    var(--shadow-card);
   perspective: 1200px;
+}
+
+/* Engraved archival atlas plate inner hairline mat */
+.mapStage::after {
+  content: "";
+  position: absolute;
+  z-index: 9;
+  inset: 7px;
+  border: 1px solid rgba(252, 248, 240, 0.32);
+  border-radius: calc(var(--radius-md) - 5px);
+  pointer-events: none;
 }
 
 .mapStageToolbar {
@@ -70,7 +85,10 @@
   font-size: 13px;
   font-weight: 700;
   box-shadow: 0 6px 18px rgba(15, 24, 20, 0.22);
-  transition: transform 100ms var(--ease-out), background-color 160ms var(--ease-out);
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 .mapModeBtn .icon {
@@ -80,13 +98,15 @@
 
 @media (hover: hover) {
   .mapModeBtn:hover {
+    border-color: rgba(252, 248, 240, 0.54);
     background: var(--seal-vermilion);
     transform: translateY(-1px);
   }
 }
 
+.mapModeBtn:hover:active,
 .mapModeBtn:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(0.96);
 }
 
 .atlasVisualLayer {
@@ -120,13 +140,29 @@
   stroke-linecap: round;
 }
 
+/* Lightweight parchment halo companion path (zero heavy SVG drop-shadow raster cost) */
+.atlasArcHalo {
+  fill: none;
+  stroke: rgba(252, 248, 240, 0.72);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 560ms var(--ease-out),
+    opacity 220ms var(--ease-out);
+}
+
 .atlasArcActive {
   fill: none;
   stroke: var(--seal-vermilion);
-  stroke-width: 2.9;
+  stroke-width: 2.8;
   stroke-linecap: round;
-  filter: drop-shadow(0 1px 3px rgba(252, 248, 240, 0.85));
-  transition: stroke-dashoffset 820ms var(--ease-out), opacity 220ms var(--ease-out);
+  transition:
+    stroke-dashoffset 560ms var(--ease-out),
+    opacity 220ms var(--ease-out);
+}
+
+.atlasBeaconGroup {
+  opacity: 0;
 }
 
 .atlasBeaconTail {
@@ -134,20 +170,20 @@
 }
 
 .atlasBeaconMid {
-  fill: rgba(168, 43, 29, 0.42);
+  fill: rgba(168, 43, 29, 0.44);
 }
 
 .atlasBeaconHalo {
-  fill: rgba(168, 43, 29, 0.28);
+  fill: rgba(168, 43, 29, 0.26);
 }
 
 .atlasBeaconCore {
   fill: #fffaf0;
   stroke: var(--seal-vermilion);
-  stroke-width: 2.5;
+  stroke-width: 2.4;
 }
 
-/* Precision Pin + One-Shot Arrival Ink Ripple + Collision-Safe Quadrant Label */
+/* Precision Pin + Dual-Ring One-Shot Arrival Ink Ripple + Collision-Safe Quadrant Label */
 .atlasMarkerAnchor {
   position: absolute;
   z-index: 5;
@@ -158,23 +194,30 @@
   z-index: 8;
 }
 
-.atlasPinRipple {
+.atlasPinRipple,
+.atlasPinRippleOuter {
   position: absolute;
   inset: -4px;
   border-radius: 50%;
   border: 2px solid var(--seal-vermilion);
   pointer-events: none;
-  animation: atlasInkRipple 720ms var(--ease-out) forwards;
+  animation: atlasInkRipple 620ms var(--ease-out) forwards;
+}
+
+.atlasPinRippleOuter {
+  border-width: 1.25px;
+  animation-delay: 85ms;
+  animation-duration: 720ms;
 }
 
 @keyframes atlasInkRipple {
   0% {
-    opacity: 0.85;
-    transform: scale(0.9);
+    opacity: 0.8;
+    transform: scale(0.92);
   }
   100% {
     opacity: 0;
-    transform: scale(2.35);
+    transform: scale(2.25);
   }
 }
 
@@ -196,28 +239,37 @@
   font-variant-numeric: tabular-nums;
   box-shadow: 0 4px 12px rgba(18, 28, 22, 0.32);
   transition:
-    transform var(--spring-snap-duration) var(--spring-snap),
-    background-color 160ms var(--ease-out),
-    box-shadow 180ms var(--ease-out);
+    transform var(--dur-snap) var(--ease-snap),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .atlasMarkerAnchor.isActive .atlasPinBtn {
   background: var(--seal-vermilion);
-  transform: scale(1.12);
+  transform: scale(1.08);
   box-shadow:
-    0 0 0 4px rgba(168, 43, 29, 0.22),
+    0 0 0 4px rgba(168, 43, 29, 0.24),
     0 6px 16px rgba(18, 28, 22, 0.36);
 }
 
 @media (hover: hover) {
   .atlasPinBtn:hover {
     background: var(--seal-vermilion);
-    transform: scale(1.1);
+    transform: scale(1.04);
+    box-shadow:
+      0 0 0 4px rgba(168, 43, 29, 0.2),
+      0 6px 14px rgba(18, 28, 22, 0.34);
+  }
+
+  .atlasMarkerAnchor:hover .atlasPinLabel {
+    border-color: var(--seal-vermilion);
   }
 }
 
+.atlasMarkerAnchor.isActive .atlasPinBtn:active,
+.atlasMarkerAnchor .atlasPinBtn:active,
 .atlasPinBtn:active {
-  transform: scale(0.95);
+  transform: scale(0.94);
 }
 
 .atlasPinLabel {
@@ -323,29 +375,31 @@
   top: 50%;
 }
 
-/* ---------- Journey Panoramic Postcard Optical Iris Reveal + 3D Tilt ---------- */
+/* ---------- Journey Panoramic Postcard Origin-Aware Iris Reveal + 3D Tilt ---------- */
 
 .atlasPostcard {
   --atlas-tx: 0deg;
   --atlas-ty: 0deg;
   --atlas-gx: 50%;
   --atlas-gy: 45%;
+  --iris-x: 50%;
+  --iris-y: 50%;
   position: absolute;
   inset: 0;
   background: var(--trip-surface, #1d2c28);
   transform: rotateX(var(--atlas-tx)) rotateY(var(--atlas-ty));
   transform-style: preserve-3d;
-  animation: atlasIrisReveal 540ms var(--ease-out) both;
+  animation: atlasIrisReveal 460ms var(--ease-out) both;
 }
 
 @keyframes atlasIrisReveal {
   from {
-    opacity: 0.4;
-    clip-path: circle(22% at 50% 50%);
+    opacity: 0.45;
+    clip-path: circle(16% at var(--iris-x) var(--iris-y));
   }
   to {
     opacity: 1;
-    clip-path: circle(112% at 50% 50%);
+    clip-path: circle(132% at var(--iris-x) var(--iris-y));
   }
 }
 
@@ -468,11 +522,32 @@
   font-family: var(--serif);
   font-size: 14.5px;
   font-weight: 800;
-  transition: transform 100ms var(--ease-out), border-color 160ms var(--ease-out);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
+.atlasPostcardCta .icon {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .atlasPostcardCta:hover {
+    border-color: rgba(251, 244, 230, 0.68);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+  }
+
+  .atlasPostcardCta:hover .icon {
+    transform: translateX(3px);
+  }
+}
+
+.atlasPostcardCta:hover:active,
 .atlasPostcardCta:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(0.965);
 }
 
 .atlasDisclosureBadge {
@@ -506,18 +581,21 @@
   padding-right: 4px;
 }
 
-/* Sliding Vertical Cinnabar Bookmark Bar */
+/* Sliding Vertical Cinnabar Bookmark Bar (Pure GPU translate3d + scaleY — zero height reflow) */
 .timelineActiveBookmark {
   position: absolute;
   top: 0;
   left: 0;
   width: 3px;
-  border-radius: 3px;
+  height: 1px;
+  border-radius: 2px;
   background: var(--seal-vermilion);
   pointer-events: none;
-  transition:
-    transform var(--spring-glide-duration) var(--spring-glide),
-    height var(--spring-snap-duration) var(--spring-snap);
+  transform-origin: top center;
+}
+
+.timelineActiveBookmark.isAnimated {
+  transition: transform var(--dur-glide) var(--ease-glide);
 }
 
 .timelineYearGroup {
@@ -640,11 +718,25 @@
   border: 1px solid var(--rule-hairline);
   border-radius: var(--radius-md);
   background: var(--paper-elevated);
-  box-shadow: var(--shadow-subtle);
+  box-shadow:
+    var(--shadow-inset-paper),
+    var(--shadow-subtle);
 }
 
 .atlasSelectedBody {
   padding: 18px 20px;
+  animation: atlasDigestSwap 240ms var(--ease-out) both;
+}
+
+@keyframes atlasDigestSwap {
+  from {
+    opacity: 0.45;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 .atlasSelectedHeader {
@@ -760,17 +852,22 @@
   font-family: var(--serif);
   font-size: 15px;
   font-weight: 800;
-  transition: transform 120ms var(--ease-out);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.atlasSelectedOpen .icon {
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 @media (hover: hover) {
-  .atlasSelectedOpen:hover {
-    transform: translateX(2px);
+  .atlasSelectedOpen:hover .icon {
+    transform: translateX(3px);
   }
 }
 
+.atlasSelectedOpen:hover:active,
 .atlasSelectedOpen:active {
-  transform: scale(0.97);
+  transform: scale(0.965);
 }
 
 @media (max-width: 1020px) {
@@ -955,14 +1052,18 @@
   .atlasPostcard,
   .atlasPostcardImage,
   .atlasPostcardCopy,
-  .atlasPinRipple {
+  .atlasSelectedBody,
+  .atlasPinRipple,
+  .atlasPinRippleOuter {
     animation: none;
     transform: none !important;
   }
 
+  .atlasArcHalo,
   .atlasArcActive,
   .atlasPinBtn,
-  .timelineActiveBookmark {
+  .timelineActiveBookmark,
+  .timelineActiveBookmark.isAnimated {
     transition: opacity 120ms linear, background-color 120ms linear;
   }
 }

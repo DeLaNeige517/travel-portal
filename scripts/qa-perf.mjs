@@ -610,7 +610,9 @@ async function measureBookFlipTransition(page, tracker) {
   if (!activeBox) throw new Error('Active folioCard trigger bounding box not found');
   await page.mouse.click(activeBox.x + activeBox.width / 2, activeBox.y + activeBox.height / 2);
 
-  await page.waitForTimeout(1650);
+  // Stage 1 must settle cleanly into resting Overview Spread (`preview`) and NOT auto-jump
+  await page.waitForSelector('.tripTheaterRoot[data-phase="preview"]', { timeout: 6000 });
+  await page.waitForTimeout(750);
 
   const flipMetrics = await page.evaluate((baseLt) => {
     window.__qaFlipObs?.disconnect();
@@ -626,10 +628,71 @@ async function measureBookFlipTransition(page, tracker) {
       frames: window.__qaFlipFrames || [],
       longTasks,
       probe: window.__qaIframeProbe,
+      stayedInPreview:
+        document.querySelector('.tripTheaterRoot')?.getAttribute('data-phase') === 'preview',
+      hasStandaloneLink: Boolean(document.querySelector('.tripStandaloneLink')),
     };
   }, baselineLongTasks);
 
+  // Wait for silent background pre-warmed iframe to finish loading while resting in `preview`
+  await page.waitForFunction(
+    () => {
+      const root = document.querySelector('.tripTheaterRoot');
+      const iframe = document.querySelector('iframe.tripStageFrame');
+      return Boolean(
+        root?.getAttribute('data-phase') === 'preview' &&
+          iframe?.getAttribute('src') &&
+          root.getAttribute('data-frame-ready') === 'true'
+      );
+    },
+    { timeout: 6000 }
+  );
+
+  // Stage 2: Measure 60fps 3D Page-Turn transition (Overview -> Live Sub-site on active CTA click)
+  const turnBaselineLt = await page.evaluate(() => window.__qaLongTasks.length);
+  await page.evaluate(() => {
+    window.__qaTurnFrames = [];
+    window.__qaTurnClickTime = performance.now();
+    let last = window.__qaTurnClickTime;
+    const tick = (now) => {
+      const dt = now - last;
+      last = now;
+      const phase = document.querySelector('.tripTheaterRoot')?.getAttribute('data-phase') || '-';
+      if (dt > 0.5) {
+        window.__qaTurnFrames.push({
+          t: Math.round(now - window.__qaTurnClickTime),
+          dt,
+          phase,
+        });
+      }
+      if (now - window.__qaTurnClickTime < 900) {
+        requestAnimationFrame(tick);
+      }
+    };
+    requestAnimationFrame(tick);
+  });
+
+  const enterBox = await page.locator('.bookInnerEnterBtn').boundingBox();
+  if (!enterBox) throw new Error('Overview primary CTA bounding box not found');
+  await page.mouse.click(enterBox.x + enterBox.width / 2, enterBox.y + enterBox.height / 2);
   await page.waitForSelector('.tripTheaterRoot[data-phase="open"]', { timeout: 6000 });
+  await page.waitForTimeout(300);
+
+  const turnMetrics = await page.evaluate((baseLt) => {
+    const clickTime = window.__qaTurnClickTime ?? 0;
+    const longTasks = window.__qaLongTasks
+      .slice(baseLt)
+      .filter((t) => t.start >= clickTime - 5 && t.start <= clickTime + 900)
+      .map((t) => ({
+        ...t,
+        relStart: Math.round(t.start - clickTime),
+      }));
+    return {
+      frames: window.__qaTurnFrames || [],
+      longTasks,
+    };
+  }, turnBaselineLt);
+
   const iframeCheck = await page.evaluate(() => {
     const iframe = document.querySelector('iframe.tripStageFrame');
     return {
@@ -666,6 +729,15 @@ async function measureBookFlipTransition(page, tracker) {
     ? Math.max(...clickMountLongTasks.map((lt) => lt.duration))
     : 0;
 
+  const turnFrames = turnMetrics.frames.filter((f) => f.phase === 'turning');
+  const turnFirstFrameDt = turnFrames.length > 0 ? turnFrames[0].dt : 0;
+  const turnActiveDts = (turnFrames.length > 1 ? turnFrames.slice(1) : turnFrames).map((f) => f.dt);
+  const turnClickLongTasks = turnMetrics.longTasks.filter((lt) => lt.relStart <= 10);
+  const turnActiveLongTasks = turnMetrics.longTasks.filter((lt) => lt.relStart > 10);
+  const turnClickMaxLtMs = turnClickLongTasks.length
+    ? Math.max(...turnClickLongTasks.map((lt) => lt.duration))
+    : 0;
+
   return {
     frameCount: dts.length,
     p95Ms: Number(percentile(dts, 95).toFixed(2)),
@@ -684,6 +756,15 @@ async function measureBookFlipTransition(page, tracker) {
     clickMountMaxLtMs: Number(clickMountMaxLtMs.toFixed(1)),
     flipLongTasks,
     postIframeLongTasks,
+    stayedInPreview: flipMetrics.stayedInPreview,
+    hasStandaloneLink: flipMetrics.hasStandaloneLink,
+    turnFirstFrameMs: Number(turnFirstFrameDt.toFixed(2)),
+    turnActiveFrameCount: turnActiveDts.length,
+    turnActiveP95Ms: Number(percentile(turnActiveDts, 95).toFixed(2)),
+    turnActiveMaxMs: Number((turnActiveDts.length ? Math.max(...turnActiveDts) : 0).toFixed(2)),
+    turnClickLongTasks,
+    turnClickMaxLtMs: Number(turnClickMaxLtMs.toFixed(1)),
+    turnLongTasks: turnActiveLongTasks,
     sawRootAtMs: flipMetrics.probe.sawRootAtMs,
     iframeSrcAtMount: flipMetrics.probe.iframeSrcAtMount,
     iframeMountedAtMs: flipMetrics.probe.iframeMountedAtMs,
@@ -834,10 +915,10 @@ function printReport(bundles, desktop, mobile, checks) {
     `   Mobile  Stage Switch (${mobile.stage.actionsDone.join('/')}): frames=${mobile.stage.frameCount}, p95=${mobile.stage.p95Ms}ms, max=${mobile.stage.maxMs}ms, >50ms=${mobile.stage.over50Count}`
   );
   console.log(
-    `   Desktop Book Flip (0-1500ms): frames=${desktop.flip.frameCount}, flipActive(n=${desktop.flip.flipActiveFrameCount}, p95=${desktop.flip.flipActiveP95Ms}ms, max=${desktop.flip.flipActiveMaxMs}ms), firstFrame=${desktop.flip.firstFrameMs}ms, overallMax=${desktop.flip.maxMs}ms, flipLT=${desktop.flip.flipLongTasks.length}, postIframeLT=${desktop.flip.postIframeLongTasks.length}, rootAt=${desktop.flip.sawRootAtMs}ms, iframeAt=${desktop.flip.iframeMountedAtMs}ms, status=${desktop.flip.iframeHttpStatus}`
+    `   Desktop Stage 1 Flip & Stage 2 Turn: flip(n=${desktop.flip.flipActiveFrameCount}, p95=${desktop.flip.flipActiveP95Ms}ms, max=${desktop.flip.flipActiveMaxMs}ms, LT=${desktop.flip.flipLongTasks.length}), turn(n=${desktop.flip.turnActiveFrameCount}, p95=${desktop.flip.turnActiveP95Ms}ms, max=${desktop.flip.turnActiveMaxMs}ms, LT=${desktop.flip.turnLongTasks.length}), rest=${desktop.flip.stayedInPreview}, rootAt=${desktop.flip.sawRootAtMs}ms, iframeAt=${desktop.flip.iframeMountedAtMs}ms, status=${desktop.flip.iframeHttpStatus}`
   );
   console.log(
-    `   Mobile  Book Flip (0-1500ms): frames=${mobile.flip.frameCount}, flipActive(n=${mobile.flip.flipActiveFrameCount}, p95=${mobile.flip.flipActiveP95Ms}ms, max=${mobile.flip.flipActiveMaxMs}ms), firstFrame=${mobile.flip.firstFrameMs}ms, postIframeMax=${mobile.flip.postIframeMaxMs}ms, flipLT=${mobile.flip.flipLongTasks.length}, postIframeLT=${mobile.flip.postIframeLongTasks.length}, rootAt=${mobile.flip.sawRootAtMs}ms, iframeAt=${mobile.flip.iframeMountedAtMs}ms, status=${mobile.flip.iframeHttpStatus}`
+    `   Mobile  Stage 1 Flip & Stage 2 Turn: flip(n=${mobile.flip.flipActiveFrameCount}, p95=${mobile.flip.flipActiveP95Ms}ms, max=${mobile.flip.flipActiveMaxMs}ms, LT=${mobile.flip.flipLongTasks.length}), turn(n=${mobile.flip.turnActiveFrameCount}, p95=${mobile.flip.turnActiveP95Ms}ms, max=${mobile.flip.turnActiveMaxMs}ms, LT=${mobile.flip.turnLongTasks.length}), rest=${mobile.flip.stayedInPreview}, rootAt=${mobile.flip.sawRootAtMs}ms, iframeAt=${mobile.flip.iframeMountedAtMs}ms, status=${mobile.flip.iframeHttpStatus}`
   );
   if (mobile.flip.over50Details.length) {
     console.log(`   Mobile  Book Flip >50ms frames (full 0-1500ms): ${JSON.stringify(mobile.flip.over50Details)}`);
@@ -965,25 +1046,36 @@ async function main() {
         pass: mobile.stage.over50Count <= BUDGETS.stageDroppedFramesOver50Ms && mobile.stage.changed,
       },
       {
-        label: 'Desktop Book Flip motion & flip LT',
-        actual: `max ${desktop.flip.flipActiveMaxMs}ms / p95 ${desktop.flip.flipActiveP95Ms}ms / flipLT ${desktop.flip.flipLongTasks.length}`,
+        label: 'Desktop Book Flip & Page-Turn motion',
+        actual: `flip ${desktop.flip.flipActiveMaxMs}ms / turn ${desktop.flip.turnActiveMaxMs}ms / LT ${desktop.flip.flipLongTasks.length + desktop.flip.turnLongTasks.length}`,
         budget: `<= ${BUDGETS.flipMaxFrameMsDesktop}ms / LT 0`,
         pass:
+          desktop.flip.stayedInPreview &&
+          !desktop.flip.hasStandaloneLink &&
           desktop.flip.flipActiveMaxMs <= BUDGETS.flipMaxFrameMsDesktop &&
-          desktop.flip.maxMs <= BUDGETS.flipMaxFrameMsDesktop &&
+          desktop.flip.turnActiveMaxMs <= BUDGETS.flipMaxFrameMsDesktop &&
+          desktop.flip.turnFirstFrameMs <= BUDGETS.flipMaxFrameMsDesktop &&
           desktop.flip.clickMountLongTasks.length === 0 &&
+          desktop.flip.turnClickLongTasks.length === 0 &&
           desktop.flip.flipLongTasks.length <= BUDGETS.flipLongTasksOver50Ms &&
+          desktop.flip.turnLongTasks.length <= BUDGETS.flipLongTasksOver50Ms &&
           (desktop.flip.sawRootAtMs ?? 999) <= 65,
       },
       {
-        label: 'Mobile 4x CPU Book Flip motion & flip LT',
-        actual: `max ${mobile.flip.flipActiveMaxMs}ms / p95 ${mobile.flip.flipActiveP95Ms}ms / flipLT ${mobile.flip.flipLongTasks.length}`,
+        label: 'Mobile 4x CPU Flip & Page-Turn motion',
+        actual: `flip ${mobile.flip.flipActiveMaxMs}ms / turn ${mobile.flip.turnActiveMaxMs}ms / LT ${mobile.flip.flipLongTasks.length + mobile.flip.turnLongTasks.length}`,
         budget: `<= ${BUDGETS.flipMaxFrameMsMobile}ms / LT 0`,
         pass:
+          mobile.flip.stayedInPreview &&
+          !mobile.flip.hasStandaloneLink &&
           mobile.flip.flipActiveMaxMs <= BUDGETS.flipMaxFrameMsMobile &&
+          mobile.flip.turnActiveMaxMs <= BUDGETS.flipMaxFrameMsMobile &&
           mobile.flip.firstFrameMs <= 85 &&
+          mobile.flip.turnFirstFrameMs <= 85 &&
           mobile.flip.clickMountMaxLtMs <= 85 &&
+          mobile.flip.turnClickMaxLtMs <= 85 &&
           mobile.flip.flipLongTasks.length <= BUDGETS.flipLongTasksOver50Ms &&
+          mobile.flip.turnLongTasks.length <= BUDGETS.flipLongTasksOver50Ms &&
           (mobile.flip.sawRootAtMs ?? 999) <= 75,
       },
       {

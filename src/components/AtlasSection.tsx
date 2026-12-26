@@ -30,13 +30,6 @@ type AtlasSectionProps = {
   ) => void;
 };
 
-type BeaconTrailState = {
-  head: { x: number; y: number };
-  mid: { x: number; y: number };
-  tail: { x: number; y: number };
-  visible: boolean;
-};
-
 export function AtlasSection({
   portal,
   orderedTrips,
@@ -48,26 +41,36 @@ export function AtlasSection({
 }: AtlasSectionProps) {
   const stageRef = useRef<HTMLElement>(null);
   const postcardRef = useRef<HTMLDivElement>(null);
+  const postcardRectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(
+    null
+  );
   const timelineListRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const hasBookmarkMeasuredRef = useRef(false);
+  const beaconGroupRef = useRef<SVGGElement>(null);
+  const beaconTailRef = useRef<SVGCircleElement>(null);
+  const beaconMidRef = useRef<SVGCircleElement>(null);
+  const beaconHaloRef = useRef<SVGCircleElement>(null);
+  const beaconCoreRef = useRef<SVGCircleElement>(null);
   const tiltRafRef = useRef<number>(0);
   const tiltStateRef = useRef({ tx: 0, ty: 0, cx: 0, cy: 0, gx: 50, gy: 45 });
 
   const [activeStopIdx, setActiveStopIdx] = useState<number>(0);
-  const [bookmarkBar, setBookmarkBar] = useState<{ y: number; height: number; ready: boolean }>({
+  const [bookmarkBar, setBookmarkBar] = useState<{
+    y: number;
+    height: number;
+    ready: boolean;
+    animated: boolean;
+  }>({
     y: 0,
-    height: 0,
+    height: 24,
     ready: false,
-  });
-  const [beacon, setBeacon] = useState<BeaconTrailState>({
-    head: { x: 0, y: 0 },
-    mid: { x: 0, y: 0 },
-    tail: { x: 0, y: 0 },
-    visible: false,
+    animated: false,
   });
 
   useEffect(() => {
     setActiveStopIdx(0);
+    postcardRectRef.current = null;
   }, [activeTrip.slug]);
 
   useEffect(() => {
@@ -118,30 +121,48 @@ export function AtlasSection({
       .filter((trip): trip is PortalTrip => Boolean(trip));
   }, [activeCluster, orderedTrips]);
 
-  // Sliding vertical bookmark indicator bar along the timeline list
+  // Pure-GPU sliding vertical bookmark bar (snaps on mount/resize, glides on trip selection)
   useEffect(() => {
-    const syncBookmark = () => {
+    const syncBookmark = (allowAnimate: boolean) => {
       const listEl = timelineListRef.current;
       const rowEl = rowRefs.current[activeTrip.slug];
       if (!listEl || !rowEl) return;
       const listRect = listEl.getBoundingClientRect();
       const rowRect = rowEl.getBoundingClientRect();
+      const shouldAnimate = allowAnimate && hasBookmarkMeasuredRef.current;
+      hasBookmarkMeasuredRef.current = true;
       setBookmarkBar({
         y: Math.round(rowRect.top - listRect.top + listEl.scrollTop + 8),
         height: Math.max(24, Math.round(rowRect.height - 16)),
         ready: true,
+        animated: shouldAnimate,
       });
     };
 
-    syncBookmark();
-    window.addEventListener('resize', syncBookmark);
-    return () => window.removeEventListener('resize', syncBookmark);
+    syncBookmark(true);
+    const onResize = () => syncBookmark(false);
+    window.addEventListener('resize', onResize);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && timelineListRef.current) {
+      ro = new ResizeObserver(onResize);
+      ro.observe(timelineListRef.current);
+    }
+    return () => {
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
+    };
   }, [activeTrip.slug, orderedTrips.length]);
 
-  // Traveling luminous spark with soft comet tail gliding smoothly along the active quadratic Bezier arc
+  // Traveling luminous spark driven directly via SVG DOM refs inside rAF (0 React re-renders during flight)
   useEffect(() => {
+    const hideBeacon = () => {
+      if (beaconGroupRef.current) {
+        beaconGroupRef.current.style.opacity = '0';
+      }
+    };
+
     if (panelMode !== 'overview' || prefersReducedMotion()) {
-      setBeacon((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      hideBeacon();
       return;
     }
 
@@ -149,13 +170,16 @@ export function AtlasSection({
       routeArcs.find((arc) => arc.toId === activeTrip.slug) ??
       routeArcs.find((arc) => arc.fromId === activeTrip.slug);
     if (!activeArc) {
-      setBeacon((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      hideBeacon();
       return;
     }
 
     const fromPt = atlasPoints.find((p) => p.id === activeArc.fromId);
     const toPt = atlasPoints.find((p) => p.id === activeArc.toId);
-    if (!fromPt || !toPt) return;
+    if (!fromPt || !toPt) {
+      hideBeacon();
+      return;
+    }
 
     const p0 = toAtlasSvgCoords(fromPt);
     const p1 = toAtlasSvgCoords(toPt);
@@ -166,7 +190,13 @@ export function AtlasSection({
 
     let rafId = 0;
     const startTime = performance.now();
-    const duration = 900;
+    const duration = 760;
+
+    const setCirclePos = (el: SVGCircleElement | null, pt: { x: number; y: number }) => {
+      if (!el) return;
+      el.setAttribute('cx', pt.x.toFixed(1));
+      el.setAttribute('cy', pt.y.toFixed(1));
+    };
 
     const tick = (now: number) => {
       const raw = Math.min(1, (now - startTime) / duration);
@@ -174,7 +204,17 @@ export function AtlasSection({
       const head = sampleQuadraticBezier(startPt, ctrl, endPt, eased);
       const mid = sampleQuadraticBezier(startPt, ctrl, endPt, Math.max(0, eased - 0.045));
       const tail = sampleQuadraticBezier(startPt, ctrl, endPt, Math.max(0, eased - 0.09));
-      setBeacon({ head, mid, tail, visible: raw < 0.995 });
+
+      setCirclePos(beaconTailRef.current, tail);
+      setCirclePos(beaconMidRef.current, mid);
+      setCirclePos(beaconHaloRef.current, head);
+      setCirclePos(beaconCoreRef.current, head);
+
+      if (beaconGroupRef.current) {
+        const fadeOut = raw > 0.85 ? (1 - raw) / 0.15 : 1;
+        beaconGroupRef.current.style.opacity = raw < 0.995 ? fadeOut.toFixed(3) : '0';
+      }
+
       if (raw < 1) {
         rafId = window.requestAnimationFrame(tick);
       }
@@ -183,10 +223,11 @@ export function AtlasSection({
     rafId = window.requestAnimationFrame(tick);
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      hideBeacon();
     };
   }, [activeTrip.slug, atlasPoints, panelMode, routeArcs]);
 
-  // Subtle 3D perspective tilt + optical light sheen on the Journey Postcard preview
+  // Subtle 3D perspective tilt (<= 3.5deg ceiling) + optical sheen on Postcard (rect cached on pointerenter)
   const runPostcardTilt = () => {
     const el = postcardRef.current;
     if (!el) {
@@ -208,14 +249,27 @@ export function AtlasSection({
     }
   };
 
-  const handlePostcardMove = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePostcardEnter = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || prefersReducedMotion()) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = (event.clientX - rect.left) / rect.width - 0.5;
-    const ny = (event.clientY - rect.top) / rect.height - 0.5;
-    tiltStateRef.current.tx = -ny * 4.4;
-    tiltStateRef.current.ty = nx * 5.2;
+    if (rect.width > 0 && rect.height > 0) {
+      postcardRectRef.current = {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      };
+    }
+  };
+
+  const handlePostcardMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || prefersReducedMotion()) return;
+    const rect = postcardRectRef.current;
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(-0.5, Math.min(0.5, (event.clientX - rect.left) / rect.width - 0.5));
+    const ny = Math.max(-0.5, Math.min(0.5, (event.clientY - rect.top) / rect.height - 0.5));
+    tiltStateRef.current.tx = -ny * 6.4;
+    tiltStateRef.current.ty = nx * 6.8;
     tiltStateRef.current.gx = (nx + 0.5) * 100;
     tiltStateRef.current.gy = (ny + 0.5) * 100;
     if (!tiltRafRef.current) {
@@ -224,6 +278,7 @@ export function AtlasSection({
   };
 
   const handlePostcardLeave = () => {
+    postcardRectRef.current = null;
     tiltStateRef.current.tx = 0;
     tiltStateRef.current.ty = 0;
     if (!tiltRafRef.current && postcardRef.current) {
@@ -296,29 +351,25 @@ export function AtlasSection({
                   {routeArcs.map((arc) => {
                     const isConnected =
                       arc.fromId === activeTrip.slug || arc.toId === activeTrip.slug;
+                    const dashStyle = {
+                      strokeDasharray: arc.length,
+                      strokeDashoffset: isConnected ? 0 : arc.length,
+                      opacity: isConnected ? 1 : 0,
+                    };
                     return (
                       <g key={arc.id}>
                         <path className="atlasArcBase" d={arc.d} />
-                        <path
-                          className="atlasArcActive"
-                          d={arc.d}
-                          style={{
-                            strokeDasharray: arc.length,
-                            strokeDashoffset: isConnected ? 0 : arc.length,
-                            opacity: isConnected ? 1 : 0,
-                          }}
-                        />
+                        <path className="atlasArcHalo" d={arc.d} style={dashStyle} />
+                        <path className="atlasArcActive" d={arc.d} style={dashStyle} />
                       </g>
                     );
                   })}
-                  {beacon.visible && (
-                    <g>
-                      <circle className="atlasBeaconTail" cx={beacon.tail.x} cy={beacon.tail.y} r={3} />
-                      <circle className="atlasBeaconMid" cx={beacon.mid.x} cy={beacon.mid.y} r={5} />
-                      <circle className="atlasBeaconHalo" cx={beacon.head.x} cy={beacon.head.y} r={12} />
-                      <circle className="atlasBeaconCore" cx={beacon.head.x} cy={beacon.head.y} r={4.5} />
-                    </g>
-                  )}
+                  <g className="atlasBeaconGroup" ref={beaconGroupRef}>
+                    <circle className="atlasBeaconTail" cx={0} cy={0} r={3} ref={beaconTailRef} />
+                    <circle className="atlasBeaconMid" cx={0} cy={0} r={5} ref={beaconMidRef} />
+                    <circle className="atlasBeaconHalo" cx={0} cy={0} r={12} ref={beaconHaloRef} />
+                    <circle className="atlasBeaconCore" cx={0} cy={0} r={4.5} ref={beaconCoreRef} />
+                  </g>
                 </svg>
 
                 {clusters.map((cluster, index) => {
@@ -342,11 +393,18 @@ export function AtlasSection({
                       }
                     >
                       {isActive && (
-                        <span
-                          aria-hidden="true"
-                          className="atlasPinRipple"
-                          key={`ripple-${activeTrip.slug}`}
-                        />
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="atlasPinRipple"
+                            key={`ripple-${activeTrip.slug}`}
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="atlasPinRippleOuter"
+                            key={`ripple-outer-${activeTrip.slug}`}
+                          />
+                        </>
                       )}
                       <button
                         aria-label={
@@ -377,6 +435,7 @@ export function AtlasSection({
                 className="atlasPostcard"
                 id="atlas-panel-visual"
                 key={activeTrip.slug}
+                onPointerEnter={handlePostcardEnter}
                 onPointerLeave={handlePostcardLeave}
                 onPointerMove={handlePostcardMove}
                 ref={postcardRef}
@@ -384,6 +443,8 @@ export function AtlasSection({
                   {
                     '--trip-accent': activeTrip.theme.accent,
                     '--trip-surface': activeTrip.theme.surface,
+                    '--iris-x': `${activeTrip.atlas.coordinates.x}%`,
+                    '--iris-y': `${activeTrip.atlas.coordinates.y}%`,
                   } as CSSProperties
                 }
               >
@@ -463,10 +524,9 @@ export function AtlasSection({
               {bookmarkBar.ready && (
                 <span
                   aria-hidden="true"
-                  className="timelineActiveBookmark"
+                  className={`timelineActiveBookmark${bookmarkBar.animated ? ' isAnimated' : ''}`}
                   style={{
-                    height: `${bookmarkBar.height}px`,
-                    transform: `translate3d(0, ${bookmarkBar.y}px, 0)`,
+                    transform: `translate3d(0, ${bookmarkBar.y}px, 0) scaleY(${bookmarkBar.height})`,
                   }}
                 />
               )}
@@ -504,7 +564,7 @@ export function AtlasSection({
             </div>
 
             <article aria-live="polite" className="atlasSelectedCard">
-              <div className="atlasSelectedBody">
+              <div className="atlasSelectedBody" key={activeTrip.slug}>
                 <div className="atlasSelectedHeader">
                   <h3>{activeTrip.catalog.localTitle}</h3>
                   <span>{activeTrip.catalog.durationLabel}</span>

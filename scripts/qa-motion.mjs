@@ -43,7 +43,7 @@ const ZERO_BACKDROP_FILES = new Set([
 ]);
 
 const ALLOWED_ACTIVE_WILL_CHANGE_RE =
-  /(\.isAnimating|\[data-phase=["']?(opening|closing)["']?\])/;
+  /(\.isAnimating|\[data-phase=["']?(opening|turning|closing)["']?\])/;
 
 const VIEWPORTS = [
   { name: 'Desktop 1440x900', width: 1440, height: 900, isMobile: false },
@@ -454,13 +454,13 @@ async function auditRuntimeMotionBehavior(browser, baseUrl) {
     (a) => a.type === 'CSSTransition' && layoutProps.test(a.name)
   );
 
-  // 2. Book flip rAF zero-reflow mutation audit:
+  // 2. Two-Stage Book Open + Page-Turn rAF zero-reflow mutation audit:
   //    Track layout properties AFTER one-time `primeBookLayers` makes `.theaterBook3d` visible.
   await page.evaluate(() => {
     window.__qaFlipLayoutWrites = [];
     const trackedProps = ['left', 'top', 'width', 'height', 'borderRadius', 'boxShadow'];
     const selector =
-      '.theaterBook3d, .bookInnerPage, .bookFrontLeaf, .bookVellumLeaf, .bookDropShadow, .bookRightPageThickness, .bookBottomPageThickness';
+      '.theaterBook3d, .bookSpreadLeaf, .bookTurnUnderShadow, .bookTurnSheen, .bookInnerPage, .bookFrontLeaf, .bookVellumLeaf, .bookDropShadow, .bookRightPageThickness, .bookBottomPageThickness';
     let armed = false;
     const baseline = new WeakMap();
 
@@ -516,12 +516,80 @@ async function auditRuntimeMotionBehavior(browser, baseUrl) {
     .first()
     .boundingBox();
   await page.mouse.click(activeBox.x + activeBox.width / 2, activeBox.y + activeBox.height / 2);
+  // Stage 1 must settle into resting Editorial Overview (`preview`) and NOT auto-jump
+  await page.waitForSelector('.tripTheaterRoot[data-phase="preview"]', { timeout: 6000 });
+  await page.waitForTimeout(400);
+  const overviewState = await page.evaluate(() => ({
+    stayedInPreview:
+      document.querySelector('.tripTheaterRoot')?.getAttribute('data-phase') === 'preview',
+    hasStandaloneLink: Boolean(document.querySelector('.tripStandaloneLink')),
+  }));
+
+  // Stage 2: active user click on Primary CTA triggers 3D Page-Turn into live sub-site
+  await page.locator('.bookInnerEnterBtn').click();
   await page.waitForSelector('.tripTheaterRoot[data-phase="open"]', { timeout: 6000 });
   const flipLayoutWrites = await page.evaluate(() => {
     window.__qaStyleObs?.disconnect();
     return window.__qaFlipLayoutWrites || [];
   });
 
+  // 3. Sub-site iframe scroll regression guard (no-move wheel + CDP mouse scroll + PageDown + Escape)
+  await page.waitForTimeout(250);
+  const openTouchAction = await page.evaluate(() => {
+    const root = document.querySelector('.tripTheaterRoot');
+    return root ? getComputedStyle(root).touchAction : 'unknown';
+  });
+  // No-move wheel immediately after CTA click (without relocating pointer)
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(220);
+  const iframeWheelScrollTop = await page.evaluate(
+    () => document.querySelector('iframe.tripStageFrame')?.contentDocument?.scrollingElement?.scrollTop ?? 0
+  );
+  // CDP compositor scroll gesture (catches Blink hit-test stale cache bugs on macOS trackpad)
+  await cdp.send('Input.synthesizeScrollGesture', {
+    x: 720,
+    y: 450,
+    yDistance: -300,
+    gestureSourceType: 'mouse',
+  });
+  await page.waitForTimeout(220);
+  const iframeCdpScrollTop = await page.evaluate(
+    () => document.querySelector('iframe.tripStageFrame')?.contentDocument?.scrollingElement?.scrollTop ?? 0
+  );
+  // Keyboard PageDown immediately works because iframe owns focus on `open`
+  await page.keyboard.press('PageDown');
+  await page.waitForTimeout(180);
+  const iframeKeyScrollTop = await page.evaluate(
+    () => document.querySelector('iframe.tripStageFrame')?.contentDocument?.scrollingElement?.scrollTop ?? 0
+  );
+
+  // Escape from inside focused iframe still closes cleanly via trip-bridge.js
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.tripTheaterRoot', { state: 'detached', timeout: 6000 });
+
+  // Also verify wheel + CDP scroll on dark/GSAP sub-site (2027-01-guangzhou) via Master Ledger
+  await page.evaluate(() => {
+    document.getElementById('topics')?.scrollIntoView({ behavior: 'instant', block: 'center' });
+  });
+  await page.waitForTimeout(220);
+  await page.locator('a.ledgerRow[href*="/trips/2027-01-guangzhou/"]').click();
+  await page.waitForSelector('.tripTheaterRoot[data-phase="preview"]', { timeout: 6000 });
+  await page.waitForTimeout(450);
+  await page.locator('.bookInnerEnterBtn').click();
+  await page.waitForSelector('.tripTheaterRoot[data-phase="open"]', { timeout: 6000 });
+  await page.waitForTimeout(300);
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(220);
+  await cdp.send('Input.synthesizeScrollGesture', {
+    x: 720,
+    y: 450,
+    yDistance: -300,
+    gestureSourceType: 'mouse',
+  });
+  await page.waitForTimeout(220);
+  const gzWheelScrollTop = await page.evaluate(
+    () => document.querySelector('iframe.tripStageFrame')?.contentDocument?.scrollingElement?.scrollTop ?? 0
+  );
   await page.locator('.tripReturnBtn').click();
   await page.waitForSelector('.tripTheaterRoot', { state: 'detached', timeout: 6000 });
   await context.close();
@@ -530,6 +598,13 @@ async function auditRuntimeMotionBehavior(browser, baseUrl) {
     switchAnimCount: switchAnims.length,
     switchLayoutTransitions: layoutTransitions,
     flipLayoutWrites,
+    stayedInPreview: overviewState.stayedInPreview,
+    hasStandaloneLink: overviewState.hasStandaloneLink,
+    openTouchAction,
+    iframeKeyScrollTop,
+    iframeWheelScrollTop,
+    iframeCdpScrollTop,
+    gzWheelScrollTop,
   };
 }
 
@@ -559,8 +634,7 @@ async function auditReducedMotion(browser, baseUrl) {
     .first()
     .boundingBox();
   await dPage.mouse.click(activeBox.x + activeBox.width / 2, activeBox.y + activeBox.height / 2);
-  await dPage.waitForSelector('.tripTheaterRoot', { timeout: 4000 });
-  await dPage.waitForTimeout(120);
+  await dPage.waitForSelector('.tripTheaterRoot[data-phase="preview"]', { timeout: 4000 });
   const theaterReducedEarly = await dPage.evaluate(() => {
     const iframe = document.querySelector('iframe.tripStageFrame');
     const leaf = document.querySelector('.bookFrontLeaf');
@@ -569,6 +643,7 @@ async function auditReducedMotion(browser, baseUrl) {
       leafDisplay: leaf ? getComputedStyle(leaf).display : 'none',
     };
   });
+  await dPage.locator('.bookInnerEnterBtn').click();
   await dPage.waitForSelector('.tripTheaterRoot[data-phase="open"]', { timeout: 6000 });
   await dPage.locator('.tripReturnBtn').click();
   await dPage.waitForSelector('.tripTheaterRoot', { state: 'detached', timeout: 6000 });
@@ -721,10 +796,24 @@ async function main() {
           runtimeMotion.switchLayoutTransitions.length === 0,
       },
       {
-        label: 'Runtime: Book flip rAF layout writes',
-        actual: String(runtimeMotion.flipLayoutWrites.length),
-        budget: '0',
-        pass: runtimeMotion.flipLayoutWrites.length === 0,
+        label: 'Runtime: Book flip+turn rAF layout writes',
+        actual: `${runtimeMotion.flipLayoutWrites.length} (preview=${runtimeMotion.stayedInPreview}, noStandalone=${!runtimeMotion.hasStandaloneLink})`,
+        budget: '0 & rest/clean',
+        pass:
+          runtimeMotion.flipLayoutWrites.length === 0 &&
+          runtimeMotion.stayedInPreview &&
+          !runtimeMotion.hasStandaloneLink,
+      },
+      {
+        label: 'Runtime: Open sub-site iframe scrolling',
+        actual: `ta=${runtimeMotion.openTouchAction}, wheel=${Math.round(runtimeMotion.iframeWheelScrollTop)}px, cdp=${Math.round(runtimeMotion.iframeCdpScrollTop)}px, key=${Math.round(runtimeMotion.iframeKeyScrollTop)}px, gz=${Math.round(runtimeMotion.gzWheelScrollTop)}px`,
+        budget: 'auto & progressive >0',
+        pass:
+          runtimeMotion.openTouchAction !== 'none' &&
+          runtimeMotion.iframeWheelScrollTop > 0 &&
+          runtimeMotion.iframeCdpScrollTop > runtimeMotion.iframeWheelScrollTop &&
+          runtimeMotion.iframeKeyScrollTop > runtimeMotion.iframeCdpScrollTop &&
+          runtimeMotion.gzWheelScrollTop > 400,
       },
       {
         label: '5 Viewports: 0px horizontal overflow',

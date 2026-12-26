@@ -1,5 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type AnimationEvent,
+  type CSSProperties,
+} from 'react';
 import type { PortalTrip } from '../data/registry';
+import { prefersReducedMotion } from '../motion/motionKit';
 import { Icon } from './Icons';
 
 type QuickEntry = {
@@ -26,9 +35,13 @@ export function QuickAtlasModal({
   onClose,
   onSelectEntry,
 }: QuickAtlasModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [isClosing, setIsClosing] = useState(false);
+  const [originX, setOriginX] = useState<string>('50%');
 
   const allEntries = useMemo<QuickEntry[]>(() => {
     const entries: QuickEntry[] = [];
@@ -83,10 +96,47 @@ export function QuickAtlasModal({
     return allEntries.filter((entry) => entry.searchable.includes(q)).slice(0, 12);
   }, [allEntries, query]);
 
+  const requestClose = useCallback(() => {
+    if (prefersReducedMotion()) {
+      setIsClosing(false);
+      onClose();
+      return;
+    }
+    setIsClosing((prev) => {
+      if (prev) {
+        onClose();
+        return prev;
+      }
+      return true;
+    });
+  }, [onClose]);
+
+  const handlePanelAnimationEnd = (event: AnimationEvent<HTMLDivElement>) => {
+    if (
+      event.target !== event.currentTarget ||
+      !isClosing ||
+      (event.animationName !== 'modalPanelOut' && event.animationName !== 'modalScrimOut')
+    ) {
+      return;
+    }
+    setIsClosing(false);
+    onClose();
+  };
+
   useEffect(() => {
     if (!isOpen) return;
+    setIsClosing(false);
     setQuery('');
     setSelectedIndex(0);
+
+    // Subtle origin awareness: bias panel origin gently toward top-right trigger when clicked
+    const activeEl = document.activeElement;
+    if (activeEl instanceof HTMLElement && activeEl.classList.contains('mastheadTrigger')) {
+      setOriginX('76%');
+    } else {
+      setOriginX('50%');
+    }
+
     const frame = window.requestAnimationFrame(() => {
       inputRef.current?.focus();
     });
@@ -98,11 +148,32 @@ export function QuickAtlasModal({
   }, [query]);
 
   useEffect(() => {
+    if (!isOpen || isClosing) return;
+    itemRefs.current[selectedIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [isClosing, isOpen, selectedIndex]);
+
+  useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        requestClose();
+      } else if (event.key === 'Tab' && panelRef.current) {
+        const focusables = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(
+            'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       } else if (event.key === 'ArrowDown') {
         event.preventDefault();
         setSelectedIndex((prev) =>
@@ -126,7 +197,7 @@ export function QuickAtlasModal({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [filteredEntries, isOpen, onClose, onSelectEntry, selectedIndex]);
+  }, [filteredEntries, isOpen, onSelectEntry, requestClose, selectedIndex]);
 
   if (!isOpen) return null;
 
@@ -134,13 +205,18 @@ export function QuickAtlasModal({
     <div
       aria-label="快速索引与旅程搜索"
       aria-modal="true"
-      className="quickModalBackdrop"
+      className={`quickModalBackdrop${isClosing ? ' isClosing' : ''}`}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
       role="dialog"
     >
-      <div className="quickModalPanel">
+      <div
+        className={`quickModalPanel${isClosing ? ' isClosing' : ''}`}
+        onAnimationEnd={handlePanelAnimationEnd}
+        ref={panelRef}
+        style={{ '--modal-origin-x': originX } as CSSProperties}
+      >
         <div className="quickModalSearch">
           <Icon name="search" />
           <input
@@ -154,7 +230,7 @@ export function QuickAtlasModal({
           <button
             aria-label="关闭快速索引"
             className="quickModalClose"
-            onClick={onClose}
+            onClick={requestClose}
             type="button"
           >
             <span className="quickModalEscLabel">ESC</span>
@@ -164,7 +240,9 @@ export function QuickAtlasModal({
 
         <div className="quickModalBody" role="listbox">
           <div className="quickModalGroupTitle">
-            {query.trim() ? `匹配结果 (${filteredEntries.length})` : `全部已装订卷册 (${filteredEntries.length})`}
+            {query.trim()
+              ? `匹配结果 (${filteredEntries.length})`
+              : `全部已装订卷册 (${filteredEntries.length})`}
           </div>
 
           {filteredEntries.length > 0 ? (
@@ -177,6 +255,9 @@ export function QuickAtlasModal({
                   key={entry.key}
                   onClick={() => onSelectEntry(entry.trip, entry.href)}
                   onMouseEnter={() => setSelectedIndex(idx)}
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
                   role="option"
                   type="button"
                 >
@@ -195,14 +276,17 @@ export function QuickAtlasModal({
               );
             })
           ) : (
-            <div style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--ink-muted)', fontSize: '14px' }}>
-              没有找到与「{query}」匹配的旅程或章节。
+            <div className="quickModalEmpty">
+              <Icon name="compass" />
+              <span>没有找到与「{query}」匹配的旅程或章节。</span>
             </div>
           )}
         </div>
 
         <div className="quickModalFoot">
-          <span className="quickModalDesktopHint">↑↓ 选择 · Enter 展开原站 · Esc 关闭</span>
+          <span className="quickModalDesktopHint">
+            <kbd>↑↓</kbd> 选择 · <kbd>↵</kbd> 展开原站 · <kbd>Esc</kbd> 关闭
+          </span>
           <span className="quickModalDesktopHint">支持同地多卷与章节直达</span>
           <span className="quickModalTouchHint">轻点任意卷册或章节即可展卷</span>
         </div>
